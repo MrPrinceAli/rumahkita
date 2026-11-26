@@ -18,6 +18,10 @@ Baca §5 (prinsip) dan §7 (aturan) sebelum mengubah logika.
 
 ## Arsitektur singkat
 - **Dua halaman:** `public/index.html` = landing page (statis, tanpa JS aplikasi), `public/app.html` = dashboard simulasi. Token warna bersama di `public/css/tokens.css` — dimuat **sebelum** `landing.css`/`app.css` di kedua halaman.
+  Landing page punya gaya sendiri: kertas abu hangat, lembar putih di tengah, garis rambut, tipografi
+  display (Instrument Sans), dan gambar penuh lebar. Permukaan dan teksnya memakai token `--l-*` yang
+  didefinisikan di `landing.css`, jadi mengubahnya tidak menyentuh dashboard. Warna status tetap dari
+  `tokens.css` dan di halaman ini hanya muncul sebagai titik kecil.
 - Tanpa build, tanpa framework. `public/js/*.js` adalah **skrip klasik** yang dimuat berurutan (00 → 09) dan berbagi scope global. Jangan ubah ke ES module kecuali seluruh proyek dipindah sekaligus.
 - State utama: `S` (02_engine.js). Rumah: `H[id]` dan `HL[]`. Penjadwal waktu simulasi: `after()` / `incAfter()`. Langkah waktu: `step(dt)`.
 - UI digambar ulang lewat `mark('key')` lalu `flushUI()`. Peta (canvas) digambar setiap frame.

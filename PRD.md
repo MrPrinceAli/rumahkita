@@ -376,6 +376,21 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 
 ## 10. Tata letak UI (desktop, tema terang "enterprise minimalis")
 
+### 10.0 Landing page
+
+Halaman depan dan dashboard sengaja tidak seragam. Dashboard adalah alat kerja yang padat,
+sedangkan landing page adalah halaman yang dibaca juri dan pengunjung sekali jalan, jadi
+gayanya editorial: kertas abu hangat (`--l-paper`), lembar putih di tengah selebar 1320 px,
+garis rambut sebagai pemisah, judul display besar, dan gambar penuh lebar lembar.
+
+- Tipografi: Instrument Sans untuk judul, Inter untuk teks.
+- Warna: hampir seluruhnya hitam putih. Warna status dari `tokens.css` hanya dipakai sebagai
+  titik kecil pada pita skenario dan label cerita, supaya yang menonjol tetap isinya.
+- Gambar diambil dari peta 3D aplikasi sendiri (`public/media/shots/`): aerial, rumah siaga,
+  banjir, mode keliling, ditambah tangkapan layar dashboard dan HP.
+- Angka di bagian Angka berasal dari mesin (20 rumah, 12 jenis sensor, batas verifikasi 30 dtk,
+  pelepasan gerbang 120 dtk) dan diberi keterangan bahwa itu keluaran simulasi, bukan data lapangan.
+
 ### 10.1 Dua bahasa
 
 Situsnya dipakai dua jenis pembaca: juri lomba yang membaca Bahasa Indonesia, dan
