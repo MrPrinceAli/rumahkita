@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1E40AF">
-<title>RumahKita — Satu kejadian, satu cluster siaga</title>
-<meta name="description" content="Simulasi pusat komando keamanan tingkat cluster perumahan. Maling, kebakaran, banjir, dan gempa ditangani satu cluster bersama-sama, dengan keputusan tetap di tangan manusia. Semua data fiktif.">
-<meta property="og:title" content="RumahKita — Satu kejadian, satu cluster siaga">
-<meta property="og:description" content="Pusat komando keamanan tingkat cluster perumahan. Simulasi, semua data fiktif.">
+<title>RumahKita · One incident, one cluster on alert</title>
+<meta name="description" content="A web simulation of a neighbourhood-wide security command centre. Burglary, fire, flooding and earthquakes are handled by the whole cluster together, with humans keeping the final say. All data is fictional.">
+<meta property="og:title" content="RumahKita · One incident, one cluster on alert">
+<meta property="og:description" content="A security command centre for a housing cluster. Simulation; all data is fictional.">
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E40AF'/%3E%3Cpath d='M7 16l9-8 9 8M9.5 15v8h13v-8' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,24 +15,29 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/landing.css">
+<script src="js/i18n.js"></script>
 </head>
 <body>
-<a class="skip" href="#utama">Lewati ke konten utama</a>
+<a class="skip" href="#utama" data-id="Lewati ke konten utama">Skip to main content</a>
 
 <header class="nav">
   <div class="wrap nav-in">
-    <a class="logo" href="./" aria-label="RumahKita, halaman depan">
+    <a class="logo" href="./" aria-label="RumahKita">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#1E40AF" stroke="#1E3A8A"/><path d="M8 17.5L17 9l9 8.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 16v8h13v-8" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="20.5" r="2.2" fill="#5EEAD4"/></svg>
-      <span><b>RumahKita</b><small>Pusat Komando Cluster</small></span>
+      <span><b>RumahKita</b><small data-id="Pusat Komando Cluster">Cluster Command Centre</small></span>
     </a>
-    <nav class="nav-links" aria-label="Navigasi halaman">
-      <a href="#masalah">Masalah</a>
-      <a href="#cara">Cara kerja</a>
-      <a href="#prinsip">Prinsip</a>
-      <a href="#bisnis">Model bisnis</a>
-      <a href="#batas">Batasan</a>
+    <nav class="nav-links" aria-label="Page sections">
+      <a href="#masalah" data-id="Masalah">The problem</a>
+      <a href="#cara" data-id="Cara kerja">How it works</a>
+      <a href="#prinsip" data-id="Prinsip">Principles</a>
+      <a href="#bisnis" data-id="Model bisnis">Business model</a>
+      <a href="#batas" data-id="Batasan">Limits</a>
     </nav>
-    <a class="btn btn-pri" href="app.html">Buka simulasi</a>
+    <div class="lang seg" role="group" aria-label="Language">
+      <button data-lang="en" aria-pressed="true">EN</button>
+      <button data-lang="id" aria-pressed="false">ID</button>
+    </div>
+    <a class="btn btn-pri" href="app.html" data-id="Buka simulasi">Open the simulation</a>
   </div>
 </header>
 
@@ -42,18 +47,18 @@
 <section class="hero">
   <div class="wrap hero-in">
     <div class="hero-txt">
-      <span class="pill">Simulasi · <b>Semua data fiktif</b></span>
-      <h1>Satu kejadian,<br><span class="hl">satu cluster siaga.</span></h1>
-      <p class="lead">Kalau ada maling di Blok A No. 3, yang tahu bukan cuma pemilik rumah itu. Satpam, pengurus, dan tetangga terdekat ikut siaga dalam hitungan detik — dan keputusan pentingnya tetap diambil manusia, bukan mesin.</p>
+      <span class="pill" data-id="Simulasi · <b>Semua data fiktif</b>">Simulation · <b>All data is fictional</b></span>
+      <h1 data-id="Satu kejadian,<br><span class='hl'>satu cluster siaga.</span>">One incident,<br><span class="hl">one cluster on alert.</span></h1>
+      <p class="lead" data-id="Kalau ada maling di Blok A No. 3, yang tahu bukan cuma pemilik rumah itu. Dalam hitungan detik satpam, pengurus, dan tetangga terdekat ikut siaga. Keputusan pentingnya tetap diambil manusia.">If someone breaks into Block A No. 3, the owner is not the only one who finds out. Within seconds the guard, the neighbourhood committee and the nearest neighbours are on alert too. People still make the decisions that matter.</p>
       <div class="cta">
-        <a class="btn btn-pri btn-lg" href="app.html">Buka simulasi</a>
-        <a class="btn btn-gh btn-lg" href="#cara">Lihat cara kerjanya</a>
+        <a class="btn btn-pri btn-lg" href="app.html" data-id="Buka simulasi">Open the simulation</a>
+        <a class="btn btn-gh btn-lg" href="#cara" data-id="Lihat cara kerjanya">See how it works</a>
       </div>
-      <p class="micro">Berjalan langsung di browser. Tanpa pasang apa pun, tanpa akun.</p>
+      <p class="micro" data-id="Jalan langsung di browser. Tanpa pasang apa pun, tanpa akun.">Runs straight in your browser. Nothing to install, no account.</p>
     </div>
     <figure class="hero-img">
-      <img src="media/shots/hero-3d.jpg" width="1500" height="844" alt="Tampilan peta 3D cluster perumahan dalam simulasi RumahKita, dengan satu rumah bertanda siaga." loading="eager">
-      <figcaption>Peta 3D cluster. Rumah bertanda warna = status, bukan video.</figcaption>
+      <img src="media/shots/hero-3d.jpg" width="1500" height="844" alt="3D view of the housing cluster in the RumahKita simulation, with one house flagged on alert" loading="eager">
+      <figcaption data-id="Peta 3D cluster. Rumah berwarna menunjukkan status, bukan video.">The 3D cluster map. House colours show status, not video.</figcaption>
     </figure>
   </div>
 </section>
@@ -61,29 +66,29 @@
 <!-- ============ MASALAH ============ -->
 <section id="masalah" class="sec">
   <div class="wrap">
-    <h2 class="h2">Alat keamanan hari ini berhenti di pagar rumah</h2>
-    <p class="sub">Tiap rumah menjaga dirinya sendiri. Padahal yang paling cepat sampai saat ada kejadian bukan polisi atau damkar — tapi satpam dan tetangga sebelah.</p>
+    <h2 class="h2" data-id="Alat keamanan hari ini berhenti di pagar rumah">Today's security kit stops at the front fence</h2>
+    <p class="sub" data-id="Tiap rumah menjaga dirinya sendiri. Padahal yang paling cepat sampai saat ada kejadian adalah satpam dan tetangga sebelah, bukan polisi atau damkar.">Every house looks after itself. Yet when something happens, the people who arrive first are the guard and the neighbour next door, not the police or the fire brigade.</p>
     <div class="cards3">
       <article class="card">
         <span class="ico ico-a" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h4l2-3h6l2 3h4v11H3zM12 17a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>
         </span>
-        <h3>CCTV biasa</h3>
-        <p>Melihat satu titik. Rekamannya baru ditonton <em>setelah</em> kejadian, biasanya untuk melapor — bukan untuk mencegah.</p>
+        <h3 data-id="CCTV biasa">Ordinary CCTV</h3>
+        <p data-id="Melihat satu titik. Rekamannya baru ditonton <em>setelah</em> kejadian, biasanya untuk melapor, jadi tidak mencegah apa pun.">Watches one spot. The footage gets reviewed <em>after</em> the event, usually to file a report, so it prevents nothing.</p>
       </article>
       <article class="card">
         <span class="ico ico-b" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>
         </span>
-        <h3>Smart home per rumah</h3>
-        <p>Melihat satu rumah. Notifikasinya masuk ke HP pemilik — yang mungkin sedang di luar kota dan tak bisa berbuat apa-apa.</p>
+        <h3 data-id="Smart home per rumah">Per-house smart home</h3>
+        <p data-id="Melihat satu rumah. Notifikasinya masuk ke HP pemilik, yang mungkin sedang di luar kota dan tidak bisa berbuat apa-apa.">Watches one house. The alert lands on the owner's phone, and the owner may be out of town and unable to do anything.</p>
       </article>
       <article class="card">
         <span class="ico ico-c" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2 20c0-3.5 3.2-5.5 7-5.5s7 2 7 5.5M17 4.5a3.5 3.5 0 0 1 0 6.5M18 14.8c2.4.6 4 2.2 4 5.2"/></svg>
         </span>
-        <h3>Yang hilang</h3>
-        <p>Tidak ada yang menyambungkan rumah, satpam, dan tetangga jadi <b>satu respons</b>. Itu bagian yang RumahKita isi.</p>
+        <h3 data-id="Yang hilang">The missing piece</h3>
+        <p data-id="Tidak ada yang menyambungkan rumah, satpam, dan tetangga jadi <b>satu respons</b>. Bagian itulah yang diisi RumahKita.">Nothing ties the house, the guard and the neighbours into <b>one response</b>. That is the gap RumahKita fills.</p>
       </article>
     </div>
   </div>
@@ -92,47 +97,47 @@
 <!-- ============ CARA KERJA ============ -->
 <section id="cara" class="sec sec-alt">
   <div class="wrap">
-    <h2 class="h2">Empat langkah, setiap kali</h2>
-    <p class="sub">Urutannya sama untuk semua jenis kejadian. Yang berubah cuma aturannya.</p>
+    <h2 class="h2" data-id="Empat langkah, setiap kali">Four steps, every time</h2>
+    <p class="sub" data-id="Urutannya sama untuk semua jenis kejadian. Yang berubah hanya aturannya.">The sequence is the same for every kind of incident. Only the rules change.</p>
     <ol class="steps">
       <li>
         <span class="num">1</span>
-        <h3>Deteksi</h3>
-        <p>Sensor rumah dan kamera luar menangkap sinyal. Kamera hanya mengirim <b>satu foto</b> saat ada yang mencurigakan, bukan siaran terus-menerus.</p>
+        <h3 data-id="Deteksi">Detection</h3>
+        <p data-id="Sensor rumah dan kamera luar menangkap sinyal. Kamera hanya mengirim <b>satu foto</b> ketika ada yang mencurigakan, dan tidak menyiarkan apa pun secara terus-menerus.">House sensors and the outdoor camera pick up a signal. The camera sends <b>a single photo</b> when something looks suspicious, and streams nothing the rest of the time.</p>
       </li>
       <li>
         <span class="num">2</span>
-        <h3>Skor dari aturan</h3>
-        <p>Beberapa sinyal dari arah berbeda dijumlahkan jadi skor risiko. Dihitung <b>aturan</b>, bukan AI — supaya hasilnya bisa diperiksa dan selalu sama.</p>
+        <h3 data-id="Skor dari aturan">A score from rules</h3>
+        <p data-id="Beberapa sinyal dari arah berbeda dijumlahkan menjadi skor risiko. Yang menghitung adalah <b>aturan</b>, bukan AI, supaya hasilnya bisa diperiksa dan selalu sama.">Signals from different directions add up into a risk score. The arithmetic is done by <b>rules</b> rather than AI, so it can be checked and comes out the same every time.</p>
       </li>
       <li>
         <span class="num">3</span>
-        <h3>Aksi otomatis yang aman</h3>
-        <p>Sirine, lampu halaman, tetangga ditandai waspada, gerbang ditahan. Hanya tindakan yang bisa dibatalkan. <b>Pintu rumah warga tidak pernah dikunci otomatis.</b></p>
+        <h3 data-id="Aksi otomatis yang aman">Safe automatic actions</h3>
+        <p data-id="Sirine, lampu halaman, tetangga ditandai waspada, palang gerbang menahan kendaraan. Semuanya tindakan yang bisa dibatalkan. <b>Pintu rumah warga tidak pernah dikunci otomatis.</b>">Siren, yard lights, neighbours flagged, the gate barrier holding vehicles. All of it reversible. <b>Residents' doors are never locked automatically.</b></p>
       </li>
       <li>
         <span class="num">4</span>
-        <h3>Keputusan manusia</h3>
-        <p>Satpam memverifikasi dalam batas waktu. Kalau diam, kasusnya naik sendiri ke pengurus, lalu ke pemilik. Panggil polisi atau damkar selalu keputusan orang.</p>
+        <h3 data-id="Keputusan manusia">A human decides</h3>
+        <p data-id="Satpam memverifikasi dalam batas waktu. Kalau dia diam, kasusnya naik sendiri ke pengurus, lalu ke pemilik. Memanggil polisi atau damkar selalu keputusan orang.">The guard verifies within a time limit. If the guard stays silent, the case escalates on its own to the committee, then to the owner. Calling the police or the fire brigade is always a human call.</p>
       </li>
     </ol>
 
     <div class="split">
       <figure class="shot">
-        <img src="media/shots/hero-dashboard.jpg" width="1500" height="844" alt="Dashboard RumahKita saat skenario banjir: peta kontur, meter potensi banjir, daftar insiden, dan linimasa kejadian." loading="lazy">
-        <figcaption>Layar satpam saat banjir. Setiap tindakan sistem tercatat di linimasa.</figcaption>
+        <img src="media/shots/hero-dashboard.jpg" width="1500" height="844" alt="The RumahKita dashboard during a flood scenario: contour map, flood meter, incident list and event timeline" loading="lazy">
+        <figcaption data-id="Layar satpam saat banjir. Setiap tindakan sistem tercatat di linimasa.">The guard's screen during a flood. Every action the system takes is written to the timeline.</figcaption>
       </figure>
       <div class="split-txt">
-        <h3 class="h3">Dua cerita yang bisa Anda coba sendiri</h3>
+        <h3 class="h3" data-id="Dua cerita yang bisa Anda coba sendiri">Two stories you can run yourself</h3>
         <div class="story">
-          <h4><span class="dot dot-red"></span>Maling di Blok A No. 3</h4>
-          <p>Rumah sedang kosong. Kamera menangkap orang di halaman belakang, lalu sensor jendela dan pintu menyusul. Skor melewati ambang, gerbang ditahan, dan HP tetangga menerima <em>saran</em> "kunci pintu sekarang?" — bukan perintah.</p>
+          <h4><span class="dot dot-red"></span><span data-id="Maling di Blok A No. 3">Burglary at Block A No. 3</span></h4>
+          <p data-id="Rumah sedang kosong. Kamera menangkap orang di halaman belakang, lalu sensor jendela dan pintu menyusul. Skor melewati ambang, palang gerbang menahan kendaraan keluar, dan HP tetangga menerima <em>saran</em> &quot;kunci pintu sekarang?&quot;. Yang dikirim saran, bukan perintah.">The house is empty. The camera catches someone in the back yard, then the window and door sensors follow. The score crosses the threshold, the gate barrier holds vehicles from leaving, and the neighbours' phones receive a <em>suggestion</em>: &quot;lock your door now?&quot;. A suggestion, not an order.</p>
         </div>
         <div class="story">
-          <h4><span class="dot dot-blue"></span>Banjir</h4>
-          <p>Prakiraan hujan BMKG, sensor tinggi air, dan CCTV jalan berpatok warna dibaca bersama. Peta kontur menunjukkan zona rendah di barat tergenang lebih dulu. Gerbang dibuka sebagai jalur evakuasi — <b>walaupun kasus maling tadi memintanya ditahan.</b></p>
+          <h4><span class="dot dot-blue"></span><span data-id="Banjir">Flooding</span></h4>
+          <p data-id="Prakiraan hujan BMKG, sensor tinggi air, dan CCTV jalan berpatok warna dibaca bersama-sama. Peta kontur menunjukkan zona rendah di barat tergenang lebih dulu. Gerbang dibuka sebagai jalur evakuasi, <b>walaupun kasus maling tadi memintanya ditahan.</b>">The BMKG rain forecast, the water level sensor and the street camera with its colour-coded gauge are read together. The contour map shows the low zone in the west flooding first. The gate opens as an evacuation route, <b>even though the burglary case asked for it to be held shut.</b></p>
         </div>
-        <p class="micro">Keselamatan jiwa selalu menang atas keamanan properti. Pembatalan itu ikut dicatat.</p>
+        <p class="micro" data-id="Keselamatan jiwa selalu menang atas keamanan properti. Pembatalan itu ikut dicatat.">Life safety always beats property security. That override is logged too.</p>
       </div>
     </div>
   </div>
@@ -141,32 +146,32 @@
 <!-- ============ PRINSIP ============ -->
 <section id="prinsip" class="sec">
   <div class="wrap">
-    <h2 class="h2">Aturan yang tidak kami langgar</h2>
-    <p class="sub">Bagian ini yang membedakan RumahKita, bukan jumlah sensornya.</p>
+    <h2 class="h2" data-id="Aturan yang tidak kami langgar">Rules we do not break</h2>
+    <p class="sub" data-id="Bagian inilah yang membedakan RumahKita, bukan jumlah sensornya.">This section is what sets RumahKita apart, not the sensor count.</p>
     <div class="grid2">
       <article class="rule">
-        <h3>AI menyarankan, manusia memutuskan</h3>
-        <p>AI hanya menjelaskan apa yang terlihat di foto. Skor dan tindakan dihitung aturan. Semua langkah berisiko lewat konfirmasi orang.</p>
+        <h3 data-id="AI menyarankan, manusia memutuskan">AI suggests, people decide</h3>
+        <p data-id="AI hanya menjelaskan apa yang terlihat di foto. Skor dan tindakan dihitung aturan. Semua langkah berisiko lewat konfirmasi orang.">The AI only describes what is visible in a photo. Scores and actions are computed by rules. Every risky step goes through a human confirmation.</p>
       </article>
       <article class="rule">
-        <h3>Keselamatan jiwa di atas properti</h3>
-        <p>Saat kebakaran, gempa, atau banjir, kunci dan gerbang <b>dibuka</b>. Saat maling, gerbang hanya ditahan dan lepas sendiri agar warga tidak terkurung.</p>
+        <h3 data-id="Keselamatan jiwa di atas properti">Life safety above property</h3>
+        <p data-id="Saat kebakaran, gempa, atau banjir, kunci dan gerbang dibuka. Saat maling, gerbang hanya ditahan dan lepas sendiri supaya warga tidak terkurung.">During a fire, an earthquake or a flood, locks and gates open. During a burglary the gate is only held, and it releases by itself so nobody is trapped inside.</p>
       </article>
       <article class="rule">
-        <h3>Sistem tidak mengunci rumah warga</h3>
-        <p>Mengunci pintu hanya bisa dilakukan pemiliknya sendiri lewat HP, dan diblokir saat rumah itu kebakaran atau saat gempa.</p>
+        <h3 data-id="Sistem tidak mengunci rumah warga">The system never locks a resident's house</h3>
+        <p data-id="Mengunci pintu hanya bisa dilakukan pemiliknya sendiri lewat HP, dan diblokir ketika rumah itu kebakaran atau saat gempa.">Only the owner can lock their own door, from their phone, and that is blocked while their house is on fire or during an earthquake.</p>
       </article>
       <article class="rule">
-        <h3>Perlindungan setara</h3>
-        <p>Semua rumah dapat satu set alat yang sama. Tidak ada paket bertingkat — keselamatan tidak dijual per level.</p>
+        <h3 data-id="Perlindungan setara">Equal protection</h3>
+        <p data-id="Semua rumah mendapat satu set alat yang sama. Tidak ada paket bertingkat, karena keselamatan tidak dijual per level.">Every house gets the same set of equipment. There are no tiers, because safety is not sold by level.</p>
       </article>
       <article class="rule">
-        <h3>Privasi sejak rancangan</h3>
-        <p>Foto kamera hanya dibaca AI dan hanya bisa dilihat pemilik rumah itu. Tanpa pengenalan wajah. Darurat medis dikirim tanpa nama penyakit.</p>
+        <h3 data-id="Privasi sejak rancangan">Privacy by design</h3>
+        <p data-id="Foto kamera hanya dibaca AI dan hanya bisa dilihat pemilik rumah itu. Tanpa pengenalan wajah. Darurat medis dikirim tanpa nama penyakit.">Camera photos are read by the AI and visible only to that house's owner. No face recognition. Medical alerts are sent without naming the condition.</p>
       </article>
       <article class="rule">
-        <h3>Tetap jalan saat gagal</h3>
-        <p>Internet putus, alarm dan aturan lokal tetap berjalan, notifikasi mengantre. AI gagal, sistem memakai hasil rekaman yang diberi label.</p>
+        <h3 data-id="Tetap jalan saat gagal">It keeps working when things fail</h3>
+        <p data-id="Internet putus, alarm dan aturan lokal tetap berjalan dan notifikasi mengantre. AI gagal, sistem memakai hasil rekaman yang diberi label.">If the internet drops, local alarms and rules keep running and notifications queue up. If the AI fails, the system falls back to recorded results, clearly labelled.</p>
       </article>
     </div>
   </div>
@@ -175,19 +180,22 @@
 <!-- ============ PEMBANDING ============ -->
 <section class="sec sec-alt">
   <div class="wrap">
-    <h2 class="h2">Bedanya di mana</h2>
+    <h2 class="h2" data-id="Bedanya di mana">Where the difference is</h2>
     <div class="tablewrap">
       <table class="cmp">
-        <caption class="sr">Perbandingan CCTV biasa, smart home per rumah, dan RumahKita</caption>
+        <caption class="sr">Comparison of ordinary CCTV, per-house smart home and RumahKita</caption>
         <thead>
-          <tr><th scope="col">&nbsp;</th><th scope="col">CCTV biasa</th><th scope="col">Smart home per rumah</th><th scope="col" class="me">RumahKita</th></tr>
+          <tr><th scope="col">&nbsp;</th>
+            <th scope="col" data-id="CCTV biasa">Ordinary CCTV</th>
+            <th scope="col" data-id="Smart home per rumah">Per-house smart home</th>
+            <th scope="col" class="me">RumahKita</th></tr>
         </thead>
         <tbody>
-          <tr><th scope="row">Cakupan</th><td>1 titik</td><td>1 rumah</td><td class="me"><b>1 cluster</b></td></tr>
-          <tr><th scope="row">Tetangga &amp; satpam ikut tahu</th><td><span class="no">tidak</span></td><td><span class="no">tidak</span></td><td class="me"><span class="yes">ya</span></td></tr>
-          <tr><th scope="row">Keputusan manusia berjenjang</th><td><span class="no">tidak</span></td><td><span class="no">tidak</span></td><td class="me"><span class="yes">ya</span></td></tr>
-          <tr><th scope="row">Banjir, gempa, cuaca (BMKG)</th><td><span class="no">tidak</span></td><td>sebagian</td><td class="me"><span class="yes">ya</span></td></tr>
-          <tr><th scope="row">Video keluar dari rumah</th><td>sering</td><td>ke cloud</td><td class="me"><b>tidak — hanya teks alert</b></td></tr>
+          <tr><th scope="row" data-id="Cakupan">Coverage</th><td data-id="1 titik">1 spot</td><td data-id="1 rumah">1 house</td><td class="me"><b data-id="1 cluster">1 cluster</b></td></tr>
+          <tr><th scope="row" data-id="Tetangga &amp; satpam ikut tahu">Neighbours and guard find out</th><td><span class="no" data-id="tidak">no</span></td><td><span class="no" data-id="tidak">no</span></td><td class="me"><span class="yes" data-id="ya">yes</span></td></tr>
+          <tr><th scope="row" data-id="Keputusan manusia berjenjang">Tiered human decisions</th><td><span class="no" data-id="tidak">no</span></td><td><span class="no" data-id="tidak">no</span></td><td class="me"><span class="yes" data-id="ya">yes</span></td></tr>
+          <tr><th scope="row" data-id="Banjir, gempa, cuaca (BMKG)">Flood, earthquake, weather (BMKG)</th><td><span class="no" data-id="tidak">no</span></td><td data-id="sebagian">partly</td><td class="me"><span class="yes" data-id="ya">yes</span></td></tr>
+          <tr><th scope="row" data-id="Video keluar dari rumah">Video leaves the house</th><td data-id="sering">often</td><td data-id="ke cloud">to the cloud</td><td class="me"><b data-id="tidak, hanya teks alert">no, text alerts only</b></td></tr>
         </tbody>
       </table>
     </div>
@@ -197,27 +205,25 @@
 <!-- ============ BISNIS ============ -->
 <section id="bisnis" class="sec">
   <div class="wrap">
-    <h2 class="h2">Warga tidak membeli keselamatan</h2>
-    <p class="sub">Pertanyaan tersulit dari juri biasanya: kenapa keselamatan harus bayar? Jawabannya ada di cara pembiayaannya.</p>
+    <h2 class="h2" data-id="Warga tidak membeli keselamatan">Residents do not buy safety</h2>
+    <p class="sub" data-id="Pertanyaan tersulit dari juri biasanya: kenapa keselamatan harus bayar? Jawabannya ada di cara pembiayaannya.">The hardest question from a judging panel is usually: why should safety cost money? The answer is in how it is paid for.</p>
     <div class="chain">
       <div class="link">
-        <h3>Developer</h3>
-        <p>Memasang di <b>semua rumah</b> saat membangun. Biayanya masuk ke biaya pembangunan, seperti pagar, gerbang, dan pos satpam — dan jadi nilai jual tambah: "cluster siaga".</p>
+        <h3 data-id="Developer">Developer</h3>
+        <p data-id="Memasang di <b>semua rumah</b> saat membangun. Biayanya masuk ke biaya pembangunan, seperti pagar, gerbang, dan pos satpam, lalu menjadi nilai jual tambah: &quot;cluster siaga&quot;.">Installs it in <b>every house</b> during construction. The cost sits in the build budget alongside the fence, the gate and the guard post, and becomes a selling point: an "alert cluster".</p>
       </div>
       <span class="arrow" aria-hidden="true">→</span>
       <div class="link">
-        <h3>Warga</h3>
-        <p>Tidak membeli paket apa pun. Biaya perawatan masuk ke <b>IPL yang sama rata</b>, persis seperti gaji satpam dan listrik lampu jalan.</p>
+        <h3 data-id="Warga">Residents</h3>
+        <p data-id="Tidak membeli paket apa pun. Biaya perawatan masuk ke <b>IPL yang sama rata</b>, persis seperti gaji satpam dan listrik lampu jalan.">Buy no package at all. Maintenance goes into the <b>flat shared service fee</b>, exactly like the guard's salary and the street lighting bill.</p>
       </div>
       <span class="arrow" aria-hidden="true">→</span>
       <div class="link">
         <h3>BTN</h3>
-        <p>Dapat produk KPR yang beda dari pesaing, dan aset jaminan yang lebih terlindungi dari maling, kebakaran, dan banjir. Bisa juga membiayai pemasangan di cluster lama.</p>
+        <p data-id="Mendapat produk KPR yang berbeda dari pesaing, dan aset jaminan yang lebih terlindungi dari maling, kebakaran, dan banjir. Pemasangan di cluster lama juga bisa dibiayai.">Gets a mortgage product its competitors do not have, and collateral better protected from burglary, fire and flooding. Retrofits in older clusters can be financed too.</p>
       </div>
     </div>
-    <blockquote class="quote">
-      “Warga tidak membeli keselamatan. Perlindungannya sama untuk semua rumah dan sudah terpasang sejak rumah dibangun. Yang dibayar bersama hanya perawatan, lewat IPL — sama seperti gaji satpam dan listrik lampu jalan.”
-    </blockquote>
+    <blockquote class="quote" data-id="&ldquo;Warga tidak membeli keselamatan. Perlindungannya sama untuk semua rumah dan sudah terpasang sejak rumah dibangun. Yang dibayar bersama hanya perawatan, lewat IPL, sama seperti gaji satpam dan listrik lampu jalan.&rdquo;">&ldquo;Residents are not buying safety. The protection is identical in every house and was installed when the house was built. What everyone shares is the upkeep, through the service fee, just like the guard's salary and the street lighting.&rdquo;</blockquote>
   </div>
 </section>
 
@@ -225,13 +231,13 @@
 <section class="sec sec-alt">
   <div class="wrap split rev">
     <figure class="shot phone-shot">
-      <img src="media/shots/hero-hp.jpg" width="700" height="1516" alt="Tampilan HP tetangga: notifikasi ada kejadian di sekitar rumah, dengan tombol kunci pintu saya." loading="lazy">
+      <img src="media/shots/hero-hp.jpg" width="700" height="1516" alt="A neighbour's phone view: notification that something is happening nearby, with a lock-my-door button" loading="lazy">
     </figure>
     <div class="split-txt">
-      <h2 class="h2 left">Di HP warga, isinya cuma yang perlu</h2>
-      <p>Pemilik rumah melihat status rumahnya, notifikasi yang menyangkut dirinya, dan dua tombol yang penting saat panik: <b>"kunci pintu saya"</b> dan <b>"saya baik-baik saja"</b>.</p>
-      <p>Yang <em>tidak</em> dia lihat: foto kamera rumah tetangga, nama anggota keluarga rumah lain, atau CCTV jalan. Setiap kali ada yang membuka data sebuah rumah, itu tercatat di log akses.</p>
-      <a class="btn btn-gh" href="app.html">Coba sebagai pemilik rumah</a>
+      <h2 class="h2 left" data-id="Di HP warga, isinya cuma yang perlu">On a resident's phone, only what matters</h2>
+      <p data-id="Pemilik rumah melihat status rumahnya, notifikasi yang menyangkut dirinya, dan dua tombol yang penting saat panik: <b>&quot;kunci pintu saya&quot;</b> dan <b>&quot;saya baik-baik saja&quot;</b>.">The owner sees their own house status, the notifications that concern them, and the two buttons that matter when you are panicking: <b>"lock my door"</b> and <b>"I'm okay"</b>.</p>
+      <p data-id="Yang <em>tidak</em> dia lihat: foto kamera rumah tetangga, nama anggota keluarga rumah lain, atau CCTV jalan. Setiap kali ada yang membuka data sebuah rumah, itu tercatat di log akses.">What they do <em>not</em> see: a neighbour's camera photos, the names of another household's family members, or the street CCTV. Every time anyone opens a house's data, it is written to the access log.</p>
+      <a class="btn btn-gh" href="app.html" data-id="Coba sebagai pemilik rumah">Try it as a homeowner</a>
     </div>
   </div>
 </section>
@@ -239,14 +245,14 @@
 <!-- ============ BATASAN ============ -->
 <section id="batas" class="sec">
   <div class="wrap">
-    <h2 class="h2">Apa yang ini <em>bukan</em></h2>
-    <p class="sub">Kami lebih memilih dipercaya daripada terlihat hebat.</p>
+    <h2 class="h2" data-id="Apa yang ini <em>bukan</em>">What this is <em>not</em></h2>
+    <p class="sub" data-id="Kami lebih memilih dipercaya daripada terlihat hebat.">We would rather be trusted than look impressive.</p>
     <ul class="honest">
-      <li><b>Ini simulasi, bukan produk jadi.</b> Belum ada perangkat keras. Semua nama, alamat, nomor telepon, dan kejadian di dalamnya rekaan.</li>
-      <li><b>Gempa = respons cepat, bukan prediksi.</b> Peringatan dini gempa BMKG (InaEEWS) belum tersedia sebagai layanan publik, jadi belum ada yang bisa dihubungkan. Jalurnya sudah disiapkan.</li>
-      <li><b>Angka metrik adalah hasil simulasi</b>, bukan data lapangan. Waktu tempuh dan ambang skor adalah asumsi yang bisa Anda geser sendiri di dalam simulasi.</li>
-      <li><b>Belum ada wawancara lapangan.</b> Klaim kebutuhan pasar belum divalidasi ke penghuni cluster maupun developer.</li>
-      <li><b>RumahKita membantu, bukan menggantikan</b> satpam, polisi, damkar, dan ambulans.</li>
+      <li data-id="<b>Ini simulasi, bukan produk jadi.</b> Belum ada perangkat keras. Semua nama, alamat, nomor telepon, dan kejadian di dalamnya rekaan."><b>This is a simulation, not a finished product.</b> There is no hardware yet. Every name, address, phone number and event inside it is invented.</li>
+      <li data-id="<b>Gempa berarti respons cepat, bukan prediksi.</b> Peringatan dini gempa BMKG (InaEEWS) belum tersedia sebagai layanan publik, jadi belum ada yang bisa dihubungkan. Jalurnya sudah disiapkan."><b>Earthquake means fast response, not prediction.</b> BMKG's earthquake early warning (InaEEWS) is not yet a public service, so there is nothing to connect to. The path for it is already in place.</li>
+      <li data-id="<b>Angka metrik adalah hasil simulasi</b>, bukan data lapangan. Waktu tempuh dan ambang skor adalah asumsi yang bisa Anda geser sendiri di dalam simulasi."><b>The metrics are simulation output</b>, not field data. Travel times and score thresholds are assumptions you can move yourself inside the simulation.</li>
+      <li data-id="<b>Belum ada wawancara lapangan.</b> Klaim kebutuhan pasar belum divalidasi ke penghuni cluster maupun developer."><b>No field interviews have been done.</b> The market-need claim has not been validated with cluster residents or developers.</li>
+      <li data-id="<b>RumahKita membantu, bukan menggantikan</b> satpam, polisi, damkar, dan ambulans."><b>RumahKita assists rather than replaces</b> guards, police, firefighters and ambulances.</li>
     </ul>
   </div>
 </section>
@@ -254,10 +260,10 @@
 <!-- ============ CTA ============ -->
 <section class="cta-end">
   <div class="wrap">
-    <h2>Lebih cepat dicoba daripada dijelaskan</h2>
-    <p>Mainkan skenarionya sendiri: maling, kebakaran, banjir, gempa, cuaca ekstrem, darurat medis, alarm palsu, sensor mati, dan internet putus.</p>
-    <a class="btn btn-wht btn-lg" href="app.html">Buka simulasi</a>
-    <p class="micro light">Ada mode presentasi yang memutar dua cerita utama secara otomatis.</p>
+    <h2 data-id="Lebih cepat dicoba daripada dijelaskan">Faster to try than to explain</h2>
+    <p data-id="Mainkan skenarionya sendiri: maling, kebakaran, banjir, gempa, cuaca ekstrem, darurat medis, alarm palsu, sensor mati, dan internet putus.">Run the scenarios yourself: burglary, fire, flooding, earthquake, severe weather, medical emergency, false alarm, dead sensor and internet outage.</p>
+    <a class="btn btn-wht btn-lg" href="app.html" data-id="Buka simulasi">Open the simulation</a>
+    <p class="micro light" data-id="Ada mode presentasi yang memutar dua cerita utama secara otomatis.">There is a presentation mode that plays the two main stories automatically.</p>
   </div>
 </section>
 
@@ -267,9 +273,9 @@
   <div class="wrap foot-in">
     <div>
       <b>RumahKita</b>
-      <p>Simulasi pusat komando keamanan tingkat cluster perumahan. Dibuat untuk BTN Housingpreneur Batch 3 — Business Ideation, kategori Housing Innovation.</p>
+      <p data-id="Simulasi pusat komando keamanan tingkat cluster perumahan. Dibuat untuk BTN Housingpreneur Batch 3, Business Ideation, kategori Housing Innovation.">A simulation of a neighbourhood-wide security command centre. Built for BTN Housingpreneur Batch 3, Business Ideation, Housing Innovation category.</p>
     </div>
-    <p class="fiktif">SEMUA DATA FIKTIF · SIMULASI</p>
+    <p class="fiktif" data-id="SEMUA DATA FIKTIF · SIMULASI">ALL DATA FICTIONAL · SIMULATION</p>
   </div>
 </footer>
 </body>

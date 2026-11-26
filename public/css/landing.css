@@ -184,3 +184,13 @@ figure figcaption{font-size:12.5px;color:var(--dim);margin-top:10px;text-align:c
   html{scroll-behavior:auto}
   *{transition:none!important}
 }
+
+/* ---------- pemilih bahasa ---------- */
+.lang{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;
+  background:var(--surface-3);padding:2px;gap:2px;flex:none}
+.lang button{padding:5px 11px;font-weight:700;font-size:12.5px;color:var(--mute);
+  border-radius:6px;transition:background .18s,color .18s;letter-spacing:.3px}
+.lang button:hover:not([aria-pressed=true]){background:var(--surface);color:var(--ink)}
+.lang button[aria-pressed=true]{background:var(--surface);color:var(--pri);box-shadow:var(--sh-1)}
+@media (max-width:980px){.nav-in{gap:12px}}
+@media (max-width:620px){.lang button{padding:5px 9px;font-size:12px}}
