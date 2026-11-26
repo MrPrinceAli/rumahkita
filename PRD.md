@@ -371,7 +371,7 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 - Kotak centang: "Ikuti insiden" (kamera mendekat ke rumah insiden) dan "Kontur".
 - Efek: hujan, kilat, guncangan layar saat gempa, api/asap di atap, sirine berkedip, air banjir per petak 4×4 m.
 
-## 10. Tata letak UI (desktop, tema gelap "ruang kendali")
+## 10. Tata letak UI (desktop, tema terang "enterprise minimalis")
 
 - **Atas:**
   - Logo RumahKita, nama cluster, dan lencana **DATA FIKTIF · SIMULASI**.
@@ -391,6 +391,10 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
   - Daftar insiden (kartu berwarna level, bar skor, hitung mundur verifikasi, tombol keputusan sesuai peran, gembok "keputusan ada di …").
   - Tab: **Alasan AI**, **HP warga**, **SOP** (tabel aturan §7, ambang, checklist, tombol tutup), **Metrik**, **Log akses**.
 - **Panel rumah** (laci dari kanan): tab Ringkas, Penghuni, Sensor, Kamera. Isinya mengikuti §11.
+- **Tema (diperbarui 26 Nov 2026):** latar putih, aksen biru (`--pri #1E40AF`, `--pri-600 #2563EB`), kedalaman dari garis tepi bukan bayangan tebal. Sebelumnya tema gelap "ruang kendali"; diganti agar terbaca saat diproyeksikan di ruangan terang dan terasa seperti perangkat lunak enterprise.
+  - Semua warna lewat token di `:root` (`public/css/app.css`). Kontras teks minimal 4.5:1.
+  - Warna status ada di **tiga** tempat yang harus sinkron: `--aman/--waspada/--siaga/--darurat` (CSS), `SC[]` (02_engine.js, dipakai teks UI **dan** peta), dan `MAPC` (07_render.js, khusus peta).
+  - Peta canvas digambar sebagai **denah arsitektur terang**, bukan pemandangan malam: perkerasan lebih terang dari kavling, massa bangunan putih dengan atap pekat dan garis tepi tegas.
 - **Teknis:**
   - Panel yang punya tombol hanya diganti isinya bila HTML-nya berubah, supaya klik tidak hilang.
   - Angka berjalan (hitung mundur, durasi) diperbarui di tempat setiap 250 ms.
@@ -452,7 +456,7 @@ Browser (statis dari public/, tanpa build)          Vercel Function api/index.js
 ```
 public/
   index.html               tata letak + urutan <script>
-  css/app.css
+  css/app.css              token tema terang di :root; semua warna UI mengacu ke sini
   js/00_util.js            ikon SVG inline, esc(), rng(seed)
   js/01_data.js            cluster, 20 rumah, sensor, kontur elev()/zona(), fasilitas, jalan, pohon, lampu, titik kumpul, CCTV jalan
   js/02_engine.js          state S, penjadwal, insiden, skor, eskalasi, gerbang, skenario inti, akses, step(dt)

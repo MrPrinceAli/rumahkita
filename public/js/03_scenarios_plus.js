@@ -21,7 +21,7 @@ TYPE.medis.lv={
     ns.forEach(function(n){phonePush(i,'tetangga kontak darurat '+hl(n),lab+' butuh bantuan. Bila bisa, bantu satpam.',[n.id]);});
     if(ns.length)ev(i,'aksi','Aturan','Tetangga yang setuju jadi kontak darurat ('+ns.map(function(n){return n.id;}).join(', ')+') diberi tahu');
     ai(i,'dasar','Yang dikirim hanya "'+lab+' butuh bantuan medis", tanpa nama penyakit. Data kesehatan termasuk data pribadi spesifik (UU PDP), jadi tidak disimpan.');
-    S.wave.push({x:h.cx,y:h.cy,t:S.t,c:'#ff4d5e'});
+    S.wave.push({x:h.cx,y:h.cy,t:S.t,c:'#B91C1C'});
   }
 };
 
@@ -98,7 +98,8 @@ function toggleDoor(hid){
    Pejalan kaki, pelari di jogging track, pemain basket, anak di taman bermain.
    Saat evakuasi (gempa/banjir Siaga 2+, kebakaran Siaga 3) semua berjalan ke titik kumpul.
    =============================================================== */
-const NPC_COL=[[244,214,170],[170,214,244],[214,244,170],[244,170,214],[240,240,240],[250,200,120]];
+/* Warna warga NPC: nada sedang-pekat agar terlihat di atas denah terang. */
+const NPC_COL=[[51,65,85],[29,78,216],[15,118,110],[161,98,7],[136,19,55],[109,40,217]];
 function npcRoadOf(y){return y>72?ROADS[1]:ROADS[0];}
 function npcRoute(from,to){
   const pts=[],ra=npcRoadOf(from.y),rb=npcRoadOf(to.y);

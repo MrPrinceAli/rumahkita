@@ -20,6 +20,7 @@ Baca §5 (prinsip) dan §7 (aturan) sebelum mengubah logika.
 - Tanpa build, tanpa framework. `public/js/*.js` adalah **skrip klasik** yang dimuat berurutan (00 → 09) dan berbagi scope global. Jangan ubah ke ES module kecuali seluruh proyek dipindah sekaligus.
 - State utama: `S` (02_engine.js). Rumah: `H[id]` dan `HL[]`. Penjadwal waktu simulasi: `after()` / `incAfter()`. Langkah waktu: `step(dt)`.
 - UI digambar ulang lewat `mark('key')` lalu `flushUI()`. Peta (canvas) digambar setiap frame.
+- **Tema terang.** Warna hanya lewat token: `:root` di `public/css/app.css` untuk UI, `MAPC` di `07_render.js` untuk peta. Jangan tulis warna langsung di fungsi gambar. Warna status (`SC[]` di 02_engine.js) dipakai UI **dan** peta sekaligus — mengubahnya berdampak ke dua tempat, dan `SC[].c` harus tetap kontras ≥ 4.5:1 di atas putih.
 - Selalu pakai `setHTML(el, html)` (08_ui.js) untuk panel yang punya tombol. Fungsi ini mencegah klik hilang karena DOM diganti setiap 250 ms. Angka berjalan memakai atribut `data-dl` / `data-st`, yang diisi `updateLive()`.
 - Event memakai delegasi lewat atribut `data-act` di `09_main.js`.
 - `10_present.js` (mode presentasi) dan `11_mobile.js` (tampilan HP < 900 px) dimuat setelah `09_main.js`. Keduanya mendaftarkan renderer-nya sendiri ke `RENDER` dan **tidak boleh** punya jalur khusus di mesin: mode presentasi hanya memanggil fungsi yang juga dipakai operator manusia (`startMaling`, `doVerify`, `setRole`, `setView`). Menambah babak? Tambahkan juga uji di `tests/present.test.cjs`.

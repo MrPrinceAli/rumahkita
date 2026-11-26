@@ -12,11 +12,16 @@ function pick(a){return a[Math.floor(Math.random()*a.length)];}
 function bmkgSrc(k){return typeof BMKG!=='undefined'?BMKG.src(k||'cuaca'):'Data cuaca (contoh)';}
 function bmkgTag(k){return typeof BMKG!=='undefined'?BMKG.tag(k||'cuaca'):'DATA FIKTIF';}
 function bmkgQuake(){return typeof BMKG!=='undefined'?BMKG.quake():{mag:'5,4',wilayah:'contoh',dalam:'10 km'};}
+/* Warna status untuk TEMA TERANG. `c` dipakai sebagai warna teks di atas
+   latar putih, jadi semuanya dipilih dengan kontras >= 4.5:1 (WCAG AA).
+   `rgb` dipakai di peta canvas (cincin & sirine, sering dengan alpha rendah),
+   `roof` adalah warna atap rumah pada peta — sengaja pastel agar denah tetap
+   terbaca dan statusnya tetap kelihatan. */
 const SC=[
- {n:'AMAN',c:'#2dd4bf',rgb:[45,212,191],roof:[62,112,134]},
- {n:'WASPADA',c:'#f5b83d',rgb:[245,184,61],roof:[205,154,38]},
- {n:'SIAGA',c:'#ff7a45',rgb:[255,122,69],roof:[228,98,56]},
- {n:'DARURAT',c:'#ff4d5e',rgb:[255,77,94],roof:[236,60,80]}
+ {n:'AMAN',c:'#0F766E',rgb:[15,118,110],roof:[153,214,205]},
+ {n:'WASPADA',c:'#B45309',rgb:[180,83,9],roof:[250,214,150]},
+ {n:'SIAGA',c:'#C2410C',rgb:[194,65,12],roof:[253,190,152]},
+ {n:'DARURAT',c:'#B91C1C',rgb:[185,28,28],roof:[250,165,165]}
 ];
 
 function defaultSOP(){return {
@@ -166,7 +171,7 @@ function applyActions(inc,lvl){
     lk.forEach(function(n){S.lockSug[n.id]=inc.id;phonePush(inc,'pemilik '+hl(n),'Ada kejadian di sekitar rumah Anda. Kunci pintu sekarang?',[n.id],'kunci');});
     if(lk.length)ev(inc,'aksi','Sistem','Saran "kunci pintu?" dikirim ke HP pemilik '+lk.map(function(n){return n.id;}).join(', ')+'. Mengunci tetap keputusan pemilik');
     nearHouses(h,32).forEach(function(n){if(n.lamp===false)n.lampN=true;});
-    S.wave.push({x:h.cx,y:h.cy,t:S.t,c:'#f5b83d'});}
+    S.wave.push({x:h.cx,y:h.cy,t:S.t,c:'#B45309'});}
   if(a.pengurus&&!did(inc,'pengurus'))notify(inc,'pengurus',lab+' status Siaga '+lvl);
   if(a.pemilik&&!did(inc,'pemilik'))notify(inc,'pemilik '+lab,'ada kejadian di rumah Anda, harap konfirmasi');
   if(a.saranPolisi&&!did(inc,'polisi')){ai(inc,'saran','Saran untuk satpam: hubungi polisi (110). Menelepon tetap keputusan manusia.');ev(inc,'aksi','Sistem','Saran ke satpam: hubungi polisi (110) setelah verifikasi');}
@@ -412,7 +417,7 @@ TYPE.kebakaran.lv={
    ev(i,'aksi','Aturan','Sirine rumah menyala; gerbang DIBUKA untuk akses damkar & ambulans; tetangga terdekat diberi WASPADA');
    if(sensOn(h,'kunci')){h.door='dibuka otomatis';ev(i,'aksi','Aturan','Asap + panas terkonfirmasi → kunci pintu '+hl(h)+' DIBUKA otomatis. Pintu tidak dibuka lebar (agar api tidak dapat udara); penghuni cukup mendorong');}
    else ai(i,'saran',hl(h)+' tanpa kunci pintar: pintu dibuka manual dari dalam.');
-   S.wave.push({x:h.cx,y:h.cy,t:S.t,c:'#ff7a45'});
+   S.wave.push({x:h.cx,y:h.cy,t:S.t,c:'#C2410C'});
    i.gateWant=null;applyGate();},
  3:function(i){const h=H[i.house];setAff(i,h,3,'DARURAT: api dikonfirmasi');nearHouses(h,20).forEach(function(n){setAff(i,n,2,'Evakuasi pencegahan (tetangga kebakaran)');});ev(i,'aksi','Aturan','Tetangga terdekat diminta evakuasi pencegahan ke titik kumpul');ai(i,'saran','Saran untuk satpam: hubungi damkar (113). Menelepon tetap keputusan manusia.');}
 };

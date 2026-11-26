@@ -3,16 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1E40AF">
 <title>RumahKita — Pusat Komando Cluster (simulasi, data fiktif)</title>
 <meta name="description" content="Simulasi keamanan terpadu tingkat cluster perumahan: satu kejadian, satu cluster siaga. Semua data fiktif.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f2a4d'/%3E%3Cpath d='M7 16l9-8 9 8M9.5 15v8h13v-8' fill='none' stroke='%237cc4ff' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E40AF'/%3E%3Cpath d='M7 16l9-8 9 8M9.5 15v8h13v-8' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Inter dimuat dengan display=swap: kalau internet lomba mati, halaman tetap
+     tampil memakai font sistem tanpa menunggu. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
 <div id="app">
   <header id="top">
     <div class="brand">
-      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#0f2a4d" stroke="#2a4f86"/><path d="M8 17.5L17 9l9 8.5" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 16v8h13v-8" fill="none" stroke="#7cc4ff" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="20.5" r="2.2" fill="#2dd4bf"/><path d="M5 7.5a14 14 0 0 1 6-4M29 7.5a14 14 0 0 0-6-4" fill="none" stroke="#2dd4bf" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#1E40AF" stroke="#1E3A8A"/><path d="M8 17.5L17 9l9 8.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 16v8h13v-8" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="20.5" r="2.2" fill="#5EEAD4"/><path d="M5 7.5a14 14 0 0 1 6-4M29 7.5a14 14 0 0 0-6-4" fill="none" stroke="#93C5FD" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>
       <div><b>RumahKita</b><span>Pusat Komando Cluster</span></div>
     </div>
     <div class="cl"><b id="clName"></b><span class="badge fiktif" title="Semua nama, alamat, angka, dan kejadian di halaman ini rekaan untuk simulasi.">DATA FIKTIF · SIMULASI</span></div>
