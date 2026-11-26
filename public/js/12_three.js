@@ -135,6 +135,13 @@ function texDaun(){
   }
   return c;
 }
+function texPalang(){                        /* palang portal merah-putih */
+  const c=cvs(128,32),x=c.getContext('2d');
+  x.fillStyle='#ffffff';x.fillRect(0,0,128,32);
+  x.fillStyle='#C8322B';
+  for(let i=0;i<128;i+=32)x.fillRect(i,0,16,32);
+  return c;
+}
 function texTenda(){                         /* kanopi/tenda bergaris */
   const c=cvs(64,64),x=c.getContext('2d');
   x.fillStyle='#ffffff';x.fillRect(0,0,64,64);
@@ -329,7 +336,8 @@ function makeMats(){
     kabel:mat3(0x23262B,0.8),
     motor:mat3(0xffffff,0.35,{metalness:0.5}),
     karet:mat3(0x1A1C1F,0.85),
-    papan:mat3(0xF3F1EC,0.8)
+    papan:mat3(0xF3F1EC,0.8),
+    palang:new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.45,metalness:0.2,map:tex(texPalang(),1,1)})
   };
 }
 function sc(i){return new THREE.Color('rgb('+SC[i].rgb.join(',')+')');}
@@ -669,21 +677,157 @@ function wall3(x0,y0,x1,y1,hh,t){
   add3(BAG.tembok,boxG(len,hh,t),cx,cy,b+hh/2,ry);
   add3(BAG.lis,boxG(len,0.16,t+0.16),cx,cy,b+hh+0.08,ry);
 }
+/* ===================== GERBANG CLUSTER =====================
+   Gerbang adalah pusat cerita produk ini: palang MENAHAN kendaraan keluar
+   saat Siaga 2, dan menahan keduanya saat terkunci. Karena itu animasinya
+   dibuat membaca S.gate, bukan berjalan sendiri — yang terlihat di panggung
+   memang aturan yang sedang berlaku.
+     terbuka  → kedua palang melayani kendaraan seperti biasa
+     ditahan  → palang KELUAR tetap turun, mobil mengantre; masuk tetap boleh
+     terkunci → kedua palang turun, tidak ada yang lewat
+   ========================================================== */
+function mobil3(warna){
+  const g=new THREE.Group();
+  const b=new THREE.Mesh(boxG(1.85,0.66,4.3),mat3(warna,0.3,{metalness:0.6}));
+  b.position.y=0.55;b.castShadow=true;g.add(b);
+  const c=new THREE.Mesh(boxG(1.6,0.56,2.0),mat3(0x1A1F29,0.12,{metalness:0.5}));
+  c.position.set(0,1.1,-0.2);g.add(c);
+  [[-0.85,1.5],[0.85,1.5],[-0.85,-1.5],[0.85,-1.5]].forEach(function(q){
+    const w=new THREE.Mesh(cylG(0.3,0.3,0.18,12),M3.karet);
+    w.position.set(q[0],0.3,q[1]);w.rotation.z=Math.PI/2;g.add(w);
+  });
+  return g;
+}
+function palang3(px,b,arah){
+  /* Group diputar pada porosnya; lengan digeser setengah panjang supaya
+     ujungnya yang terangkat, bukan tengahnya. */
+  const g=new THREE.Group();
+  g.position.copy(w3(px,0,b+1.05));
+  const L=4.6;
+  const arm=new THREE.Mesh(boxG(L,0.16,0.16),M3.palang);
+  arm.position.x=arah*L/2;arm.castShadow=true;g.add(arm);
+  const tiang=new THREE.Mesh(cylG(0.13,0.15,1.1,10),M3.logam);
+  tiang.position.y=-0.5;g.add(tiang);
+  const box=new THREE.Mesh(boxG(0.42,0.6,0.42),mat3(0xD9D9DC,0.5,{metalness:0.3}));
+  box.position.y=-0.15;box.castShadow=true;g.add(box);
+  return {grp:g,arm:arm,arah:arah,buka:0};
+}
 function gate3(S3){
   const b=elevAt(60,0);
-  [55.0,65.0].forEach(function(x){
-    add3(BAG.bata,boxG(1.1,3.6,1.1),x,0,b+1.8,0);
-    add3(BAG.lis,boxG(1.4,0.22,1.4),x,0,b+3.7,0);
+  /* --- gapura: dua pilar besar + balok lintang + papan nama --- */
+  [53.6,66.4].forEach(function(x){
+    add3(BAG.bata,boxG(2.1,5.8,2.1),x,0,b+2.9,0);
+    add3(BAG.lis,boxG(2.7,0.32,2.7),x,0,b+5.96,0);
+    add3(BAG.lis,boxG(1.6,0.55,1.6),x,0,b+6.4,0);
+    add3(BAG.bata,boxG(0.75,0.75,0.75),x,0,b+6.9,0);
   });
-  add3(BAG.lis,boxG(11.6,0.6,0.7),60,0,b+4.1,0);
-  [57,63].forEach(function(x){det(DET.bolder,x,2.6,b+0.5,1,1,1,0);});
-  const g=new THREE.Group();
-  const bar=new THREE.Mesh(boxG(8.4,0.35,0.35),
-    new THREE.MeshStandardMaterial({color:0xffffff,roughness:.5,metalness:.3}));
-  bar.position.copy(w3(60,0,b+1.5));g.add(bar);S3.add(g);
-  return {grp:g,bar:bar};
+  add3(BAG.lis,boxG(15.0,1.15,1.2),60,0,b+5.55,0);
+  add3(BAG.papan,boxG(9.4,1.45,0.3),60,0,b+5.56,0.0);
+  add3(BAG.lis,boxG(15.0,0.34,1.6),60,0,b+6.25,0);
+
+  /* --- pulau pemisah jalur masuk & keluar --- */
+  S3.add(patch3(59.2,-3.2,60.8,6.2,M3.trotoar,0.18,4));
+  /* kanstin dipecah per ruas: satu balok panjang akan melayang di satu ujung
+     karena tanah cluster miring ke barat */
+  for(let yy=-3.0;yy<6.0;yy+=1.6)
+    add3(BAG.lis,boxG(1.7,0.2,1.6),60,yy+0.8,elevAt(60,yy+0.8)+0.2,0);
+  det(DET.semak,60,4.4,b+0.42,0.65,0.8,0.65,0);
+  det(DET.semak,60,1.2,b+0.42,0.65,0.8,0.65,0);
+
+  /* --- jalan umum di depan gerbang: tanpa ini gapura berdiri di tengah
+         rumput dan tidak terbaca sebagai pintu masuk perumahan --- */
+  S3.add(patch3(-24,-23,144,-13,M3.aspal,0.06,30));
+  [-13,-23].forEach(function(yy){
+    for(let x=-24;x<144;x+=12)add3(BAG.lis,boxG(12,0.2,0.18),x+6,yy+(yy<-20?-0.05:0.05),elevAt(x+6,yy)+0.14,0);
+    S3.add(patch3(-24,yy<-20?yy-1.4:yy,144,yy<-20?yy:yy+1.4,M3.trotoar,0.17,30));
+  });
+  for(let x=-20;x<144;x+=6)
+    if(x<50||x>70)add3(BAG.lis,boxG(2.4,0.03,0.16),x,-18,elevAt(x,-18)+0.12,0);
+  /* mulut gerbang menyambung ke jalan umum */
+  S3.add(patch3(54.4,-13,65.6,0,M3.aspal,0.06,10));
+  [54.4,65.6].forEach(function(x){
+    for(let yy=-13;yy<0;yy+=6.5)add3(BAG.lis,boxG(0.18,0.2,6.5),x,yy+3.25,elevAt(x,yy+3.25)+0.14,0);
+  });
+  for(let i=0;i<5;i++){const yy=-12+i*2.4;                       /* zebra cross */
+    add3(BAG.lis,boxG(0.55,0.03,1.4),57.3,yy,elevAt(57.3,yy)+0.12,Math.PI/2);}
+
+  /* --- garis berhenti --- */
+  add3(BAG.lis,boxG(3.6,0.03,0.3),57.3,-3.9,b+0.12,0);
+  add3(BAG.lis,boxG(3.6,0.03,0.3),62.7,3.9,b+0.12,0);
+
+  /* --- pos satpam: bangunan kecil beratap limas, menghadap jalur keluar --- */
+  const px=67.6,py=4.6,pb=elevAt(px,py);
+  S3.add(patch3(px-2.4,py-2.8,px+2.4,py+2.8,M3.paving,0.06,2));
+  add3(BAG.lis,boxG(4.0,0.35,4.6),px,py,pb+0.17,0);
+  add3(BAG.w1,boxG(3.4,2.7,4.0),px,py,pb+1.7,0);
+  add3(BAG.bingkai,boxG(0.1,1.15,2.4),px-1.75,py,pb+2.05,0);     /* jendela loket */
+  add3(BAG.lis,boxG(0.5,0.12,2.6),px-2.0,py,pb+1.42,0);          /* meja loket */
+  add3(BAG.bingkai,boxG(0.95,2.0,0.1),px+0.6,py+2.05,pb+1.35,0); /* pintu */
+  add3(BAG.lis,boxG(4.6,0.22,5.2),px,py,pb+3.16,0);
+  const atapPos=new THREE.Mesh(hipRoofGeo(4.6,5.2,1.4,1.8),M3.atap);
+  atapPos.position.copy(w3(px,py,pb+3.27));atapPos.castShadow=true;S3.add(atapPos);
+  ridgeBars(BAG.bubungan,px,py,pb+3.31,4.6,5.2,1.4,1.8);
+  add3(BAG.papan,boxG(1.6,0.4,0.08),px-1.76,py,pb+2.95,0);       /* papan "POS SATPAM" */
+
+  /* --- bolder & lampu gerbang --- */
+  [56.0,58.4,61.6,64.0].forEach(function(x){det(DET.bolder,x,-6.4,b+0.5,1,1,1,0);});
+
+  /* --- palang portal: masuk (kiri) & keluar (kanan) --- */
+  const pMasuk=palang3(55.0,b,1), pKeluar=palang3(65.0,b,-1);
+  S3.add(pMasuk.grp);S3.add(pKeluar.grp);
+
+  /* --- kendaraan yang keluar-masuk + satpam penjaga --- */
+  const mIn=mobil3(0xE3E5E9), mOut=mobil3(0x2F4A7A);
+  S3.add(mIn);S3.add(mOut);
+  const guard=person3(S3,0x1D4ED8,true);
+
+  return {
+    palang:{masuk:pMasuk,keluar:pKeluar},
+    jalur:[
+      {p:pMasuk,mobil:mIn, x:57.3, dir: 1, stop:-3.9, y:-26, spd:6.5, fase:'jalan', jeda:0},
+      {p:pKeluar,mobil:mOut,x:62.7, dir:-1, stop: 3.9, y: 30, spd:6.0, fase:'jalan', jeda:4}
+    ],
+    satpam:guard, sx:px-2.6, sy:py, gerak:0, b:b
+  };
 }
-function trees3(S3){
+/* Satu langkah animasi gerbang. Dipanggil dari sync3(). */
+function gateTick(dt){
+  const G=V3.gate;if(!G||!G.jalur)return;
+  const izin={1:S.gate!=='terkunci', '-1':S.gate==='terbuka'};
+  let adaAntre=false;
+  G.jalur.forEach(function(L){
+    const boleh=L.dir>0?izin[1]:izin['-1'];
+    const jarak=(L.stop-L.y)*L.dir;          /* >0 = belum sampai garis henti */
+    if(L.fase==='jalan'){
+      if(jarak>0.1)L.y+=L.dir*L.spd*dt;
+      else {L.y=L.stop;L.fase='tunggu';}
+    }else if(L.fase==='tunggu'){
+      if(!boleh)adaAntre=true;
+      if(boleh&&L.p.buka>0.88)L.fase='lewat';
+    }else if(L.fase==='lewat'){
+      L.y+=L.dir*L.spd*dt;
+      if((L.stop-L.y)*L.dir<-14)L.fase='pergi';
+    }else{
+      L.y+=L.dir*L.spd*dt;
+      if(Math.abs(L.y-L.stop)>34){L.jeda-=dt;
+        if(L.jeda<=0){L.y=L.stop-L.dir*26;L.fase='jalan';L.jeda=5+Math.random()*7;}}
+    }
+    /* palang naik hanya saat ada kendaraan dekat DAN aturan mengizinkan */
+    const dekat=Math.abs(L.y-L.stop)<9&&L.fase!=='pergi';
+    const target=(dekat&&boleh)?1:0;
+    L.p.buka+=(target-L.p.buka)*Math.min(1,dt*3.2);
+    L.p.grp.rotation.z=L.p.arah*-L.p.buka*Math.PI*0.48;
+    const yy=L.y,b=elevAt(L.x,yy);
+    L.mobil.position.copy(w3(L.x,yy,b));
+    L.mobil.rotation.y=L.dir>0?0:Math.PI;
+  });
+  /* satpam: keluar dari pos menghampiri palang saat ada yang tertahan */
+  const t=(adaAntre?1:0);
+  G.gerak+=(t-G.gerak)*Math.min(1,dt*1.6);
+  const gx=G.sx+(64.6-G.sx)*G.gerak, gy=G.sy+(2.2-G.sy)*G.gerak;
+  G.satpam.position.copy(w3(gx,gy,elevAt(gx,gy)));
+  G.satpam.rotation.y=Math.PI*(G.gerak>0.5?1.35:0.75);
+}function trees3(S3){
   const bulat=[],palem=[];
   TREES.forEach(function(t,i){(i%4===3?palem:bulat).push(t);});
   const o=new THREE.Object3D();
@@ -987,11 +1131,6 @@ function build3(){
 
   HL.forEach(function(h){const g=house3(h);S3.add(g);V3.houses[h.id]=g;});
 
-  /* pos satpam */
-  const pb=elevAt(68.25,6.5);
-  add3(BAG.w1,boxG(3.5,2.8,4),68.25,6.5,pb+1.4,0);
-  add3(BAG.lis,boxG(4.4,0.2,4.9),68.25,6.5,pb+2.9,0);
-  add3(BAG.bingkai,boxG(2.4,1.1,0.08),68.25,4.45,pb+1.9,0);
   V3.gate=gate3(S3);
   trees3(S3);lamps3();
   life3().forEach(function(o){S3.add(o);});
@@ -1053,9 +1192,7 @@ function sync3(now,dt3){
     V3.fireLight.intensity=320+180*Math.sin(now/90);}
   else V3.fireLight.visible=false;
 
-  if(V3.gate){const gi=S.gate==='terkunci'?3:(S.gate==='ditahan'?1:0);
-    V3.gate.bar.material.color.copy(S.gate==='terbuka'?new THREE.Color(0xE2E8F0):sc(gi));
-    V3.gate.bar.visible=S.gate!=='terbuka';}
+  gateTick(dt3);
 
   if(S.flood){V3.water.visible=true;V3.water.position.y=S.flood.w;}
   else V3.water.visible=false;
