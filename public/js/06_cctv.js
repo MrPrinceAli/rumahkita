@@ -16,7 +16,7 @@ const CCTV=(function(){
   function stamp(g,cam){
     g.fillStyle='rgba(0,0,0,.55)';g.fillRect(0,0,W,26);
     g.fillStyle='#e8f0ff';g.font='14px monospace';
-    g.fillText(cam+'  '+(typeof clock==='function'?clock():'00:00:00')+'  SIMULASI · DATA FIKTIF',10,18);
+    g.fillText(cam+'  '+(typeof clock==='function'?clock():'00:00:00')+lbl('  SIMULASI · DATA FIKTIF','  SIMULATION · FICTIONAL DATA'),10,18);
   }
   function yard(g){
     const gr=g.createLinearGradient(0,0,0,Hh);gr.addColorStop(0,'#1b2433');gr.addColorStop(1,'#0c1118');g.fillStyle=gr;g.fillRect(0,0,W,Hh);
@@ -72,7 +72,7 @@ const CCTV=(function(){
     if(typeof document==='undefined')return 'data:image/jpeg;base64,';
     const c=document.createElement('canvas');c.width=W;c.height=Hh;const g=c.getContext('2d');
     let key=scene,cam='CAM-'+(o.house?o.house.id:'XX');
-    if(scene==='jalan'){key=(o.w||0)>=0.65?'jalan_merah':'jalan_kuning';cam='CAM-JALAN-BARAT';}
+    if(scene==='jalan'){key=(o.w||0)>=0.65?'jalan_merah':'jalan_kuning';cam=lbl('CAM-JALAN-BARAT','CAM-WEST-STREET');}
     if(over[key]){g.drawImage(over[key],0,0,W,Hh);}
     else if(scene==='orang'){yard(g);person(g,330,250,1.3);}
     else if(scene==='kucing'){yard(g);cat(g,300,300);}

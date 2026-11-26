@@ -157,7 +157,7 @@ function tabAI(i){
     h+=own?'<div class="box"><h5>'+ic('camera',13)+' '+lbl('Foto kamera rumah Anda (hanya Anda yang melihat)','Your house camera photo, visible only to you')+'</h5><img class="shot" alt="Simulated camera photo" src="'+i.frame+'"></div>'
           :'<div class="box"><h5>'+ic('eyeoff',13)+' '+lbl('Privasi','Privacy')+'</h5><div class="note">'+lbl('Foto kamera hanya dibaca Astra dan hanya bisa dilihat pemilik ','The camera photo is read by Astra and visible only to the owner of ')+esc(i.frameHouse)+lbl('. Anda menerima teks penjelasannya saja.','. You receive the written explanation only.')+'</div></div>';
   }
-  if(i.type==='banjir'&&S.roadFrame&&S.role!=='pemilik')h+='<div class="box"><h5>'+ic('camera',13)+' '+lbl('CCTV jalan (area umum) · patok ','Street camera (public area) · gauge ')+S.roadFrame.patok.toUpperCase()+'</h5><img class="shot" alt="Simulated street camera" src="'+S.roadFrame.img+'"></div>';
+  if(i.type==='banjir'&&S.roadFrame&&S.role!=='pemilik')h+='<div class="box"><h5>'+ic('camera',13)+' '+lbl('CCTV jalan (area umum) · patok ','Street camera (public area) · gauge ')+patokLab(S.roadFrame.patok).toUpperCase()+'</h5><img class="shot" alt="Simulated street camera" src="'+S.roadFrame.img+'"></div>';
   h+=i.ai.map(function(a){return '<div class="ai-l"><span class="ai-k k-'+a.kind+'">'+(KLAB[a.kind]||a.kind)+'</span><span>'+esc(a.text)+(a.rule?' <span class="tag">'+lbl('mode lokal','local mode')+'</span>':'')+'</span></div>';}).join('');
   return h;
 }
@@ -168,7 +168,7 @@ function phoneVisible(p){
 }
 function tabHP(){
   const own=S.ownerHouse,list=S.phone.filter(phoneVisible).slice(0,40);
-  let h='<div class="phone"><div class="ph-h"><span>'+(S.role==='pemilik'?lbl('HP pemilik ','Phone of owner ')+own:lbl('Semua notifikasi terkirim (tampilan petugas)','All notifications sent (officer view)'))+'</span><span class="mono">HP</span></div>';
+  let h='<div class="phone"><div class="ph-h"><span>'+(S.role==='pemilik'?lbl('HP pemilik ','Phone of owner ')+own:lbl('Semua notifikasi terkirim (tampilan petugas)','All notifications sent (officer view)'))+'</span><span class="mono">'+lbl('HP','PHONE')+'</span></div>';
   if(!list.length)h+='<div class="note" style="padding:8px">'+lbl('Belum ada notifikasi.','No notifications yet.')+'</div>';
   list.forEach(function(p){
     h+='<div class="ntf'+(p.sent?'':' pending')+'"><small>'+esc(clock(p.t))+lbl(' · ke ',' · to ')+esc(p.who)+(p.sent?'':lbl(' · TERTUNDA',' · QUEUED'))+'</small>'+esc(p.text);

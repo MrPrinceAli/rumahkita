@@ -10,7 +10,7 @@ function dur(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+
 function pick(a){return a[Math.floor(Math.random()*a.length)];}
 
 function bmkgSrc(k){return typeof BMKG!=='undefined'?BMKG.src(k||'cuaca'):lbl('Data cuaca (contoh)','Weather data (example)');}
-function bmkgTag(k){return typeof BMKG!=='undefined'?BMKG.tag(k||'cuaca'):'DATA FIKTIF';}
+function bmkgTag(k){return typeof BMKG!=='undefined'?BMKG.tag(k||'cuaca'):lbl('DATA FIKTIF','FICTIONAL DATA');}
 function bmkgQuake(){return typeof BMKG!=='undefined'?BMKG.quake():{mag:'5,4',wilayah:'contoh',dalam:'10 km'};}
 /* Warna status untuk TEMA TERANG. `c` dipakai sebagai warna teks di atas
    latar putih, jadi semuanya dipilih dengan kontras >= 4.5:1 (WCAG AA).
