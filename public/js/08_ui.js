@@ -26,6 +26,8 @@ function renderStatic(){
     const b=$(v[0]);b.innerHTML=ic(v[1])+'<span>'+v[2]+'</span>';b.setAttribute('aria-label','Sudut pandang '+v[2]);b.title=v[2];
   });
   $('vrotl').innerHTML=ic('rotl');$('vrotr').innerHTML=ic('rotr');$('vzin').innerHTML=ic('plus');$('vzout').innerHTML=ic('minus');
+  $('v3d').innerHTML=ic('view3d')+'<span>3D</span>';$('v3d').title='Peta 3D (bisa diputar 360°)';
+  $('vwalk').innerHTML=ic('walk')+'<span>Keliling</span>';$('vwalk').title='Berjalan dari ketinggian mata (WASD / panah, seret untuk melihat sekeliling)';
   const ts=$('tgtSel');ts.innerHTML='<option value="acak">Acak</option>'+HL.map(function(h){return '<option value="'+h.id+'">'+esc(hl(h))+'</option>';}).join('');ts.value=S.target;
   $('ownerSel').innerHTML=HL.map(function(h){return '<option value="'+h.id+'">Rumah '+h.id+'</option>';}).join('');$('ownerSel').value=S.ownerHouse;
   [['dAi','ai'],['dVerif','verif'],['dTempuh','tempuh'],['dLepas','lepas'],['dGempa','gempa']].forEach(function(p){$(p[0]).value=S.delay[p[1]];});
@@ -49,7 +51,24 @@ function renderControls(){
   $('btnMedOk').style.display=(S.med&&S.med.ask)?'':'none';
   $('vAi').textContent=S.delay.ai+' dtk';$('vVerif').textContent=S.delay.verif+' dtk';$('vTempuh').textContent=S.delay.tempuh+' dtk';$('vLepas').textContent=S.delay.lepas+' dtk';$('vGempa').textContent=S.delay.gempa+' titik';
 }
-function renderViews(){document.querySelectorAll('#views button[data-v]').forEach(function(b){b.dataset.act='view';if(['top','iso','tour'].indexOf(b.dataset.v)>=0)b.setAttribute('aria-pressed',String(CAM.view===b.dataset.v));});}
+function renderViews(){
+  const t3=typeof V3!=='undefined';
+  document.querySelectorAll('#views button[data-v]').forEach(function(b){
+    b.dataset.act='view';
+    if(['top','iso','tour'].indexOf(b.dataset.v)>=0)b.setAttribute('aria-pressed',String(!(t3&&V3.on)&&CAM.view===b.dataset.v));
+  });
+  if(!t3)return;
+  const b3=$('v3d'),bw=$('vwalk');
+  b3.setAttribute('aria-pressed',String(V3.on));
+  b3.disabled=!V3.ready;
+  b3.title=V3.ready?'Peta 3D (bisa diputar 360°)':(V3.failed?'Peta 3D tidak tersedia: pustaka 3D gagal dimuat. Demo tetap jalan di peta isometrik.':'Menyiapkan peta 3D…');
+  bw.style.display=V3.on?'':'none';
+  bw.setAttribute('aria-pressed',String(V3.mode==='walk'));
+  /* fps ditampilkan saat 3D aktif supaya presenter tahu kalau laptopnya berat */
+  const f=$('fps3d');
+  if(f){f.style.display=V3.on?'':'none';f.textContent=V3.fps.v+' fps';
+    f.className='fps'+(V3.fps.v<30?' low':'');}
+}
 
 function renderGate(){
   const g=S.gate,col=g==='terkunci'?'var(--darurat)':(g==='ditahan'?'var(--waspada)':'var(--aman)');

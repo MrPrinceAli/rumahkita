@@ -127,7 +127,7 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 | F-23 | Notifikasi Telegram demo (opsional) | P1 | ✅ kode siap · bot belum dibuat |
 | F-24 | Mode presentasi: memutar Cerita 1 lalu Cerita 2 dengan sorotan otomatis | P1 | ✅ |
 | F-25 | Tampilan HP (lebar < 900 px) untuk peran pemilik | P1 | ✅ |
-| F-26 | Peta 3D penuh (Three.js) | P2 | 🚧 roadmap |
+| F-26 | Peta 3D penuh (Three.js): orbit 360° + mode **Keliling** dari ketinggian mata | P2 → **P1** | ✅ |
 | F-27 | Peringatan dini gempa resmi (menunggu layanan publik BMKG) | P2 | 🚧 roadmap |
 | F-28 | Perangkat & sensor sungguhan, CCTV RTSP, kerja sama CCTV kota | P2 | 🚧 roadmap |
 
@@ -395,6 +395,10 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
   - Semua warna lewat token di `:root` (`public/css/app.css`). Kontras teks minimal 4.5:1.
   - Warna status ada di **tiga** tempat yang harus sinkron: `--aman/--waspada/--siaga/--darurat` (CSS), `SC[]` (02_engine.js, dipakai teks UI **dan** peta), dan `MAPC` (07_render.js, khusus peta).
   - Peta canvas digambar sebagai **denah arsitektur terang**, bukan pemandangan malam: perkerasan lebih terang dari kavling, massa bangunan putih dengan atap pekat dan garis tepi tegas.
+- **Peta 3D (F-26).** Tombol **3D** di bar sudut pandang membuka denah tiga dimensi yang bisa diputar 360°, dan tombol **Keliling** menurunkan kamera ke ketinggian mata (seret untuk melihat sekeliling, WASD/panah untuk berjalan, Shift untuk lari). Klik rumah tetap membuka panel rumah yang sama.
+  - Peta 2D **tidak diganti**, hanya ditambah. Kalau Three.js gagal dimuat atau laptop presentasi berat, tombol 3D nonaktif / bisa dimatikan dan seluruh demo tetap berjalan di peta isometrik. Penghitung fps ditampilkan saat 3D aktif dan berubah merah di bawah 30 fps.
+  - Memilih Atas/Isometrik/Tur — termasuk saat mode presentasi berjalan — selalu mengembalikan ke peta 2D.
+  - Tanah 3D dibentuk dari `elev()` yang sama, jadi saat banjir sisi barat benar-benar terendam lebih dulu sementara sisi timur tetap kering.
 - **Teknis:**
   - Panel yang punya tombol hanya diganti isinya bila HTML-nya berubah, supaya klik tidak hilang.
   - Angka berjalan (hitung mundur, durasi) diperbarui di tempat setiap 250 ms.
@@ -447,6 +451,7 @@ Browser (statis dari public/, tanpa build)          Vercel Function api/index.js
 | Vercel Hobby | Ya | Gratis, integrasi GitLab, durasi fungsi cukup untuk panggilan AI. **Hanya untuk pemakaian pribadi non-komersial.** Kalau dikomersialkan, perlu paket Pro atau pindah hosting |
 | Supabase | Tidak | Proyek gratis di-pause setelah 1 minggu tidak aktif. Semua state simulasi ada di browser |
 | Telegram Bot | Opsional | Notifikasi ke HP juri/penonton |
+| Three.js (CDN jsDelivr) | Ya, untuk F-26 | Pustaka 3D, gratis & sumber terbuka (MIT). Dimuat sebagai ES module dengan versi **dipatok** (`three@0.172.0`), tanpa langkah build. Satu-satunya dependensi pihak ketiga di proyek ini. Kalau CDN gagal, tombol 3D nonaktif dan aplikasi tetap jalan |
 
 - Server dibuat sebagai **satu** fungsi agar cold start minimal.
 - Handler memakai `Request → Response` standar, sehingga mudah dipindah ke hosting lain.
@@ -469,6 +474,7 @@ public/
   js/09_main.js            init, loop requestAnimationFrame, delegasi event (atribut data-act)
   js/10_present.js         mode presentasi (F-24): babak Cerita 1 & 2 + sorotan otomatis
   js/11_mobile.js          tampilan HP (F-25): bar navigasi bawah untuk lebar < 900 px
+  js/12_three.js           peta 3D (F-26): scene, kamera orbit & Keliling, klik rumah
   media/cctv/manifest.json {"files":[]}  ← daftar foto pengganti (opsional)
 api/index.js               satu Vercel Function: router /api/ai, /api/bmkg, /api/notify, /api/health
 lib/handlers.js            logika server, prompt AI, validasi, pembatas laju
@@ -479,6 +485,7 @@ package.json               "type":"module"; skrip static, server (vercel dev), t
 .gitlab-ci.yml             node:22-alpine → cek sintaks + npm test
 tests/engine.test.cjs      memuat skrip 00–05 ke node:vm, menjalankan semua skenario (§21)
 tests/present.test.cjs     memutar kedua cerita F-24 dan mencocokkan narasi dengan keadaan mesin
+tests/view3d.test.cjs      penjaga arsitektur peta 3D (tidak mengubah simulasi, versi CDN dipatok)
 tests/functions.test.mjs   menguji handler dengan fetch tiruan + router
 ```
 
@@ -669,6 +676,8 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 
 **`tests/present.test.cjs`** (vm + DOM tiruan): memutar kedua cerita F-24 dari awal sampai penutup dan memeriksa bahwa narasi tiap babak cocok dengan keadaan mesin saat itu (skor sudah naik, gerbang benar ditahan, saran kunci sudah terkirim, patok sudah kuning, gerbang dibuka saat banjir Siaga 2 meski maling minta ditahan, dan tidak ada pintu warga yang terkunci otomatis).
 
+**`tests/view3d.test.cjs`** (pemeriksaan statis, karena WebGL tidak bisa dijalankan di Node): memastikan modul 3D tidak pernah menulis ke state simulasi `S` atau mengubah keadaan rumah, memakai data denah bersama dan tidak menyalinnya, menyediakan jalan keluar kembali ke peta 2D, serta memuat Three.js dengan versi yang dipatok dan menangkap kegagalannya.
+
 **Kriteria terima demo**
 - [x] Cerita 1 dan Cerita 2 (§4) berjalan sampai selesai tanpa galat konsol, dalam mode Putar ulang tanpa server. Diuji otomatis di `tests/present.test.cjs` + Chrome (satu-satunya galat konsol adalah 404 `/api/health`, wajar tanpa server).
 - [x] Peran pemilik tidak melihat foto atau nama rumah lain.
@@ -688,6 +697,7 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 | M6 ✅ | Lapisan AI klien (putar ulang dulu) + frame CCTV + adapter BMKG (putar ulang) | Demo lengkap tanpa server |
 | M7 ✅ | Server Vercel: `lib/handlers.js`, `api/index.js`, uji functions, deploy, isi variabel | `/api/health` OK, mode Langsung diuji dengan kunci Lucif |
 | M8 ✅ | Mode presentasi (F-24), tampilan HP (F-25), perapian 1366×768, rekam layar cadangan | Kriteria terima §21 terpenuhi (kecuali rekam layar cadangan — dibuat manual oleh presenter) |
+| M9 ✅ | Tema terang enterprise + peta 3D (F-26) dengan mode Keliling | 60 fps di Chrome pada 1366×768, peta 2D tetap berfungsi sebagai cadangan |
 
 ## 23. Bisnis (bahan deck)
 

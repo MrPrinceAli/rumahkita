@@ -103,16 +103,20 @@
   <main id="center">
     <div id="mapwrap">
       <canvas id="map" aria-label="Peta cluster isometrik. Klik rumah untuk rincian."></canvas>
+      <canvas id="map3d" style="display:none" aria-label="Peta cluster 3D. Seret untuk memutar, klik rumah untuk rincian."></canvas>
       <div id="views" class="ov" role="group" aria-label="Sudut pandang peta">
         <button data-v="top" aria-pressed="false" id="vtop"></button>
         <button data-v="iso" aria-pressed="true" id="viso"></button>
         <button data-v="tour" aria-pressed="false" id="vtour"></button>
+        <button data-v="3d" aria-pressed="false" id="v3d"></button>
+        <button data-v="walk" aria-pressed="false" id="vwalk"></button>
         <span class="sep"></span>
         <button data-v="rotl" aria-label="Putar kiri" id="vrotl"></button>
         <button data-v="rotr" aria-label="Putar kanan" id="vrotr"></button>
         <button data-v="zin" aria-label="Perbesar" id="vzin"></button>
         <button data-v="zout" aria-label="Perkecil" id="vzout"></button>
         <span class="sep"></span>
+        <span class="fps" id="fps3d" style="display:none"></span>
         <label><input type="checkbox" id="follow" checked> Ikuti insiden</label>
         <label><input type="checkbox" id="kontur" checked> Kontur</label>
       </div>
@@ -164,5 +168,13 @@
 <script src="js/09_main.js"></script>
 <script src="js/10_present.js"></script>
 <script src="js/11_mobile.js"></script>
+<script src="js/12_three.js"></script>
+<script type="module">
+  /* Three.js dimuat terpisah supaya kegagalan jaringan tidak menjatuhkan aplikasi.
+     Versi dipatok; kalau gagal, V3.failed=true dan tombol 3D dinonaktifkan. */
+  import('https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.min.js')
+    .then(function(T){window.THREE=T;three3DBoot();})
+    .catch(function(e){V3.failed=true;mark('views');console.warn('Peta 3D tidak tersedia:',e.message);});
+</script>
 </body>
 </html>

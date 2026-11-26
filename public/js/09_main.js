@@ -11,7 +11,7 @@
   function loop(now){
     let dt=Math.min(0.25,(now-last)/1000);last=now;
     if(S.running){acc+=dt*S.speed;while(acc>0.05){step(0.05);acc-=0.05;}if(typeof presentTick==='function')presentTick();}
-    renderMap(now);
+    if(typeof V3!=='undefined'&&V3.on)render3D(now);else renderMap(now);
     tick+=dt;if(tick>0.25){tick=0;mark('gate','toast');updateLive();renderKpis();if(S.med)mark('ctl');}
     flushUI();
     requestAnimationFrame(loop);
@@ -31,7 +31,10 @@
       case 'reset':resetSim();renderStatic();camReset();mark('ctl','bmkg','aimode','phone');break;
       case 'medok':cancelMed();mark('ctl');break;
       case 'role':setRole(el.dataset.r);break;
-      case 'view':{const v=el.dataset.v;if(v==='rotl'){CAM.ta-=Math.PI/4;}else if(v==='rotr'){CAM.ta+=Math.PI/4;}else if(v==='zin'){CAM.tk=Math.min(CAM.fitK*4,CAM.tk*1.25);}else if(v==='zout'){CAM.tk=Math.max(CAM.fitK*0.6,CAM.tk/1.25);}else setView(v);break;}
+      case 'view':{const v=el.dataset.v;
+        if(v==='3d'){V3.on?three3DExit():three3DEnter();break;}
+        if(v==='walk'){three3DMode(V3.mode==='walk'?'orbit':'walk');break;}
+        if(v==='rotl'){CAM.ta-=Math.PI/4;}else if(v==='rotr'){CAM.ta+=Math.PI/4;}else if(v==='zin'){CAM.tk=Math.min(CAM.fitK*4,CAM.tk*1.25);}else if(v==='zout'){CAM.tk=Math.max(CAM.fitK*0.6,CAM.tk/1.25);}else setView(v);break;}
       case 'gateopen':gateManualOpen();break;
       case 'gaterelock':gateRelock();break;
       case 'selinc':if(e.target.closest('button'))break;S.sel=el.dataset.id;mark('alerts','ai','timeline');{const i=byId(S.sel);if(i&&i.house)focusHouse(H[i.house]);}break;

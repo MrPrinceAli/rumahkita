@@ -152,8 +152,14 @@ input[type=range]{width:100%;accent-color:var(--pri-600)}
 /* ---------- tengah: peta ---------- */
 #center{display:grid;grid-template-rows:minmax(0,1fr) 214px;min-width:0;min-height:0;background:var(--bg)}
 #mapwrap{position:relative;overflow:hidden;background:#fff;min-height:0;border-bottom:1px solid var(--line-2)}
-#map{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#map,#map3d{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 #map.drag{cursor:grabbing}
+#map3d{position:absolute;inset:0}
+/* Penanda fps peta 3D: hijau wajar, merah kalau laptop presentasi kewalahan. */
+#views .fps{font-family:var(--mono);font-size:11px;color:var(--aman);padding:0 6px;white-space:nowrap}
+#views .fps.low{color:var(--darurat);font-weight:700}
+/* Kontur hanya berlaku pada peta 2D. */
+body.v3d #views label:last-of-type{display:none}
 .ov{position:absolute;background:rgba(255,255,255,.93);border:1px solid var(--line-2);
   border-radius:var(--r);backdrop-filter:blur(8px);box-shadow:var(--sh-2)}
 #views{left:12px;top:12px;display:flex;gap:3px;padding:4px;align-items:center}
@@ -389,7 +395,8 @@ body.present #gatebox{top:12px;bottom:auto}
   #legend{max-width:46%}
   #band,#netband{left:12px;right:254px;transform:none;max-width:none;text-align:center}
   #band{top:54px}#netband{top:94px}
-  #views button[data-v=top] span,#views button[data-v=iso] span,#views button[data-v=tour] span{display:none}
+  #views button[data-v=top] span,#views button[data-v=iso] span,#views button[data-v=tour] span,
+  #views button[data-v="3d"] span,#views button[data-v=walk] span{display:none}
   #views label{font-size:11.5px;padding:0 4px}
 }
 @media (max-width:1520px){.kpi.ai{display:none}}

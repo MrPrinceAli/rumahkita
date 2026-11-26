@@ -5,6 +5,7 @@ test:
     - for f in public/js/*.js; do node --check $f; done
     - node tests/engine.test.cjs
     - node tests/present.test.cjs
+    - node tests/view3d.test.cjs
     - node tests/functions.test.mjs
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"

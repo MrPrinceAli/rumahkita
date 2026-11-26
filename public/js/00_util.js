@@ -47,7 +47,9 @@ const ICONS={
  bell:"M6 17v-6a6 6 0 0 1 12 0v6l2 2H4zM10 21a2 2 0 0 0 4 0",
  log:"M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h7",
  battery:"M3 8h15v8H3zM21 11v2",
- power:"M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0"
+ power:"M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0",
+ view3d:"M12 2.5l8.5 4.8v9.4L12 21.5 3.5 16.7V7.3zM12 12l8.5-4.7M12 12L3.5 7.3M12 12v9.5",
+ walk:"M13.5 4.2a1.6 1.6 0 1 0 0-.1M11 21l1.4-5.2-2.2-2.1.8-4.3 3-1.2 2.4 2.1 2.4.9M9.6 9.4L7 11l-.8 3.2M12.4 15.8L14.9 21"
 };
 function ic(n,s){s=s||16;return '<svg class="ic" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(ICONS[n]||ICONS.alert)+'"/></svg>';}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}

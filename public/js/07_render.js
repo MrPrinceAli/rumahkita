@@ -77,6 +77,10 @@ function camFit(){
 }
 function camReset(){CAM.ta=CAM.view==='top'?0:Math.PI/4;CAM.a=CAM.ta;camFit();CAM.tk=CAM.k=CAM.fitK;CAM.tpx=CAM.px=0;CAM.tpy=CAM.py=CAM.view==='top'?0:CAM.H*0.03;}
 function setView(v){
+  /* Tampilan Atas/Isometrik/Tur adalah konsep peta 2D. Memanggilnya saat 3D
+     aktif selalu mengembalikan ke 2D — termasuk saat dipanggil mode presentasi,
+     supaya babak "lihat kontur dari atas" tidak pernah gagal tampil. */
+  if(typeof V3!=='undefined'&&V3.on)three3DExit();
   CAM.view=v;
   if(v==='top'){CAM.tq=1;CAM.tzf=0;CAM.ta=0;}
   else{CAM.tq=0.5;CAM.tzf=0.85;if(v==='iso')CAM.ta=Math.round(CAM.a/(Math.PI/4))*(Math.PI/4)||Math.PI/4;}
@@ -84,6 +88,7 @@ function setView(v){
   mark('views');
 }
 function focusHouse(h){
+  if(typeof V3!=='undefined'&&V3.on){focusHouse3(h);return;}
   if(!h||!document.getElementById('follow')||!document.getElementById('follow').checked)return;
   const dx=h.cx-CL.cx,dy=h.cy-CL.cy,c=Math.cos(CAM.ta),s=Math.sin(CAM.ta);
   const rx=dx*c-dy*s,ry=dx*s+dy*c,k=Math.max(CAM.tk,CAM.fitK*1.35);
