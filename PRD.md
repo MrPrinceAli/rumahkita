@@ -1,0 +1,734 @@
+# PRD — RumahKita
+
+**Satu kejadian, satu cluster siaga.**
+Simulasi web pusat komando keamanan untuk perumahan cluster. Dibuat untuk BTN Housingpreneur Batch 3 (Business Ideation, jalur Umum, kategori Housing Innovation).
+
+| | |
+|---|---|
+| Versi dokumen | 1.0 (26 Nov 2026). Mandiri: cukup file ini untuk membangun dari nol |
+| Batas daftar lomba | 30 Nov 2026 |
+| Bentuk | Simulasi web. Tanpa perangkat keras. **Semua data fiktif.** |
+| Model AI | Lapisan AI bernama **Astra**, dijalankan lewat Lucif (format OpenAI-compatible). Model yang dipakai diatur lewat `AI_MODEL`. Per 26 Nov 2026 paket Lucif yang dipegang hanya membuka `claude-lucif-flash` dan `lucif-flash`; `gpt-6.2-astra` **tidak tersedia** (`LX-400-PLAN`). Keduanya sudah diuji dan bisa membaca gambar |
+| Hosting | Vercel Hobby (gratis) + satu Vercel Function, repo di GitLab |
+
+---
+
+## 0. Panduan untuk Claude Code
+
+- Bangun mengikuti **Urutan kerja (§22)**. Setiap milestone harus lulus ujinya sebelum lanjut.
+- **Aturan keras:**
+  - Semua data fiktif. Tanpa nama, alamat, telepon, atau foto orang sungguhan. Label "DATA FIKTIF · SIMULASI" selalu terlihat.
+  - API key, token, dan URL rahasia **tidak boleh** ada di folder `public/`. Rahasia hanya ada di Environment Variables Vercel atau `.env.local`.
+  - AI hanya menjelaskan. Skor dan aksi dihitung oleh **aturan** (deterministik). Tindakan berisiko (Siaga 3, kunci gerbang, panggil polisi/damkar) selalu lewat konfirmasi manusia.
+  - Sistem **tidak pernah mengunci pintu rumah otomatis**. Saat kebakaran, gempa, atau banjir, kunci dan gerbang dibuka.
+  - **Semua rumah punya perlindungan yang sama.** Jangan membuat paket berbayar atau fitur keselamatan khusus sebagian rumah.
+  - Privasi:
+    - Foto kamera rumah hanya untuk AI dan pemilik rumah itu.
+    - Tanpa pengenalan wajah.
+    - Darurat medis tanpa nama penyakit.
+  - Jangan menulis klaim akurasi atau "patuh UU PDP". Gempa = respons cepat, bukan prediksi.
+  - Teks UI dalam Bahasa Indonesia yang awam.
+  - Hanya layanan gratis. Kalau butuh layanan baru, catat alasannya di §13.
+- **Teknologi:**
+  - Tanpa framework dan tanpa langkah build.
+  - Frontend berupa HTML + CSS + JavaScript biasa (skrip klasik berurutan, scope global) agar bisa dibuka langsung dan diuji di Node.
+  - Peta digambar di `<canvas>`.
+- **Selesai** berarti: `npm test` lulus, tidak ada galat di konsol Chrome, dan dua cerita utama (§4) berjalan dari awal sampai akhir.
+
+## 1. Ringkasan
+
+Produk keamanan rumah saat ini bekerja **per rumah**. Kalau maling masuk ke rumah A, tetangga dan satpam sering baru tahu belakangan. RumahKita menghubungkan semua rumah dalam satu cluster:
+
+1. Sensor di satu rumah mendeteksi kejadian.
+2. Sistem menilai bahayanya. **Astra 6.2** membaca foto kamera luar dan menjelaskannya dengan bahasa awam.
+3. Rumah sekitar ikut siaga, gerbang bereaksi, dan notifikasi masuk ke HP.
+4. **Manusia memutuskan** tindakan berisiko, dengan urutan satpam → pengurus → pemilik.
+5. Kejadian ditutup dan tercatat.
+
+Video kamera tidak pernah keluar dari rumah. Yang keluar hanya teks alert.
+
+## 2. Konteks lomba
+
+- Yang dinilai adalah **deck maksimal 7 slide**. Demo web adalah penguat, terutama untuk Orisinalitas & Kesiapan Wujud.
+- Bobot penilaian: Relevansi 15%, Orisinalitas & Kesiapan Wujud 25%, Dampak 25%, Skalabilitas 20%, Kelayakan Bisnis 15%.
+- Tema "Elevate Beyond Your Limit" dengan pilar Sustainability, Technology, dan Access.
+- Batasan proyek:
+  - Gratis.
+  - Tanpa perangkat keras.
+  - Tanpa data pribadi nyata.
+  - Tanpa data atau aset kantor pemilik proyek.
+
+## 3. Pengguna
+
+| Peran | Kebutuhan |
+|---|---|
+| Satpam | Tahu cepat, tahu lokasi, tahu harus berbuat apa |
+| Pengurus cluster | Ringkasan, eskalasi, mengatur ambang |
+| Pemilik / penghuni | Tahu rumahnya aman, bisa bertindak dari HP |
+| Keluarga / kontak darurat | Kabar saat darurat medis |
+| Developer & BTN | Nilai tambah perumahan (§23) |
+
+## 4. Cerita utama (pitch & demo)
+
+Saat presentasi, cukup **dua cerita**. Kejadian lain hanya disebut.
+
+1. **Maling di Blok A No. 3.**
+   - Kamera luar menangkap orang di halaman belakang, lalu Astra menjelaskan: "orang tak dikenal, bergerak ke jendela".
+   - Skor naik, tetangga siaga, gerbang ditahan, dan HP tetangga menerima saran "kunci pintu?".
+   - Satpam memverifikasi lalu bergerak ke lokasi. Kalau satpam tidak merespons, kasus naik ke pengurus.
+2. **Banjir.**
+   - Prakiraan hujan BMKG, sensor air saluran, dan CCTV jalan dengan **patok warna** dibaca bersama.
+   - Astra membaca patok: "air sudah di batas KUNING".
+   - Peta kontur menunjukkan **zona rendah di barat** tergenang lebih dulu, sedangkan **zona tinggi di timur** tetap kering.
+   - Gerbang dibuka dan warga berjalan ke titik kumpul.
+
+Disebut saja: kebakaran, gempa, cuaca ekstrem, darurat medis, alarm palsu, sensor mati, dan internet putus.
+
+## 5. Prinsip produk (tidak boleh dilanggar)
+
+1. **AI menyarankan, manusia memutuskan.**
+2. **Keselamatan jiwa di atas keamanan properti.** Saat kebakaran, gempa, atau banjir, kunci dan gerbang dibuka. Saat maling, gerbang hanya ditahan.
+3. **Sistem tidak pernah mengunci rumah warga otomatis.**
+4. **Privasi sejak rancangan** (§12).
+5. **Perlindungan setara.** Semua rumah mendapat perlindungan yang sama, dan biayanya ditanggung bersama seperti satpam dan lampu jalan.
+6. **Jujur.** Data fiktif diberi label, gempa dijelaskan sebagai respons, dan tidak ada klaim akurasi.
+7. **Tetap jalan saat gagal.** Kalau internet putus, alarm lokal dan aturan tetap berjalan. Kalau AI gagal, sistem memakai hasil rekaman yang diberi label.
+
+## 6. Lingkup fitur
+
+P0 wajib untuk demo, P1 penguat, P2 roadmap (hanya disebut di slide).
+
+Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
+
+| ID | Fitur | Prioritas | Status |
+|---|---|---|---|
+| F-01 | Peta cluster isometrik 2.5D: putar ±45°, zoom, tampilan atas, tur, ikuti insiden | P0 | ✅ |
+| F-02 | Tata letak cluster modern, 20 rumah (§9) | P0 | ✅ |
+| F-03 | Kontur & zona banjir (§9) dengan sakelar "Kontur" | P0 | ✅ |
+| F-04 | Fasilitas umum + warga NPC (§9) | P0 | ✅ |
+| F-05 | Kontrol simulasi: rumah target, 8 skenario, gangguan sistem, kecepatan 1×/2×/4×, jeda, reset | P0 | ✅ |
+| F-06 | Siaga satu cluster: tetangga waspada + gelombang siaga di peta | P0 | ✅ |
+| F-07 | Skor risiko berbasis aturan + ambang (§8) | P0 | ✅ |
+| F-08 | Verifikasi manusia + eskalasi otomatis (satpam → pengurus → pemilik) | P0 | ✅ |
+| F-09 | Gerbang: terbuka / ditahan / terkunci, lepas otomatis, buka manual | P0 | ✅ |
+| F-10 | Tiga peran (satpam / pengurus / pemilik + pilih rumah) dan hak akses (§11) | P0 | ✅ |
+| F-11 | Panel rumah: Ringkas, Penghuni, Sensor, Kamera | P0 | ✅ |
+| F-12 | Kamera luar + Astra 6.2, mode Putar ulang / Langsung (§16) | P0 | ✅ |
+| F-13 | Banjir: hujan BMKG + sensor air + CCTV jalan dengan patok warna | P0 | ✅ |
+| F-14 | HP warga: daftar notifikasi, "kunci pintu saya", "saya baik-baik saja" | P0 | ✅ |
+| F-15 | Kebakaran: asap **dan** panas, lalu kunci pintu & gerbang dibuka otomatis | P0 | ✅ |
+| F-16 | Gempa: sensor getar multi-titik + info gempa BMKG, evakuasi | P1 | ✅ |
+| F-17 | Cuaca ekstrem: peringatan dini BMKG, lalu siaga dini & saran | P1 | ✅ |
+| F-18 | Darurat medis: tombol / sensor jatuh tanpa kamera, tanya penghuni 30 dtk | P1 | ✅ |
+| F-19 | Alarm palsu, sensor mati, internet putus | P1 | ✅ |
+| F-20 | Panel BMKG: Putar ulang / Langsung, prakiraan 3 jam, gempa terkini, slot peringatan dini gempa (SIMULASI) | P1 | ✅ |
+| F-21 | Linimasa kejadian + langkah alur + tab Alasan AI / HP warga / SOP / Metrik / Log akses | P1 | ✅ |
+| F-22 | Ringkasan penutup oleh Astra (mode Langsung) | P1 | ✅ |
+| F-23 | Notifikasi Telegram demo (opsional) | P1 | ✅ kode siap · bot belum dibuat |
+| F-24 | Mode presentasi: memutar Cerita 1 lalu Cerita 2 dengan sorotan otomatis | P1 | ✅ |
+| F-25 | Tampilan HP (lebar < 900 px) untuk peran pemilik | P1 | ✅ |
+| F-26 | Peta 3D penuh (Three.js) | P2 | 🚧 roadmap |
+| F-27 | Peringatan dini gempa resmi (menunggu layanan publik BMKG) | P2 | 🚧 roadmap |
+| F-28 | Perangkat & sensor sungguhan, CCTV RTSP, kerja sama CCTV kota | P2 | 🚧 roadmap |
+
+## 7. Aturan per kejadian
+
+| Kejadian | Pemicu | Otomatis | Diputuskan manusia | Kunci & gerbang | Diberi tahu |
+|---|---|---|---|---|---|
+| Maling | Kamera/pintu/jendela/gerak saat rumah kosong | Lampu & sirine rumah, tetangga waspada | Satpam: nyata / cek / palsu | Gerbang **ditahan** di Siaga 2, **dikunci** di Siaga 3 (setelah konfirmasi), lepas otomatis setelah 120 dtk. Pintu tetangga **hanya disarankan** dikunci lewat HP | Pemilik, satpam, pengurus, tetangga |
+| Kebakaran | Asap **dan** panas | Sirine, putus listrik lewat relay, tetangga waspada | Satpam memanggil damkar (113) | Pintu rumah itu & gerbang **dibuka otomatis**. Pintu tidak dibuka lebar. Buka manual selalu bisa | Penghuni, satpam, pengurus, tetangga |
+| Banjir | Hujan BMKG + sensor air + CCTV jalan | Rumah rendah ditandai, saran pindah kendaraan | Satpam/pengurus: kirim peringatan evakuasi / pantau | Gerbang dibuka saat Siaga 2 | Seluruh cluster |
+| Gempa | ≥ 3 sensor getar dalam 5 dtk + info BMKG | Sirine evakuasi, arahan titik kumpul, pendataan aman/bantuan | Satpam cek rumah yang tidak menjawab | Gerbang dibuka, kunci otomatis diblokir | Seluruh cluster |
+| Cuaca ekstrem | Peringatan dini BMKG | Siaga dini, relay memutus saat lonjakan | – (aksi bisa dibalik) | Tidak berubah | Seluruh cluster |
+| Darurat medis | Tombol / sensor jatuh (radar) | Tanya penghuni 30 dtk (sensor jatuh saja) | Satpam datang, ambulans (119) bila perlu | Pintu dibuka **setelah satpam tiba** | Kontak darurat, satpam, 1–2 tetangga yang setuju |
+| Alarm palsu | Hewan, getar truk | Disaring Astra / aturan multi-titik | – | Normal | – |
+| Sensor mati | Heartbeat hilang 30 dtk | Tanda titik buta | Pengurus jadwalkan teknisi | Tidak berubah | Pengurus |
+| Internet putus | Hub offline | Alarm & aturan lokal jalan, notifikasi mengantre, AI nonaktif | Satpam menelepon manual | Tetap bekerja | Terkirim setelah tersambung |
+| Peringatan dini gempa | – | – | – | – | Roadmap: slot berlabel SIMULASI |
+
+**Prioritas gerbang:** kalau ada insiden "buka demi keselamatan" (kebakaran Siaga 2+, banjir Siaga 2+, gempa Siaga 2+), gerbang **tetap terbuka** walaupun insiden lain meminta tahan/kunci. Kejadian ini dicatat di linimasa.
+
+**Pemilik mengunci pintu:** hanya pemilik rumah itu yang bisa, lewat HP. Mengunci diblokir selama kebakaran di rumah itu atau saat gempa.
+
+## 8. Spesifikasi simulasi
+
+**Waktu**
+- Jam simulasi mulai 21:47:00.
+- Langkah 0,05 dtk dengan kecepatan 1×/2×/4×.
+- Penjadwal berbasis waktu simulasi (`after(delay, fn)`). Semua kejadian terjadwal milik insiden dibatalkan saat insiden ditutup.
+
+**Asumsi waktu** (bisa digeser lewat slider, diberi label "asumsi"):
+
+| Nama | Default | Rentang |
+|---|---|---|
+| Analisis AI per sinyal | 3 dtk | 1–10 |
+| Batas waktu verifikasi | 30 dtk | 10–60 |
+| Satpam ke lokasi (rata-rata) | 25 dtk | 8–60 |
+| Kunci gerbang lepas otomatis | 120 dtk | 30–300 |
+| Titik getar untuk konfirmasi gempa | 3 | 2–5 |
+
+**Level status:** 0 AMAN (#2dd4bf), 1 WASPADA (#f5b83d), 2 SIAGA (#ff7a45), 3 DARURAT (#ff4d5e).
+
+**Insiden**
+- Field: id `INC-001…`, jenis, rumah (atau cluster), level, skor 0–0,99, status, daftar alasan AI, rumah terdampak beserta levelnya, verifikasi (peran, batas waktu), daftar tindakan (checklist), dan stempel waktu per fase.
+- Fase linimasa: `deteksi`, `konfirmasi`, `aksi`, `verifikasi`, `tindak`, `selesai`, `sistem`.
+
+**Eskalasi**
+- Verifikasi diminta ke satpam. Kalau tidak dijawab dalam batas waktu, diteruskan ke pengurus, lalu ke pemilik rumah (dengan notifikasi).
+- Kalau tetap tidak ada jawaban, status **dipertahankan** tanpa aksi berisiko tambahan, lalu ditutup "tanpa respons" setelah 60 dtk.
+- Pengurus boleh memverifikasi kapan saja. Pemilik hanya bisa memverifikasi maling/kebakaran di rumahnya sendiri.
+
+**Maling**
+- Rumah target diberi status "kosong", sehingga sinyal pertama mendapat +0,05.
+- Urutan sinyal dan bobotnya:
+
+| Detik | Sinyal | Bobot |
+|---|---|---|
+| 0 | Kamera luar (lalu Astra membaca foto) | +0,45 |
+| 2 | Jendela: getar + kontak terbuka | +0,25 |
+| 5 | Pintu belakang dibuka paksa | +0,35 |
+| 7 | Gerak dalam rumah | +0,15 |
+
+- Tiap sinyal diproses setelah jeda analisis AI. Skor maksimal 0,99.
+- **Ambang:**
+  - Waspada (Siaga 1) ≥ 0,40.
+  - Siaga 2 ≥ 0,70.
+  - Siaga 3 hanya lewat konfirmasi manusia ("Ancaman nyata").
+  - Pengurus boleh mengubah ambang di tab SOP.
+- **Aksi per level:**
+  - **Siaga 1:** alert ke pos, notifikasi pemilik.
+  - **Siaga 2:** semua aksi Siaga 1, ditambah:
+    - lampu & sirine rumah
+    - gerbang ditahan
+    - tetangga dalam radius 20 m berstatus WASPADA, dan saran "kunci pintu?" dikirim ke HP mereka
+    - notifikasi pengurus
+  - **Siaga 3:** semua aksi Siaga 2, ditambah gerbang dikunci (lepas otomatis) dan saran ke satpam untuk menghubungi polisi (110).
+- **Terduga** (titik merah dengan jejak putus-putus):
+  - Mulai bergerak di detik 8 lewat jalur belakang barisnya, menjauh sejauh 40 m ke arah tembok samping.
+  - Setiap rumah yang dilewati dan punya kamera menambah +0,10 ("terlihat di kamera rumah X") dan menjadi WASPADA. Kamera yang mati menimbulkan "titik buta".
+- **Opsi verifikasi:**
+  - "Ancaman nyata": Siaga 3, satpam ke lokasi.
+  - "Cek lapangan dulu": satpam ke lokasi, melapor, lalu verifikasi diminta lagi.
+  - "Alarm palsu": tutup.
+
+**Kebakaran**
+- Urutan sinyal: asap +0,40 (dtk 0), suhu naik cepat +0,30 (dtk 3), kamera melihat asap +0,35 (dtk 5).
+- Ambang yang sama, 0,40 / 0,70. Dengan begitu, Siaga 2 hanya tercapai bila asap **dan** panas terdeteksi.
+- **Siaga 2:** sirine, relay memutus listrik rumah, kunci pintu dibuka otomatis, gerbang dibuka, tetangga waspada.
+- **Siaga 3** (konfirmasi satpam): tetangga evakuasi pencegahan, saran hubungi damkar.
+
+**Banjir** (tingkat cluster)
+- Muka air saluran `w` (m), dengan τ = detik sejak mulai:
+  - Naik dari 0,10 ke 0,90 secara halus (smoothstep) selama τ 0–55.
+  - Bertahan 0,90 sampai τ 70.
+  - Surut ke 0,20 pada τ 125.
+- Hujan: 0 → 1 pada τ 0–8, bertahan sampai 60, turun sampai 85.
+- Skor = 0,35·hujan + 0,45·(w−0,10)/0,80 + 0,20·rata-rata risiko lokasi. Kategori: ≥ 0,65 TINGGI, ≥ 0,35 SEDANG.
+- Per rumah, d = w − elev(rumah):
+  - d ≥ 0,30: air masuk rumah (level 3, relay memutus listrik).
+  - d ≥ 0: air di halaman (level 2).
+  - d ≥ −0,20: air mendekat (level 1).
+- Level insiden:
+  - 1 bila skor ≥ 0,35.
+  - 2 bila skor ≥ 0,65 atau ada rumah di level 2 (gerbang dibuka).
+  - 3 bila ada rumah di level 3.
+- Verifikasi di Siaga 2:
+  - "Kirim peringatan evakuasi": notifikasi rumah terdampak, dan daftar rumah butuh bantuan evakuasi tampil ke satpam.
+  - "Tahan & pantau".
+- **Patok CCTV jalan:** w < 0,35 hijau, < 0,65 kuning, sisanya merah. Setiap pergantian ke kuning atau merah membuat satu foto CCTV jalan yang dibaca Astra.
+- Pada τ > 130 status menjadi "mereda", lalu ditutup otomatis 40 dtk kemudian.
+
+**Gempa** (tingkat cluster)
+- Episentrum fiktif berada di luar barat daya.
+- Getaran sampai ke tiap rumah pada `3 + jarak/22` dtk.
+- Konfirmasi: ≥ N titik aktif dalam 5 dtk, lalu Siaga 2:
+  - semua rumah siaga, gerbang dibuka, kunci otomatis diblokir
+  - sirine evakuasi, notifikasi seluruh warga
+  - NPC berjalan ke titik kumpul
+- Pada dtk 9: info gempa BMKG (putar ulang/langsung) dicatat sebagai penguat.
+- Kalau sampai dtk 14 tidak terkonfirmasi, insiden ditutup sebagai "ditahan".
+- Siaga 3 (konfirmasi satpam):
+  - Pendataan "aman / butuh bantuan" per rumah dalam 4–32 dtk. Rumah ber-penghuni rentan bisa memilih "butuh bantuan".
+  - Satu rumah acak tidak menjawab, dan satpam diminta mengeceknya pada dtk 40.
+
+**Cuaca ekstrem**
+- Peringatan dini BMKG, lalu Siaga 1, saran ke warga, dan notifikasi seluruh warga.
+- Kilat di peta setiap 1,5–5 dtk.
+- Mulai dtk 9, setiap 7 dtk ada lonjakan tegangan di 4 rumah acak: relay memutus sementara, dan sensor keamanan tetap hidup lewat baterai hub.
+- Selesai otomatis pada dtk 48.
+
+**Darurat medis**
+- **Rumah dengan sensor jatuh:**
+  - Terdeteksi pola jatuh lalu diam 20 dtk, skor 0,6, Siaga 1.
+  - Rumah bertanya "Anda baik-baik saja?" lewat speaker hub & HP selama 30 dtk. Penghuni bisa membatalkan ("Saya baik"), dan insiden ditutup sebagai alarm palsu.
+  - Kalau tidak dijawab: Siaga 2, notifikasi kontak darurat + satpam + 2 tetangga terdekat, lalu minta verifikasi satpam.
+- **Kalau sensor jatuh mati:** pemicunya tombol darurat. Langsung Siaga 2 tanpa hitung mundur.
+- Verifikasi "Datangi sekarang": satpam ke lokasi, lalu setelah tiba kunci pintu dibuka dan Siaga 3. Pilihan lain: "Keluarga sudah menangani".
+
+**Alarm palsu** (acak salah satu)
+- Kucing di kamera (+0,08, Astra: "hewan") ditutup "ditahan" setelah ±9 dtk.
+- Satu sensor getar aktif (mirip truk lewat): tidak memenuhi syarat multi-titik.
+
+**Sensor mati:** satu sensor rumah target berhenti mengirim heartbeat, menjadi titik buta, dan pengurus diberi tahu. Dipulihkan lewat panel Sensor (peran pengurus) atau tombol tutup.
+
+**Internet putus**
+- Banner di peta.
+- Notifikasi HP masuk antrean "TERTUNDA".
+- Ringkasan AI dimatikan, dan aturan & alarm lokal tetap berjalan.
+- Saat tersambung kembali, antrean terkirim.
+
+**Gelombang siaga:** saat tetangga diberi status waspada, cincin melebar dari rumah sumber selama 7 dtk (kuning untuk maling, oranye untuk kebakaran, merah untuk medis).
+
+## 9. Peta cluster, kontur, fasilitas, NPC
+
+**Dunia dan jalan**
+- Ukuran 120 × 132 m (x ke timur, y ke selatan).
+- Gerbang di tembok utara x = 55–65, dengan pos satpam di (68, 6.5).
+- Jalan utama selebar 10 m di y = 42 dan y = 102.
+- Boulevard gerbang x = 55–65 dari y = 0 sampai y = 97, dengan median hijau dan pohon di x = 60.
+- Jalur belakang tiap baris: baris "S" di y = cy + 10,5, baris "N" di y = cy − 11.
+- Saluran air di luar tembok barat (x −5…−1).
+
+**20 rumah** (4 blok × 5)
+
+| Blok | cy | Menghadap jalan | Jalan |
+|---|---|---|---|
+| B | 26 | ke selatan (sisi "N") | y = 42 |
+| A | 56 | ke utara (sisi "S") | y = 42 |
+| C | 86 | ke selatan | y = 102 |
+| D | 116 | ke utara | y = 102 |
+
+- Kolom x = 10, 24, 38, 76, 92.
+- Sempadan berundak per kolom (+0, +1,6, −1,1, +0,9, −1,4 m) agar barisan tidak kaku.
+- ID rumah `A1…D5`, ditulis sebagai "Blok A No. 1".
+- **Bentuk rumah modern:**
+  - Lebar 10,4–11,1 m dan dalam 9,2 m.
+  - Atap datar ber-overhang atau atap miring satu arah (bergantian).
+  - Rumah dua lantai punya lantai atas yang mundur dari jalan dan bergeser ke satu sisi.
+  - Carport di depan, kaca besar, dan panel kayu.
+  - Warna atap = warna status, dan berdenyut saat level > 0. Jendela menyala hangat bila listrik hidup.
+  - Ikon gembok tampil bila pintu terkunci.
+- Rumah dengan cerita khusus (sisanya dibuat otomatis dengan nama fiktif dari daftar nama umum):
+
+| Rumah | Isi |
+|---|---|
+| A1 | Keluarga dengan balita, zona rendah, butuh bantuan evakuasi |
+| A3 | 2 lantai, target default skenario |
+| B2 | Pasangan lansia, butuh bantuan |
+| C1 | Lansia tinggal sendiri, untuk demo medis |
+| C3 | Anak penyandang disabilitas |
+| D2 | Balita |
+| B5 | 2 lantai |
+| D5 | Penghuni tunggal |
+
+- Data per rumah:
+  - tipe (36/72, 45/90, 54/108), LT/LB, jumlah kamar, daya listrik
+  - pemilik (nama, umur, pekerjaan, telepon `0812-0000-xxxx`)
+  - kontak darurat
+  - anggota keluarga (nama, hubungan, umur, catatan)
+  - penanda butuh bantuan evakuasi
+- **Sensor yang sama di semua rumah:** tombol darurat, kontak pintu, detektor asap + suhu, sensor jendela, sensor tinggi air, pemantau listrik + relay, sensor getar, sensor gerak dalam rumah (aktif saat rumah kosong), kamera luar + Astra, penangkal petir & SPD, kunci pintu pintar (bisa dibuka manual dari dalam, juga saat listrik padam), dan sensor jatuh radar (tanpa gambar).
+- Per sensor tersimpan status (online/alert/offline), baterai, lokasi, dan waktu terakhir.
+
+**Kontur** (rekaan untuk simulasi, bukan topografi nyata)
+- `elev(x,y) = 0,22 + 0,0165·x + 0,0018·(132 − y)` meter di atas muka air saluran awal. Tanah turun ke **barat**.
+- Pembagian zona:
+  - **rendah** < 0,8 m: B1, A1, A2, C1, C2, D1, D2. Tergenang lebih dulu.
+  - **sedang** 0,8–1,15 m.
+  - **tinggi** > 1,15 m: kolom timur, tetap kering.
+- Risiko lokasi = clamp(1 − (elev − 0,3)/1,6, 0,05, 0,95).
+- Tampilan di peta:
+  - Arsiran biru tipis di zona rendah.
+  - Garis kontur tiap 0,25 m. Garis 0,75 m paling jelas.
+  - Label "ZONA RENDAH · rawan banjir lebih dulu", "ZONA TINGGI · relatif aman", dan "SALURAN".
+  - Sakelar "Kontur".
+- Panel rumah menampilkan elevasi dan zona.
+
+**Fasilitas umum**
+
+| Fasilitas | x | y | Catatan |
+|---|---|---|---|
+| Musala | 103–116 | 15–31 | |
+| Lapangan basket | 102–117 | 50–63 | Garis lapangan, ring |
+| Taman bermain | 102–117 | 66–77 | Perosotan, ayunan |
+| Balai warga | 103–116 | 80–93 | |
+| Kolam renang | 102–117 | 110–127 | |
+| Taman saku | 44,5–53,5 | 50–62 dan 110–124 | |
+| Jogging track | 100,5–118,5 | 48,5–95 | Melingkar |
+| Titik kumpul | 84–114 | 3–10 | Dekat gerbang |
+| CCTV jalan + patok | (5, 102) | | Titik terendah |
+
+**Warga NPC** (fiktif, sosok kecil, murni visual)
+- 4 pejalan kaki di trotoar (bergerak lewat jaringan jalan), 2 pelari di jogging track, 3 pemain basket dengan bola memantul, dan 2 anak di taman bermain.
+- Saat gempa/banjir Siaga 2+ atau kebakaran Siaga 3, semuanya berlari (3,4 m/dtk) ke titik kumpul dengan penanda hijau di atas kepala. Setelah aman, mereka kembali beraktivitas.
+
+**Performa:** harus ≥ 50 fps di Chrome desktop saat banjir aktif. Jangan menambah rumah di atas ±24 atau NPC di atas ±20 tanpa mengukur ulang.
+
+**Interaksi peta**
+- Seret untuk menggeser, roda mouse untuk zoom, Shift+seret atau klik kanan+seret untuk memutar.
+- Klik rumah membuka panel rumah. Hover menampilkan tooltip (status + catatan).
+- Tombol: Atas, Isometrik, Tur (berputar pelan), putar kiri/kanan, zoom.
+- Kotak centang: "Ikuti insiden" (kamera mendekat ke rumah insiden) dan "Kontur".
+- Efek: hujan, kilat, guncangan layar saat gempa, api/asap di atap, sirine berkedip, air banjir per petak 4×4 m.
+
+## 10. Tata letak UI (desktop, tema gelap "ruang kendali")
+
+- **Atas:**
+  - Logo RumahKita, nama cluster, dan lencana **DATA FIKTIF · SIMULASI**.
+  - KPI: jam, insiden aktif, jumlah rumah per level, mode AI.
+  - Pilihan peran (Satpam / Pengurus / Pemilik) dan pemilih rumah untuk peran pemilik.
+- **Kiri:**
+  - Kontrol simulasi (bertanda "bukan bagian aplikasi"): rumah target, 8 tombol kejadian, Sensor mati, Putus internet.
+  - Tombol "Penghuni: Saya baik-baik saja" (saat hitung mundur medis).
+  - Panel **Cuaca & gempa · BMKG**.
+  - Panel **AI (Astra 6.2)**.
+  - Waktu: jeda, kecepatan, reset.
+  - Asumsi (slider) dan "Cara baca".
+- **Tengah:**
+  - Peta dengan overlay: tombol tampilan, pita status insiden tertinggi, kotak gerbang (status, alasan, durasi, Buka manual / Kunci ulang), meter banjir (skor, kategori, muka air, warna patok), legenda, dan toast.
+  - Di bawah peta: **Alur** (6 langkah dengan waktu relatif) dan **Linimasa** (filter Semua / Insiden terpilih).
+- **Kanan:**
+  - Daftar insiden (kartu berwarna level, bar skor, hitung mundur verifikasi, tombol keputusan sesuai peran, gembok "keputusan ada di …").
+  - Tab: **Alasan AI**, **HP warga**, **SOP** (tabel aturan §7, ambang, checklist, tombol tutup), **Metrik**, **Log akses**.
+- **Panel rumah** (laci dari kanan): tab Ringkas, Penghuni, Sensor, Kamera. Isinya mengikuti §11.
+- **Teknis:**
+  - Panel yang punya tombol hanya diganti isinya bila HTML-nya berubah, supaya klik tidak hilang.
+  - Angka berjalan (hitung mundur, durasi) diperbarui di tempat setiap 250 ms.
+
+## 11. Hak akses
+
+| Data | Satpam | Pengurus | Pemilik (rumah sendiri) | Pemilik (rumah lain) |
+|---|---|---|---|---|
+| Status rumah | ✓ | ✓ | ✓ | ✓ |
+| Nama pemilik & telepon | ✓ | ✓ | ✓ | – |
+| Kontak darurat | – | ✓ | ✓ | – |
+| Nama anggota keluarga | – | – | ✓ | – |
+| Penanda butuh bantuan evakuasi | Saat insiden | Saat insiden | ✓ | – |
+| Foto kamera rumah | – | – | ✓ | – |
+| CCTV jalan (area umum) | ✓ | ✓ | – | – |
+| Log akses | – | ✓ | ✓ (rumahnya) | – |
+| Verifikasi insiden | Saat gilirannya | ✓ | Maling/kebakaran rumahnya | – |
+| Ubah ambang / pulihkan sensor | – | ✓ | – | – |
+
+- Setiap pembukaan panel rumah atau tab dicatat di Log akses: waktu, siapa, rumah, bagian, hasil (penuh / terbatas / ditolak).
+- Peran pemilik hanya melihat insiden rumahnya, insiden tingkat cluster, dan insiden yang menandai rumahnya.
+
+## 12. Privasi
+
+- Foto kamera hanya diambil saat ada sinyal mencurigakan, dikirim ke Astra lewat server, dan ditampilkan hanya ke pemilik rumah itu. Peran lain melihat kotak "Privasi" dan teks penjelasan saja.
+- Prompt AI melarang pengenalan wajah dan tebakan identitas.
+- Darurat medis: yang dikirim hanya "Blok X butuh bantuan medis".
+- Data anak dan penyandang disabilitas: nama tidak tampil ke petugas, hanya penanda kebutuhan evakuasi saat insiden.
+- Mode Langsung hanya mengirim gambar **fiktif** ke penyedia AI.
+- Kalimat di slide: "**privasi sejak rancangan**".
+
+## 13. Arsitektur dan layanan
+
+```
+Browser (statis dari public/, tanpa build)          Vercel Function api/index.js (router)
+┌──────────────────────────────────────┐            ┌──────────────────────────────────────┐
+│ index.html + css + js/*.js (klasik)  │  /api/ai   │ lib/handlers.js                       │
+│  · mesin simulasi (aturan, skor)     │ ─────────► │  handleAi     → Lucif (OpenAI-compat.)│──► Astra 6.2
+│  · peta isometrik canvas             │  /api/bmkg │  handleBmkg   → BMKG (cache CDN 2 mnt) │──► BMKG
+│  · klien AI (antrean ≤10/menit)      │ ─────────► │  handleNotify → Telegram Bot API      │──► Telegram
+│  · adapter BMKG (Putar ulang/Langsung)│ /api/notify│  handleHealth → fitur aktif apa saja  │
+│  · frame CCTV fiktif (canvas → JPEG) │ ─────────► │  rahasia hanya di Environment Vars    │
+└──────────────────────────────────────┘            └──────────────────────────────────────┘
+   repo GitLab → integrasi Git Vercel → deploy otomatis
+```
+
+| Layanan | Dipakai? | Alasan |
+|---|---|---|
+| GitLab | Ya | Repo + CI uji ringan |
+| Vercel Hobby | Ya | Gratis, integrasi GitLab, durasi fungsi cukup untuk panggilan AI. **Hanya untuk pemakaian pribadi non-komersial.** Kalau dikomersialkan, perlu paket Pro atau pindah hosting |
+| Supabase | Tidak | Proyek gratis di-pause setelah 1 minggu tidak aktif. Semua state simulasi ada di browser |
+| Telegram Bot | Opsional | Notifikasi ke HP juri/penonton |
+
+- Server dibuat sebagai **satu** fungsi agar cold start minimal.
+- Handler memakai `Request → Response` standar, sehingga mudah dipindah ke hosting lain.
+
+## 14. Struktur repo
+
+```
+public/
+  index.html               tata letak + urutan <script>
+  css/app.css
+  js/00_util.js            ikon SVG inline, esc(), rng(seed)
+  js/01_data.js            cluster, 20 rumah, sensor, kontur elev()/zona(), fasilitas, jalan, pohon, lampu, titik kumpul, CCTV jalan
+  js/02_engine.js          state S, penjadwal, insiden, skor, eskalasi, gerbang, skenario inti, akses, step(dt)
+  js/03_scenarios_plus.js  darurat medis, kunci pintu milik pemilik, warga NPC
+  js/04_ai.js              klien AI: mode, antrean/throttle, hasil rekaman, aiCam/aiRoadCam/aiSummary, Telegram
+  js/05_bmkg.js            adapter BMKG + data putar ulang fiktif
+  js/06_cctv.js            frame kamera fiktif (canvas → JPEG) + foto pengganti via manifest
+  js/07_render.js          peta isometrik canvas, kamera, hit-test
+  js/08_ui.js              semua panel
+  js/09_main.js            init, loop requestAnimationFrame, delegasi event (atribut data-act)
+  media/cctv/manifest.json {"files":[]}  ← daftar foto pengganti (opsional)
+api/index.js               satu Vercel Function: router /api/ai, /api/bmkg, /api/notify, /api/health
+lib/handlers.js            logika server, prompt AI, validasi, pembatas laju
+vercel.json                outputDirectory=public, rewrite /api/:path* → /api?path=:path*, maxDuration 30 dtk
+package.json               "type":"module"; skrip dev (npx vercel dev), static, test, check
+.env.example               daftar variabel (tanpa nilai rahasia)
+.gitlab-ci.yml             node:22-alpine → cek sintaks + npm test
+tests/engine.test.cjs      memuat skrip 00–05 ke node:vm, menjalankan semua skenario (§21)
+tests/functions.test.mjs   menguji handler dengan fetch tiruan + router
+```
+
+- Proyeksi peta: putar titik dunia sebesar sudut `a` di sekitar pusat (60, 66), lalu `sx = rx·k`, `sy = ry·k·q − z·k·zf`.
+  - Isometrik: q = 0,5, zf = 0,85, a = 45°.
+  - Atas: q = 1, zf = 0, a = 0.
+  - Kedalaman = ry. Objek diurutkan dari belakang ke depan (painter's algorithm).
+  - Dinding hanya digambar bila normalnya menghadap kamera.
+
+## 15. Model data (ringkas)
+
+```js
+S = { t, speed, running, role:'satpam'|'pengurus'|'pemilik', ownerHouse, net,
+      sop:{1:{ambang:0.40}, 2:{ambang:0.70}}, delay:{ai,verif,tempuh,lepas,gempa},
+      incs:[Incident], logs:[{t,inc,phase,who,text}], access:[...], phone:[{t,inc,who,text,houses,act,sent}],
+      gate:'terbuka'|'ditahan'|'terkunci', gateWhy, gateSince, gateManual,
+      sp:{x,y,path}, intr:{...}|null, flood:{w,rain,score,cat,patok}|null, quake, petir, med,
+      npc:[{kind,x,y,path,speed,mode}], ball, wave:[{x,y,t,c}], lockSug:{houseId:incId},
+      roadFrame:{img,patok}|null, drawer:{open,id,tab}, metrics:{...} }
+House = { id, blok, no, cx, cy, rowCy, face:'N'|'S', road, lantai, roof:'datar'|'miring', w,
+          tipe, lt, lb, kt, km, va, risk, evak, owner:{n,u,k,tel}, darurat:{n,tel}, mem:[[nama,hubungan,umur,catatan]],
+          lvl, note, power, siren, lamp, fire, fld, door:'terkunci'|'tidak terkunci'|'dibuka otomatis'|..., kosong, sens:{key:{state,bat,loc,last}} }
+```
+
+**Metrik:** total insiden, ditahan otomatis, alarm palsu, butuh keputusan manusia, eskalasi, median waktu ke aksi pertama, notifikasi tertunda, tak terdeteksi, dan pemakaian AI. Diberi label "asumsi · hasil simulasi, bukan data lapangan".
+
+## 16. Lapisan AI
+
+**Mode**
+- **Putar ulang** (default): hasil Astra yang direkam, diberi label "(putar ulang)". Mode ini aman untuk link publik dan tidak memakan kuota.
+- **Langsung**: aktif setelah presenter memasukkan kode presenter (disimpan di sessionStorage). Browser memanggil `/api/ai`.
+
+**Aturan klien**
+- Satu panggilan berjalan sekaligus, dengan jeda ≥ 6 dtk (±10 per menit). Antrean maksimal 4 (yang tertua dibuang).
+- Timeout 20 dtk. Kalau gagal, sistem memakai hasil rekaman dengan label "AI gagal (alasan) → hasil rekaman".
+- Output AI = penjelasan saja. Skor tetap dari aturan.
+
+**Kapan AI dipanggil**
+- `cctv_rumah`: setiap sinyal kamera rumah (maling, kebakaran, alarm palsu kucing).
+- `cctv_jalan`: setiap patok berganti ke kuning/merah.
+- `ringkasan`: saat insiden ditutup (Langsung saja, dan internet tersambung).
+- Perkiraan: kurang dari 20 panggilan per demo lengkap.
+
+**Hasil rekaman (Putar ulang)**
+
+| Kunci | Isi |
+|---|---|
+| orang | label orang_tak_dikenal, yakin 0,86. "Satu orang dewasa berpakaian gelap di halaman belakang, bergerak ke arah jendela. Bukan hewan. Tidak dikenali (sistem tidak memakai pengenalan wajah)." Saran: "Satpam cek lapangan, jangan menghadapi sendirian." |
+| kucing | hewan, 0,81. "Objek kecil berkaki empat, kemungkinan kucing, bergerak dekat pagar. Tidak ada orang." |
+| asap | asap, 0,74. "Asap abu-abu tebal keluar dari atap bagian belakang. Api terbuka tidak terlihat dari sudut kamera ini." |
+| jalan_kuning | genangan, patok kuning, 0,78. "Jalan tergenang merata, air mencapai batas KUNING pada patok." |
+| jalan_merah | genangan, patok merah, 0,80. "Air mencapai batas MERAH pada patok dan mulai masuk halaman rumah sisi barat." |
+
+**Prompt sistem** (ada di server, persis seperti ini):
+
+`cctv_rumah` (dengan gambar):
+```
+Kamu adalah modul visi untuk sistem keamanan perumahan RumahKita (simulasi, data fiktif).
+Baca SATU foto kamera luar rumah. Jelaskan apa yang terlihat secara netral dan singkat.
+Larangan: jangan mengenali wajah atau identitas, jangan menebak ras/etnis/agama, jangan menuduh. Jelaskan perilaku dan objek saja.
+Balas HANYA JSON valid tanpa teks lain:
+{"label":"orang_tak_dikenal|orang|hewan|kendaraan|asap|api|kosong|tidak_jelas","yakin":0.0-1.0,"ringkas":"maks 35 kata, bahasa Indonesia","saran":"maks 15 kata untuk satpam"}
+```
+`cctv_jalan` (dengan gambar):
+```
+Kamu adalah modul visi untuk pemantauan genangan di jalan perumahan (simulasi, data fiktif).
+Di foto ada patok meteran berwarna: hijau (bawah), kuning (tengah), merah (atas). Tentukan warna TERTINGGI yang sudah tersentuh air.
+Kamera hanya pendapat kedua; jangan menebak tinggi air dalam cm bila patok tidak terlihat.
+Balas HANYA JSON valid tanpa teks lain:
+{"label":"genangan|kering|tidak_jelas","patok":"hijau|kuning|merah|tidak_terlihat","yakin":0.0-1.0,"ringkas":"maks 30 kata, bahasa Indonesia","saran":"maks 15 kata untuk warga"}
+```
+`ringkasan` (teks saja; konteks berisi jenis, rumah, durasi, skor, hasil, dan maks 14 baris log tanpa nama):
+```
+Kamu menulis ringkasan penutup insiden untuk pengurus perumahan (simulasi, data fiktif).
+Gunakan bahasa Indonesia yang awam. Jangan menyebut nama orang atau penyakit. Jangan mengarang fakta di luar log.
+Balas HANYA JSON valid: {"ringkas":"maks 60 kata","saran":"maks 20 kata, satu perbaikan untuk ke depan"}
+```
+
+**Lucif**
+- Dokumentasi publik Lucif tidak ditemukan saat riset. Base URL, nama model, dan format API **harus dicek di dashboard Lucif**.
+- Server mendukung dua format lewat `AI_API_STYLE`:
+  - `chat`: `POST {base}/chat/completions` dengan pesan `system` dan pesan `user` berisi `[{type:'text'},{type:'image_url',image_url:{url:dataURL}}]`. `response_format` json_object hanya dikirim bila `AI_JSON_MODE=1`.
+  - `responses`: `POST {base}/responses` dengan `instructions`, input `[{type:'input_text'},{type:'input_image',image_url}]`, dan `reasoning.effort = AI_REASONING || 'low'`.
+- Parser balasan: ambil teks dari `choices[0].message.content` atau `output_text`, lalu cari objek `{…}` pertama (toleran terhadap pembungkus ```json). Balasan harus punya `ringkas`.
+
+## 17. Kontrak API server
+
+| Rute | Metode | Masukan | Keluaran |
+|---|---|---|---|
+| `/api/ai` | POST | Header `x-demo-pass`. Body `{task:'cctv_rumah'|'cctv_jalan'|'ringkasan', ctx:{…}, image?:dataURL}` | `{ok:true,data:{…},model,ms}` atau `{ok:false,error}` |
+| `/api/bmkg?src=gempa|cuaca` | GET | – | `{ok:true,source:'BMKG',url,fetchedAt,data}` dengan `Cache-Control: public, s-maxage=120, stale-while-revalidate=60` |
+| `/api/notify` | POST | Header `x-demo-pass`. Body `{text}` (maks 400 karakter) | `{ok}`. Dikirim ke Telegram dengan awalan `[SIMULASI RumahKita] ` |
+| `/api/health` | GET | – | `{functions:true,host:'vercel',ai,model,telegram,bmkgCuaca}`. Hanya boolean, tanpa rahasia |
+
+**Validasi `/api/ai`**
+
+| Kondisi | Status |
+|---|---|
+| `AI_API_KEY` atau `DEMO_PASSCODE` kosong | 503 |
+| Kode presenter salah | 401 |
+| Lebih dari 12 request/menit per IP (`x-forwarded-for`) | 429 |
+| Task tidak dikenal, atau gambar bukan data URL jpeg/png/webp | 400 |
+| `ctx` > 4000 karakter atau gambar > 1,5 MB | 413 |
+| Galat penyedia | 502 |
+| Timeout 25 dtk | 504 |
+
+**Environment Variables:** `AI_API_KEY`, `AI_BASE_URL` (Lucif: `https://lucif.ai/v1`), `AI_MODEL` (isi dengan model yang benar-benar ada di paket; cek `GET {AI_BASE_URL}/models`. Default kode `gpt-6.2-astra` hanya cadangan dan akan 502 bila paket tidak membukanya), `AI_API_STYLE` (`chat` / `responses`), `AI_JSON_MODE`, `AI_REASONING`, `DEMO_PASSCODE`. Opsional: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `BMKG_ADM4`.
+
+**`vercel.json`:**
+```json
+{ "framework": null, "outputDirectory": "public",
+  "rewrites": [{ "source": "/api/:path*", "destination": "/api?path=:path*" }],
+  "functions": { "api/index.js": { "maxDuration": 30 } } }
+```
+Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama rute dari `?path=` atau dari pathname, lalu memanggil handler dengan `process.env`. Rute yang tidak dikenal mengembalikan 404.
+
+## 18. Adapter BMKG
+
+| Data | Sumber (Langsung) | Catatan |
+|---|---|---|
+| Gempa terkini | `https://data.bmkg.go.id/DataMKG/TEWS/autogempa.json` → `Infogempa.gempa` (Magnitude, Wilayah, Kedalaman, Tanggal, Jam, Dirasakan) | Tanpa kunci |
+| Prakiraan cuaca | `https://api.bmkg.go.id/publik/prakiraan-cuaca?adm4=<BMKG_ADM4>` → `data[0].cuaca` diratakan, ambil 3 slot berikutnya (`local_datetime`, `weather_desc`, `t`, `tp`). Hujan: tp ≥ 10 tinggi, ≥ 2 sedang | `BMKG_ADM4` berformat `NN.NN.NN.NNNN` |
+| Peringatan dini gempa | Tidak ada API publik | Slot abu-abu berlabel **SIMULASI** |
+
+**Putar ulang (fiktif)**
+- Gempa: M5,6, "78 km BaratDaya Kab. Fiktif", kedalaman 12 km, dirasakan "III Kota Fiktif".
+- Cuaca:
+
+| Jam | Cuaca | Suhu | Hujan |
+|---|---|---|---|
+| 22:00 | Hujan Lebat | 24°C | tinggi |
+| 23:00 | Hujan Petir | 23°C | tinggi |
+| 00:00 | Hujan Sedang | 23°C | sedang |
+
+- Peringatan: "Waspada hujan lebat disertai petir & angin kencang 1–3 jam ke depan (contoh)."
+
+**Label sumber**
+- Setiap kartu diberi "Sumber: BMKG" bila datanya langsung, atau "DATA FIKTIF" bila putar ulang. Cuaca dan gempa diberi label masing-masing.
+- Kalau mode Langsung gagal, panel kembali ke putar ulang disertai pesan.
+- Pemakaian ulang data BMKG untuk produk komersial perlu **izin tertulis** (PTSP BMKG). Untuk lomba, default demo adalah Putar ulang.
+
+**Kalimat slide:** "Peringatan dini gempa BMKG (InaEEWS) belum tersedia sebagai layanan publik, sehingga belum ada API yang bisa dihubungkan. RumahKita sudah menyiapkan jalurnya dan akan mengaktifkannya begitu BMKG membukanya."
+
+## 19. Frame CCTV simulasi
+
+- Digambar di canvas 640×360, lalu diubah ke JPEG kualitas 0,72.
+- Isi gambar per adegan:
+  - **orang:** halaman belakang malam (dinding, jendela, pintu, rumput, pagar, cahaya lampu) dengan siluet orang.
+  - **kucing:** halaman yang sama dengan siluet kucing.
+  - **asap:** atap dengan gumpalan asap abu-abu.
+  - **jalan:** jalan tergenang, hujan, dan patok meteran hijau (0–0,35), kuning (0,35–0,65), merah (0,65–1). Tinggi air mengikuti `w`.
+- Semua frame diberi derau dan stempel `CAM-<id> <jam> SIMULASI · DATA FIKTIF`.
+- Foto pengganti opsional: `public/media/cctv/{orang,kucing,asap,jalan_kuning,jalan_merah}.jpg`, dimuat hanya bila terdaftar di `manifest.json`. Hanya rekaman sendiri yang fiktif dan disetujui semua orang di dalamnya.
+
+## 20. Deploy (gratis, Vercel)
+
+1. Push repo ke GitLab.
+2. Di Vercel, pilih Add New → Project dan import dari GitLab.
+   - Framework Preset: *Other*
+   - Build Command: kosong
+3. Isi Environment Variables (Production & Preview), lalu **Redeploy**.
+4. Telegram (opsional): buat bot lewat @BotFather, masukkan bot ke grup, lalu ambil `chat_id` lewat `getUpdates`.
+5. Lokal:
+   - `npm run static` (http://localhost:8080) menjalankan semua fitur dalam mode Putar ulang.
+   - `npm run dev` (`vercel dev`, http://localhost:3000) membutuhkan `.env.local`.
+6. Cek: `/api/health` → `functions:true`, dan `/api/bmkg?src=gempa` → JSON.
+
+## 21. Pengujian dan kriteria terima
+
+**`tests/engine.test.cjs`** (Node `vm`, tanpa browser). Uji wajib:
+- Setiap skenario (maling A3, kebakaran B5, banjir, gempa, cuaca, medis C1 dan A1, alarm palsu) berjalan 160 dtk simulasi dengan verifikasi otomatis satpam. Hasilnya insiden tertutup dan linimasa terisi.
+- Kebakaran A3: kunci pintu menjadi "dibuka otomatis" dan gerbang terbuka.
+- Maling A3: gerbang ditahan/terkunci, dan semua rumah yang diberi saran kunci tetap **tidak** terkunci otomatis.
+- Medis C1: penghuni bisa membatalkan dalam 30 dtk (hasil "palsu").
+- Pemilik A3 tidak bisa mengunci pintu B4.
+- Banjir: zona rendah mencapai level ≥ 2, dan zona tinggi tidak pernah ≥ 1.
+- Cluster berisi 20 rumah.
+- Gempa dikonfirmasi: ≥ 8 NPC berada di titik kumpul dalam 60 dtk.
+
+**`tests/functions.test.mjs`** (fetch tiruan):
+- Balasan chat yang dibungkus ```json terbaca.
+- URL dan model benar, dan gambar terkirim sebagai `image_url`.
+- Kode presenter salah → 401. Task tak dikenal → 400. Gambar bukan data URL → 400.
+- Format `responses` mengirim `reasoning.effort`.
+- Tanpa kunci → 503.
+- Health tidak membocorkan rahasia.
+- Router: `/api?path=health` dan `/api/health` → 200, rute tak dikenal → 404.
+
+**`tests/present.test.cjs`** (vm + DOM tiruan): memutar kedua cerita F-24 dari awal sampai penutup dan memeriksa bahwa narasi tiap babak cocok dengan keadaan mesin saat itu (skor sudah naik, gerbang benar ditahan, saran kunci sudah terkirim, patok sudah kuning, gerbang dibuka saat banjir Siaga 2 meski maling minta ditahan, dan tidak ada pintu warga yang terkunci otomatis).
+
+**Kriteria terima demo**
+- [x] Cerita 1 dan Cerita 2 (§4) berjalan sampai selesai tanpa galat konsol, dalam mode Putar ulang tanpa server. Diuji otomatis di `tests/present.test.cjs` + Chrome (satu-satunya galat konsol adalah 404 `/api/health`, wajar tanpa server).
+- [x] Peran pemilik tidak melihat foto atau nama rumah lain.
+- [x] Tampilan rapi di 1366×768 dan 1920×1080 (diperiksa di Chrome). **fps belum diukur** di laptop presentasi — perlu dicek sendiri sebelum lomba.
+- [ ] Mode Langsung dengan kunci Lucif asli: `cctv_rumah` dan `cctv_jalan` mengembalikan JSON < 20 dtk. Kalau tidak, fallback berjalan.
+- [x] Mode Langsung BMKG di Vercel menampilkan gempa terkini dengan "Sumber: BMKG".
+
+## 22. Urutan kerja
+
+| # | Milestone | Selesai bila |
+|---|---|---|
+| M1 ✅ | Kerangka: `index.html`, CSS tema gelap, `00_util`, `01_data` (20 rumah, kontur, fasilitas), `package.json`, `vercel.json` | Halaman tampil, `npm run check` lulus |
+| M2 ✅ | Mesin: state, penjadwal, insiden, skor, eskalasi, gerbang, akses, `step()` + skenario maling & kebakaran | Uji mesin maling/kebakaran/akses lulus |
+| M3 ✅ | Peta: proyeksi isometrik, rumah modern, jalan, kontur, fasilitas, pohon, lampu, interaksi, hit-test | Klik rumah membuka panel, 60 fps |
+| M4 ✅ | UI panel: insiden + verifikasi, tab, linimasa, alur, gerbang, panel rumah per peran | Cerita 1 bisa dimainkan penuh |
+| M5 ✅ | Banjir + CCTV jalan + gempa + cuaca + medis + alarm palsu + sensor mati + internet putus + NPC | Semua uji mesin lulus, Cerita 2 berjalan |
+| M6 ✅ | Lapisan AI klien (putar ulang dulu) + frame CCTV + adapter BMKG (putar ulang) | Demo lengkap tanpa server |
+| M7 ✅ | Server Vercel: `lib/handlers.js`, `api/index.js`, uji functions, deploy, isi variabel | `/api/health` OK, mode Langsung diuji dengan kunci Lucif |
+| M8 ✅ | Mode presentasi (F-24), tampilan HP (F-25), perapian 1366×768, rekam layar cadangan | Kriteria terima §21 terpenuhi (kecuali rekam layar cadangan — dibuat manual oleh presenter) |
+
+## 23. Bisnis (bahan deck)
+
+**Kaitan ke BTN**
+- Rantainya: BTN membiayai KPR, developer membangun cluster, dan warga tinggal di dalamnya.
+- **Developer** memasang RumahKita di **semua rumah** saat membangun. Biaya alat masuk ke biaya pembangunan, seperti pagar, gerbang, dan pos satpam, dan developer mendapat nilai jual tambah ("cluster siaga").
+- **Warga** tidak membeli paket. Biaya operasional (perawatan, cloud, AI) masuk ke **IPL yang sama rata**, seperti iuran satpam dan lampu jalan.
+- **BTN** mendapat produk KPR yang berbeda dari pesaing dan aset jaminan yang lebih terlindungi dari maling, kebakaran, dan banjir. BTN juga bisa menawarkan pembiayaan untuk developer atau cluster lama yang ingin memasang (retrofit).
+- **Tidak ada paket bertingkat.** Rumah subsidi mendapat perlindungan yang sama, dan ini menjawab pilar *Access*.
+- Jawaban bila juri bertanya "kenapa keselamatan harus bayar?": *"Warga tidak membeli keselamatan. Perlindungannya sama untuk semua rumah dan sudah terpasang sejak rumah dibangun. Yang dibayar bersama hanya perawatan, lewat IPL, sama seperti gaji satpam dan listrik lampu jalan."*
+
+**Model bisnis.** Angka diisi setelah survei harga marketplace.
+
+| Komponen | Isi | Rumus |
+|---|---|---|
+| Biaya awal per rumah | Satu set alat yang sama + pasang (ditanggung developer) | Σ harga sensor + jasa |
+| Biaya awal per cluster | Hub, sirine, palang gerbang, CCTV jalan + patok | per cluster |
+| Biaya bulanan | Cloud (gratis s.d. batas), AI per panggilan, notifikasi, perawatan | per rumah/bulan |
+| Pendapatan | Kontrak pemasangan dengan developer + biaya operasional dari IPL (sama rata) | per proyek + per rumah/bulan |
+| Kelayakan | Tambahan biaya per rumah vs harga rumah, komponen IPL per bulan | % harga rumah, Rp/bulan |
+
+**Pembanding**
+
+| | CCTV biasa | Smart home per rumah | **RumahKita** |
+|---|---|---|---|
+| Cakupan | 1 titik | 1 rumah | **1 cluster** |
+| Tetangga & satpam ikut tahu | – | – | ✓ |
+| Keputusan manusia berjenjang | – | – | ✓ |
+| Banjir, gempa, cuaca (BMKG) | – | Sebagian | ✓ |
+| Video keluar rumah | Sering | Ke cloud | **Tidak, hanya teks alert** |
+
+**Sustainability.** Banjir dan cuaca ekstrem diposisikan sebagai *adaptasi perubahan iklim untuk perumahan*. Kontur zona rendah/tinggi menunjukkan perencanaan berbasis risiko.
+
+**Bukti.** Tidak ada wawancara lapangan. Untuk deck, kutip data publik (misalnya statistik kriminalitas BPS dan data kejadian banjir BNPB) lengkap dengan sumbernya. Belum dikumpulkan.
+
+## 24. Risiko dan catatan
+
+- Izin BMKG untuk penggunaan komersial (PTSP).
+- Vercel Hobby hanya untuk pemakaian non-komersial.
+- Tanggung jawab: RumahKita **membantu, bukan menggantikan**, satpam, damkar, dan ambulans.
+- Alarm palsu dan cakupan sensor. Biaya satu set alat harus cukup murah untuk rumah subsidi.
+- Lucif belum terverifikasi. Kirim hanya data fiktif, dan siapkan fallback putar ulang.
+- Kontur dan semua angka simulasi adalah rekaan dan asumsi.
+- Pemilik proyek berstatus PNS, jadi perlu mengecek aturan instansi tentang keikutsertaan lomba dan usaha.
+
+## 25. Sumber
+
+- Vercel Hobby plan (gratis, pribadi non-komersial, durasi fungsi maks 300 dtk): https://vercel.com/docs/plans/hobby
+- Vercel fair use guidelines (komersial butuh Pro/Enterprise): https://vercel.com/docs/limits/fair-use-guidelines
+- Vercel Functions tanpa framework: https://vercel.com/docs/functions/quickstart?framework=other
+- Supabase project pausing: https://supabase.com/docs/guides/platform/free-project-pausing
+- BMKG data terbuka gempa: https://data.bmkg.go.id/ · prakiraan cuaca: https://api.bmkg.go.id/

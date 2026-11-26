@@ -1,0 +1,47 @@
+# CLAUDE.md — RumahKita
+
+Simulasi pusat komando keamanan tingkat cluster perumahan untuk lomba BTN Housingpreneur Batch 3. Spesifikasi lengkap ada di `PRD.md`.
+
+**Status repo (26 Nov 2026):** milestone M1–M8 di PRD §22 selesai dan lulus uji. Situs sudah di-deploy ke Vercel dan Environment Variables sudah terisi.
+
+Dua catatan yang masih terbuka:
+- **Model AI.** `gpt-6.2-astra` yang ditulis di PRD **tidak ada** di paket Lucif yang dipegang (`LX-400-PLAN`). Yang dipakai sekarang `claude-lucif-flash`. Sebelum mengganti `AI_MODEL`, cek dulu `GET https://lucif.ai/v1/models`.
+- **Belum diukur:** fps di laptop presentasi, dan bot Telegram (F-23) belum dibuat.
+
+Baca §5 (prinsip) dan §7 (aturan) sebelum mengubah logika.
+
+## Perintah
+- `npm run static`: buka http://localhost:8080 (tanpa server, AI & BMKG mode Putar ulang)
+- `npm run dev`: Vercel lokal (`vercel dev`) dengan fungsi /api di http://localhost:3000. Butuh `.env.local` (salin dari `.env.example`) dan login Vercel CLI.
+- `npm test`: uji mesin (vm) + uji mode presentasi + uji Functions (fetch tiruan). Wajib lulus sebelum commit.
+- `npm run check`: cek sintaks semua file `public/js/*.js`
+
+## Arsitektur singkat
+- Tanpa build, tanpa framework. `public/js/*.js` adalah **skrip klasik** yang dimuat berurutan (00 → 09) dan berbagi scope global. Jangan ubah ke ES module kecuali seluruh proyek dipindah sekaligus.
+- State utama: `S` (02_engine.js). Rumah: `H[id]` dan `HL[]`. Penjadwal waktu simulasi: `after()` / `incAfter()`. Langkah waktu: `step(dt)`.
+- UI digambar ulang lewat `mark('key')` lalu `flushUI()`. Peta (canvas) digambar setiap frame.
+- Selalu pakai `setHTML(el, html)` (08_ui.js) untuk panel yang punya tombol. Fungsi ini mencegah klik hilang karena DOM diganti setiap 250 ms. Angka berjalan memakai atribut `data-dl` / `data-st`, yang diisi `updateLive()`.
+- Event memakai delegasi lewat atribut `data-act` di `09_main.js`.
+- `10_present.js` (mode presentasi) dan `11_mobile.js` (tampilan HP < 900 px) dimuat setelah `09_main.js`. Keduanya mendaftarkan renderer-nya sendiri ke `RENDER` dan **tidak boleh** punya jalur khusus di mesin: mode presentasi hanya memanggil fungsi yang juga dipakai operator manusia (`startMaling`, `doVerify`, `setRole`, `setView`). Menambah babak? Tambahkan juga uji di `tests/present.test.cjs`.
+- Peta: 20 rumah, kontur `elev()`/`zona()`, fasilitas `FAC`, NPC di 03_scenarios_plus.js. Jaga performa (≥ 50 fps); jangan menambah rumah/NPC jauh di atas jumlah sekarang.
+- Server: satu Vercel Function `api/index.js` (router) → logika di `lib/handlers.js` (Request/Response standar). `vercel.json` mengarahkan `/api/:path*` ke fungsi itu. Rahasia hanya ada di Environment Variables Vercel atau `.env.local`.
+
+## Aturan keras
+- **Jangan** taruh API key, token, atau URL rahasia di `public/`.
+- **Semua data fiktif.** Tanpa nama, alamat, telepon, atau foto orang sungguhan. Label "DATA FIKTIF" harus tetap terlihat.
+- AI hanya menjelaskan. Skor dan aksi tetap dari aturan. Tindakan berisiko (Siaga 3, kunci gerbang, panggil polisi/damkar) harus lewat konfirmasi manusia.
+- Semua rumah punya perlindungan yang sama. Jangan menambah paket berbayar atau fitur keselamatan yang hanya untuk sebagian rumah.
+- Sistem tidak pernah mengunci pintu rumah otomatis. Saat kebakaran, gempa, atau banjir, kunci dan gerbang dibuka.
+- Privasi:
+  - Foto kamera rumah hanya untuk AI dan pemilik rumah itu.
+  - Tanpa pengenalan wajah.
+  - Darurat medis tanpa nama penyakit.
+- Jangan menulis klaim akurasi atau "patuh UU PDP". Gempa = respons, bukan prediksi.
+- Teks UI dalam Bahasa Indonesia yang awam.
+- Jangan menambah layanan berbayar. Kalau butuh layanan baru, harus gratis dan ditulis di PRD §10.
+
+## Menambah skenario
+Lihat PRD §11 ("Skenario baru"). Selalu tambahkan uji di `tests/engine.test.js`.
+
+## Definisi selesai
+`npm test` lulus, tidak ada galat konsol di Chrome, kedua cerita utama (PRD §4) berjalan dari awal sampai selesai, dan status fitur di PRD §6 diperbarui.

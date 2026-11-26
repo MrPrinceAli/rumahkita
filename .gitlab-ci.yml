@@ -1,0 +1,11 @@
+# Uji cepat di GitLab (< 1 menit). Deploy dilakukan Vercel lewat integrasi Git (GitLab), bukan dari CI ini.
+test:
+  image: node:22-alpine
+  script:
+    - for f in public/js/*.js; do node --check $f; done
+    - node tests/engine.test.cjs
+    - node tests/present.test.cjs
+    - node tests/functions.test.mjs
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

@@ -1,0 +1,13 @@
+{
+  "name": "rumahkita",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "RumahKita — simulasi pusat komando keamanan tingkat cluster perumahan (BTN Housingpreneur Batch 3). Data fiktif.",
+  "scripts": {
+    "dev": "npx vercel dev --listen 3000",
+    "static": "python3 -m http.server 8080 --directory public",
+    "test": "node tests/engine.test.cjs && node tests/present.test.cjs && node tests/functions.test.mjs",
+    "check": "for f in public/js/*.js; do node --check $f || exit 1; done && echo syntax-ok"
+  }
+}
