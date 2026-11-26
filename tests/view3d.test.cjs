@@ -14,8 +14,11 @@ ok(tulisS.length===0,'tidak menulis ke state simulasi S'+(tulisS.length?' (ditem
 const tulisH=src.match(/\bh\.(lvl|door|power|siren|fire|fld|kosong)\s*=[^=]/g)||[];
 ok(tulisH.length===0,'tidak mengubah keadaan rumah'+(tulisH.length?' (ditemukan: '+tulisH.join(', ')+')':''));
 
-/* 2. Memakai data denah yang sama, bukan salinan. */
-['HD','HL','ROWS','FAC','TREES','LAMPS','elev(','CL.'].forEach(function(k){
+/* 2. Memakai data denah yang sama, bukan salinan.
+   `HD` tidak dicek di sini karena modul 3D membaca `HL` (daftar rumah hidup
+   yang dibangun dari HD di 02_engine.js), bukan definisi mentahnya. Larangan
+   mendefinisikan ulang di bawah tetap mencakup HD. */
+['HL','ROWS','FAC','TREES','LAMPS','elev(','CL.'].forEach(function(k){
   ok(src.includes(k),'memakai data bersama: '+k);
 });
 ok(!/const\s+(HD|ROWS|FAC|TREES|LAMPS|COLS)\s*=/.test(src),'tidak mendefinisikan ulang data denah');
