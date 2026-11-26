@@ -117,7 +117,16 @@ function mapInit(){
     drag=null;
   });
   MC.addEventListener('pointerleave',function(){document.getElementById('hover').style.display='none';HOVER=null;});
-  MC.addEventListener('wheel',function(e){e.preventDefault();const f=e.deltaY<0?1.12:1/1.12;CAM.tk=Math.max(CAM.fitK*0.6,Math.min(CAM.fitK*4,CAM.tk*f));},{passive:false});
+  /* Sama seperti peta 3D: besar delta dipakai, bukan arahnya saja, supaya
+     cubitan trackpad tidak melesat. CAM.tk memang sudah dilicinkan di renderMap(). */
+  MC.addEventListener('wheel',function(e){
+    e.preventDefault();
+    let d=e.deltaY;
+    if(e.deltaMode===1)d*=16; else if(e.deltaMode===2)d*=100;
+    d=Math.max(-90,Math.min(90,d));
+    const f=Math.exp(-d*(e.ctrlKey?0.0075:0.0022));
+    CAM.tk=Math.max(CAM.fitK*0.6,Math.min(CAM.fitK*4,CAM.tk*f));
+  },{passive:false});
 }
 function mapResize(){
   const r=MC.getBoundingClientRect();CAM.dpr=Math.min(2,window.devicePixelRatio||1);

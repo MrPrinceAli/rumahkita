@@ -18,7 +18,7 @@
 const V3={on:false,ready:false,failed:false,mode:'orbit',
   scene:null,cam:null,ren:null,raycaster:null,
   houses:{},aabb:{},npc:null,sp:null,intr:null,water:null,rain:null,fireLight:null,gate:null,
-  orbit:{th:Math.PI*0.27,ph:0.42,r:132,tx:0,ty:0,tz:0},
+  orbit:{th:Math.PI*0.27,ph:0.42,r:132,rt:132,tx:0,ty:0,tz:0},
   walk:{x:0,y:0,z:0,yaw:0,pitch:0,keys:{}},
   sun:null,sky:null,post:null,gtao:null,hq:true,fps:{t:0,n:0,v:60}};
 
@@ -133,6 +133,13 @@ function texDaun(){
     x.beginPath();x.ellipse(0,0,sz,sz*0.56,0,0,Math.PI*2);x.fill();
     x.restore();
   }
+  return c;
+}
+function texTenda(){                         /* kanopi/tenda bergaris */
+  const c=cvs(64,64),x=c.getContext('2d');
+  x.fillStyle='#ffffff';x.fillRect(0,0,64,64);
+  x.fillStyle='rgba(0,0,0,.30)';
+  for(let i=0;i<64;i+=16)x.fillRect(i,0,8,64);
   return c;
 }
 function skyCanvas(){
@@ -316,7 +323,13 @@ function makeMats(){
     jogging:mat3(0xC98A5E,0.95),
     logam:mat3(0x8E959E,0.45,{metalness:0.65}),
     lampuKepala:new THREE.MeshStandardMaterial({color:0xFFF3D0,emissive:0xFFD98A,emissiveIntensity:0.6,roughness:0.4}),
-    ao:new THREE.MeshBasicMaterial({map:tex(texAO(),1,1),transparent:true,opacity:0.7,depthWrite:false})
+    ao:new THREE.MeshBasicMaterial({map:tex(texAO(),1,1),transparent:true,opacity:0.7,depthWrite:false}),
+    tenda:new THREE.MeshStandardMaterial({color:0xD98C72,roughness:0.9,side:THREE.DoubleSide,map:tex(texTenda(),4,1)}),
+    kain:mat3(0xffffff,0.95,{side:THREE.DoubleSide}),
+    kabel:mat3(0x23262B,0.8),
+    motor:mat3(0xffffff,0.35,{metalness:0.5}),
+    karet:mat3(0x1A1C1F,0.85),
+    papan:mat3(0xF3F1EC,0.8)
   };
 }
 function sc(i){return new THREE.Color('rgb('+SC[i].rgb.join(',')+')');}
@@ -327,16 +340,19 @@ function sc(i){return new THREE.Color('rgb('+SC[i].rgb.join(',')+')');}
 let BAG=null,DET=null;
 function resetBags(){
   BAG={w0:[],w1:[],w2:[],lis:[],bingkai:[],kolom:[],bata:[],bubungan:[],
-       logam:[],tembok:[],ao:[],tandon:[],ac:[]};
+       logam:[],tembok:[],ao:[],tandon:[],ac:[],tenda:[],kabel:[],papan:[],batang:[]};
   DET={balus:[],pagar:[],cemara:[],semak:[],mobil:[],bolder:[],manhole:[],
-       lampuTiang:[],lampuLengan:[],lampuKepala:[],palmTrunk:[],palmDaun:[],tong:[]};
+       lampuTiang:[],lampuLengan:[],lampuKepala:[],palmTrunk:[],palmDaun:[],tong:[],
+       motorBadan:[],motorRoda:[],motorStang:[],pot:[],potDaun:[],bangku:[],bangkuKaki:[],
+       parabola:[],kain:[],tiangPLN:[],wBaju:[],wKulit:[],wGelap:[]};
 }
 function det(list,x,y,h,sx,sy,sz,ry){list.push([x-CL.cx,h,y-CL.cy,sx==null?1:sx,sy==null?1:sy,sz==null?1:sz,ry||0]);}
 function flushBags(S3){
   [['w0',M3.dinding[0]],['w1',M3.dinding[1]],['w2',M3.dinding[2]],
    ['lis',M3.lis],['bingkai',M3.bingkai],['kolom',M3.kolom],['bata',M3.bata],
    ['bubungan',M3.bubungan],['logam',M3.logam],['tembok',M3.tembok],
-   ['tandon',M3.tandon],['ac',M3.ac]].forEach(function(p){
+   ['tandon',M3.tandon],['ac',M3.ac],['tenda',M3.tenda],['kabel',M3.kabel],
+   ['papan',M3.papan],['batang',M3.batang]].forEach(function(p){
     const g=mergeGeos(BAG[p[0]]);if(!g)return;
     const m=new THREE.Mesh(g,p[1]);m.castShadow=true;m.receiveShadow=true;S3.add(m);
   });
@@ -367,6 +383,41 @@ function flushDet(S3){
   mk(cylG(0.17,0.22,1,8),M3.batang,DET.palmTrunk,true);
   mk(new THREE.ConeGeometry(0.42,2.6,5),M3.daun2,DET.palmDaun,true);
   mk(cylG(0.3,0.26,0.8,10),M3.logam,DET.tong,false);
+  mk(cylG(0.13,0.16,7.2,8),M3.batang,DET.tiangPLN,true);
+  V3._motorIM=mk(boxG(0.34,0.46,1.5),M3.motor,DET.motorBadan,true);
+  mk(cylG(0.26,0.26,0.1,12),M3.karet,DET.motorRoda,false);
+  mk(boxG(0.62,0.05,0.05),M3.logam,DET.motorStang,false);
+  mk(cylG(0.21,0.16,0.34,9),M3.bata,DET.pot,true);
+  mk(new THREE.SphereGeometry(0.26,8,7),M3.semak,DET.potDaun,true);
+  mk(boxG(1.5,0.08,0.42),M3.batang,DET.bangku,true);
+  mk(boxG(0.09,0.42,0.38),M3.logam,DET.bangkuKaki,false);
+  mk(new THREE.SphereGeometry(0.42,10,6,0,Math.PI*2,0,Math.PI/2),M3.lis,DET.parabola,true);
+  /* warga latar: sosok diam di tempat-tempat wajar. Mereka BUKAN bagian
+     simulasi (tidak ikut aturan evakuasi), jadi disembunyikan begitu ada
+     insiden tingkat cluster — lihat sync3(). */
+  const G=personGeos();
+  V3.warga={
+    baju:mk(G.baju,mat3(0xffffff,0.85),DET.wBaju,true),
+    kulit:mk(G.kulit,mat3(KULIT,0.9),DET.wKulit,true),
+    gelap:mk(G.gelap,mat3(0x2B2A28,0.85),DET.wGelap,true)
+  };
+  if(V3.warga.baju){
+    const wc=[0x3E5C8A,0xB5503F,0x4A7A5C,0x8A6AA8,0xC9A14A,0x37474F,0xD7DCE2,0x7C5E4A,0x5B7FA6];
+    DET.wBaju.forEach(function(a,i){V3.warga.baju.setColorAt(i,new THREE.Color(wc[i%wc.length]));});
+    if(V3.warga.baju.instanceColor)V3.warga.baju.instanceColor.needsUpdate=true;
+  }
+  if(DET.kain.length){
+    const km=mk(new THREE.PlaneGeometry(0.5,0.62),M3.kain,DET.kain,false);
+    const kc=[0xE8E8EA,0x6FA8DC,0xE0A458,0xB5503F,0x8FBF88,0xF0E6D2];
+    DET.kain.forEach(function(a,i){km.setColorAt(i,new THREE.Color(kc[i%kc.length]));});
+    if(km.instanceColor)km.instanceColor.needsUpdate=true;
+  }
+  if(DET.motorBadan.length){
+    const mc=[0x1F2430,0xB5342C,0x2F5AA8,0xE2E4E7,0x3A6B46];
+    DET.motorBadan.forEach(function(a,i){
+      if(V3._motorIM)V3._motorIM.setColorAt(i,new THREE.Color(mc[i%mc.length]));});
+    if(V3._motorIM&&V3._motorIM.instanceColor)V3._motorIM.instanceColor.needsUpdate=true;
+  }
   if(DET.mobil.length){
     const warna=[0xE9E9EB,0x1F2430,0xA8342F,0x2F4A7A,0x8A8F96,0x2B2B2B];
     const body=mk(boxG(1.85,0.66,4.3),mat3(0xffffff,0.3,{metalness:0.6}),DET.mobil,true);
@@ -711,6 +762,126 @@ function personGeos(){
   return {baju:GEOC._pBaju,kulit:GEOC._pKulit,gelap:GEOC._pGelap};
 }
 const KULIT=0xC89A74;
+/* ============================================================
+   KEHIDUPAN LINGKUNGAN
+   Tanpa ini cluster terasa seperti maket kosong. Semua di sini murni
+   hiasan: tidak ada yang membaca atau mengubah keadaan simulasi.
+   ============================================================ */
+function motorAt(x,y,b,ry){
+  det(DET.motorBadan,x,y,b+0.62,1,1,1,ry);
+  det(DET.motorStang,x+Math.sin(ry)*0.6,y+Math.cos(ry)*0.6,b+0.95,1,1,1,ry);
+  [-0.62,0.62].forEach(function(o){
+    det(DET.motorRoda,x+Math.sin(ry)*o,y+Math.cos(ry)*o,b+0.26,1,1,1,ry+Math.PI/2);
+  });
+}
+function orangAt(x,y,b,ry,sc2){
+  det(DET.wBaju,x,y,b,sc2||1,sc2||1,sc2||1,ry);
+  det(DET.wKulit,x,y,b,sc2||1,sc2||1,sc2||1,ry);
+  det(DET.wGelap,x,y,b,sc2||1,sc2||1,sc2||1,ry);
+}
+function life3(){
+  /* --- tiang listrik + kabel membentang: ciri jalan perumahan Indonesia --- */
+  ROADS.forEach(function(y){
+    const yy=y-6.0;let prev=null;
+    for(let x=6;x<=114;x+=18){
+      const b=elevAt(x,yy);
+      det(DET.tiangPLN,x,yy,b+3.6,1,1,1,0);
+      add3(BAG.logam,boxG(1.5,0.07,0.07),x,yy,b+6.6,0);      /* palang */
+      if(prev!==null){
+        const mx=(prev+x)/2,len=x-prev;
+        [6.25,6.05,5.85].forEach(function(h,k){
+          /* kabel didekati dua ruas melengkung, bukan garis lurus kaku */
+          add3(BAG.kabel,boxG(len/2,0.045,0.045),prev+len*0.25,yy+(k-1)*0.33,elevAt(mx,yy)+h-0.12,0);
+          add3(BAG.kabel,boxG(len/2,0.045,0.045),prev+len*0.75,yy+(k-1)*0.33,elevAt(mx,yy)+h-0.12,0);
+        });
+      }
+      prev=x;
+    }
+  });
+
+  /* --- per rumah: motor, pot, jemuran, parabola, tenda teras --- */
+  HL.forEach(function(h,i){
+    const base=elevAt(h.cx,h.cy),front=h.face==='S'?-1:1,d=9.6;
+    const fy=h.cy+front*(d/2+0.07);
+    /* motor parkir di halaman */
+    if(i%2===0)motorAt(h.cx-h.w*0.55,fy+front*2.9,base,front<0?0.25:Math.PI+0.25);
+    /* pot tanaman mengapit teras */
+    [-1,1].forEach(function(sg){
+      const px=h.cx+sg*2.35,py=fy+front*1.5;
+      det(DET.pot,px,py,base+0.62,1,1,1,0);
+      det(DET.potDaun,px,py,base+0.95,1,1,1,0);
+    });
+    /* jemuran di halaman belakang */
+    if(i%3!==2){
+      const by=h.cy-front*(d/2+2.6);
+      [-2.2,2.2].forEach(function(o){add3(BAG.logam,cylG(0.05,0.06,2.1,6),h.cx+o,by,base+1.05,0);});
+      add3(BAG.kabel,boxG(4.4,0.035,0.035),h.cx,by,base+2.0,0);
+      for(let k=-1;k<=1;k++)det(DET.kain,h.cx+k*1.25,by,base+1.65,1,1,1,0);
+    }
+    /* parabola & tenda teras pada sebagian rumah */
+    if(i%4===1)det(DET.parabola,h.cx+h.w*0.6,h.cy-front*2.0,base+(h.lantai===2?7.6:4.3),1,1,1,0);
+    if(i%5===3){
+      const t=add3(BAG.tenda,new THREE.PlaneGeometry(4.4,1.7),h.cx,fy+front*1.0,base+3.0,0);
+      t.m.multiply(m4().makeRotationX(front<0?-1.32:1.32));
+    }
+  });
+
+  /* --- bangku taman & lapangan --- */
+  [[46,56,0],[52,58,Math.PI/2],[108,66,0],[112,80,Math.PI/2],[100,58,0],[48,116,0]].forEach(function(q){
+    const b=elevAt(q[0],q[1]);
+    det(DET.bangku,q[0],q[1],b+0.45,1,1,1,q[2]);
+    [-0.6,0.6].forEach(function(o){
+      det(DET.bangkuKaki,q[0]+Math.cos(q[2])*o,q[1]+Math.sin(q[2])*o,b+0.21,1,1,1,q[2]);
+    });
+  });
+
+  /* --- pos ronda + papan nama cluster di gerbang --- */
+  const gb=elevAt(52,8);
+  add3(BAG.kolom,cylG(0.12,0.14,2.3,8),50.4,6.6,gb+1.15,0);
+  add3(BAG.kolom,cylG(0.12,0.14,2.3,8),53.6,6.6,gb+1.15,0);
+  add3(BAG.kolom,cylG(0.12,0.14,2.3,8),50.4,9.8,gb+1.15,0);
+  add3(BAG.kolom,cylG(0.12,0.14,2.3,8),53.6,9.8,gb+1.15,0);
+  add3(BAG.lis,boxG(4.0,0.18,4.0),52,8.2,gb+2.4,0);
+  const atapRonda=new THREE.Mesh(hipRoofGeo(4.2,4.2,1.1,2.1),M3.atap);
+  atapRonda.position.copy(w3(52,8.2,gb+2.5));atapRonda.castShadow=true;
+  add3(BAG.batang,boxG(3.2,0.1,0.45),52,8.2,gb+0.5,0);
+  orangAt(52.8,7.4,gb,Math.PI*0.9);
+  /* papan nama */
+  add3(BAG.bata,boxG(0.5,2.0,0.5),70.5,2.0,elevAt(70.5,2)+1.0,0);
+  add3(BAG.bata,boxG(0.5,2.0,0.5),76.5,2.0,elevAt(76.5,2)+1.0,0);
+  add3(BAG.papan,boxG(6.6,1.5,0.22),73.5,2.0,elevAt(73.5,2)+2.1,0);
+
+  /* --- warga latar: kelompok kecil di tempat-tempat wajar --- */
+  const b1=elevAt(109,62);
+  orangAt(107.5,60.5,b1,Math.PI*0.3);orangAt(108.8,61.8,b1,Math.PI*1.25);
+  const b2=elevAt(109,84);
+  orangAt(108,83,b2,Math.PI*0.1);orangAt(109.4,84.4,b2,Math.PI*1.1);orangAt(110.6,83.2,b2,Math.PI*0.7);
+  orangAt(46.6,56.6,elevAt(46.6,56.6),Math.PI*0.5);
+  orangAt(112,80.8,elevAt(112,80.8),Math.PI*1.6);
+  HL.forEach(function(h,i){
+    if(i%4!==0)return;
+    const front=h.face==='S'?-1:1,base=elevAt(h.cx,h.cy);
+    orangAt(h.cx+1.9,h.cy+front*(9.6/2+4.0),base,front<0?0.4:Math.PI+0.4);
+  });
+  /* anak-anak di taman bermain */
+  orangAt(106.5,70.5,elevAt(106.5,70.5),Math.PI*0.2,0.72);
+  orangAt(108.2,72.6,elevAt(108.2,72.6),Math.PI*1.4,0.7);
+
+  /* --- motor & mobil yang bergerak di jalan utama --- */
+  const grpM=new THREE.Group(),grpC=new THREE.Group();
+  const mb=new THREE.Mesh(boxG(0.34,0.46,1.5),mat3(0x1F2430,0.35,{metalness:0.5}));mb.position.y=0.62;mb.castShadow=true;
+  const st=new THREE.Mesh(boxG(0.62,0.05,0.05),M3.logam);st.position.set(0,0.95,0.6);
+  [-0.62,0.62].forEach(function(o){
+    const wmesh=new THREE.Mesh(cylG(0.26,0.26,0.1,12),M3.karet);
+    wmesh.position.set(0,0.26,o);wmesh.rotation.z=Math.PI/2;grpM.add(wmesh);
+  });
+  grpM.add(mb);grpM.add(st);
+  const cb=new THREE.Mesh(boxG(1.85,0.66,4.3),mat3(0xD8DADF,0.3,{metalness:0.6}));cb.position.y=0.55;cb.castShadow=true;
+  const cc=new THREE.Mesh(boxG(1.6,0.56,2.0),mat3(0x1A1F29,0.12,{metalness:0.5}));cc.position.set(0,1.1,-0.25);
+  grpC.add(cb);grpC.add(cc);
+  V3.lalu=[{g:grpM,road:ROADS[0],spd:7.5,off:-2.4,t:10},{g:grpC,road:ROADS[1],spd:5.5,off:2.4,t:70}];
+  return [grpM,grpC,atapRonda];
+}
 function person3(S3,color,topi){
   const g=new THREE.Group(),G=personGeos();
   const b=new THREE.Mesh(G.baju,mat3(color,0.85));b.castShadow=true;
@@ -823,6 +994,7 @@ function build3(){
   add3(BAG.bingkai,boxG(2.4,1.1,0.08),68.25,4.45,pb+1.9,0);
   V3.gate=gate3(S3);
   trees3(S3);lamps3();
+  life3().forEach(function(o){S3.add(o);});
 
   flushBags(S3);flushDet(S3);
 
@@ -859,8 +1031,8 @@ function faceMove(obj,src){
   }
   _prevXY.set(src,{x:src.x,y:src.y});
 }
-function sync3(now){
-  const t=now/1000;
+function sync3(now,dt3){
+  const t=now/1000;dt3=dt3||0.016;
   HL.forEach(function(h){
     const g=V3.houses[h.id];if(!g)return;
     const pulse=h.lvl?0.5+0.5*Math.sin(now/220):0;
@@ -913,6 +1085,26 @@ function sync3(now){
     im.baju.setMatrixAt(i,o.matrix);im.kulit.setMatrixAt(i,o.matrix);im.gelap.setMatrixAt(i,o.matrix);
   }
   im.baju.instanceMatrix.needsUpdate=true;im.kulit.instanceMatrix.needsUpdate=true;im.gelap.instanceMatrix.needsUpdate=true;
+  /* Hiasan (warga latar & kendaraan lewat) disembunyikan saat ada insiden
+     tingkat cluster. Mereka tidak ikut aturan evakuasi, jadi membiarkannya
+     berdiri santai saat gempa atau banjir justru merusak ceritanya. */
+  const darurat=S.incs.some(function(i){return !i.closed&&i.cluster;});
+  if(V3.warga&&V3.warga.baju){
+    const tampak=!darurat;
+    V3.warga.baju.visible=V3.warga.kulit.visible=V3.warga.gelap.visible=tampak;
+  }
+  (V3.lalu||[]).forEach(function(v){
+    v.g.visible=!darurat;
+    if(darurat)return;
+    v.t+=dt3*v.spd;
+    const span=132;
+    let x=((v.t%span)+span)%span;
+    const maju=v.spd>6;                       /* motor ke timur, mobil ke barat */
+    const wx=maju?x:(120-x*0.92);
+    const wy=v.road+v.off;
+    v.g.position.copy(w3(wx,wy,elevAt(wx,wy)));
+    v.g.rotation.y=maju?Math.PI/2:-Math.PI/2;
+  });
   V3.sun.position.set(82+Math.sin(t*0.05)*5,58,96);
 }
 
@@ -929,7 +1121,11 @@ function applyCam(){
   }else{
     const O=V3.orbit;
     O.ph=Math.max(0.12,Math.min(Math.PI/2-0.04,O.ph));
-    O.r=Math.max(22,Math.min(360,O.r));
+    O.rt=Math.max(18,Math.min(380,O.rt));
+    /* zoom dilicinkan ke jarak tujuan, bukan melompat tiap kejadian scroll */
+    const k=1-Math.pow(0.0015,Math.min(0.05,V3._dt||0.016));
+    O.r+=(O.rt-O.r)*k;
+    if(Math.abs(O.rt-O.r)<0.01)O.r=O.rt;
     c.position.set(O.tx+O.r*Math.cos(O.ph)*Math.sin(O.th),O.ty+O.r*Math.sin(O.ph),O.tz+O.r*Math.cos(O.ph)*Math.cos(O.th));
     c.lookAt(O.tx,O.ty+2,O.tz);
   }
@@ -952,7 +1148,7 @@ function focusHouse3(h){
   if(f&&!f.checked)return;
   if(V3.mode==='walk')return;
   V3.orbit.tx=h.cx-CL.cx;V3.orbit.tz=h.cy-CL.cy;V3.orbit.ty=elevAt(h.cx,h.cy);
-  V3.orbit.r=Math.min(V3.orbit.r,72);
+  V3.orbit.rt=Math.min(V3.orbit.rt,72);
 }
 /* Rantai pasca-proses. Tiga lapis, berurutan dari yang paling berpengaruh:
    GTAO  — bayangan halus di sudut & sela antarbenda. Inilah yang paling
@@ -1037,10 +1233,10 @@ function three3DResize(){
 let _last3=0;
 function render3D(now){
   if(!V3.ready||!V3.on)return;
-  const dt=Math.min(0.1,(now-_last3)/1000)||0.016;_last3=now;
+  const dt=Math.min(0.1,(now-_last3)/1000)||0.016;_last3=now;V3._dt=dt;
   three3DResize();
   if(V3.mode==='walk')walkStep(dt);
-  sync3(now);applyCam();
+  sync3(now,dt);applyCam();
   if(V3.hq&&V3.post)V3.post.render();
   else V3.ren.render(V3.scene,V3.cam);
   V3.fps.n++;V3.fps.t+=dt;
@@ -1066,10 +1262,38 @@ function bindCanvas3(){
   });
   cv.addEventListener('pointerup',function(e){if(drag&&drag.moved<5)pick3(e);drag=null;});
   cv.addEventListener('pointerleave',function(){drag=null;});
+  /* Zoom roda & cubit trackpad.
+     Versi lama hanya membaca ARAH deltaY lalu melompat 10% tiap kejadian.
+     Trackpad mengirim puluhan kejadian kecil per gerakan, jadi satu cubitan
+     langsung melesat. Sekarang besar delta dipakai apa adanya, dinormalkan
+     dulu karena satuannya beda-beda (piksel / baris / halaman), dibatasi
+     supaya satu lonjakan tidak meloncat, lalu dilicinkan di applyCam(). */
   cv.addEventListener('wheel',function(e){
     e.preventDefault();
-    if(V3.mode==='walk'){const W=V3.walk;W.x+=Math.sin(W.yaw)*(e.deltaY<0?2:-2);W.z+=Math.cos(W.yaw)*(e.deltaY<0?2:-2);}
-    else V3.orbit.r*=e.deltaY<0?0.9:1.1;
+    let d=e.deltaY;
+    if(e.deltaMode===1)d*=16; else if(e.deltaMode===2)d*=100;
+    d=Math.max(-90,Math.min(90,d));
+    /* geser mendatar dua jari = geser peta, bukan zoom */
+    if(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.6){
+      const O=V3.orbit,c=Math.cos(O.th),sn=Math.sin(O.th),kk=O.r*0.0016;
+      let dx=e.deltaX;if(e.deltaMode===1)dx*=16;
+      dx=Math.max(-90,Math.min(90,dx));
+      O.tx-=dx*c*kk;O.tz+=dx*sn*kk;
+      return;
+    }
+    if(V3.mode==='walk'){
+      const W=V3.walk,step=-d*0.022;
+      W.x+=Math.sin(W.yaw)*step;W.z+=Math.cos(W.yaw)*step;
+      W.x=Math.max(-CL.cx-8,Math.min(CL.W-CL.cx+8,W.x));
+      W.z=Math.max(-CL.cy-8,Math.min(CL.H-CL.cy+8,W.z));
+      return;
+    }
+    /* cubit (ctrlKey di macOS/Windows) mengirim delta kecil tapi sangat sering */
+    const O=V3.orbit;
+    O.rt*=Math.exp(d*(e.ctrlKey?0.0034:0.0022));
+    /* dibatasi di sini juga, bukan hanya saat menggambar: tanpa ini satu
+       gerakan cepat bisa menembus batas sebelum frame berikutnya jalan */
+    O.rt=Math.max(18,Math.min(380,O.rt));
   },{passive:false});
   window.addEventListener('keydown',function(e){
     if(!V3.on||V3.mode!=='walk')return;
