@@ -127,7 +127,7 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 | F-23 | Notifikasi Telegram demo (opsional) | P1 | ✅ kode siap · bot belum dibuat |
 | F-24 | Mode presentasi: memutar Cerita 1 lalu Cerita 2 dengan sorotan otomatis | P1 | ✅ |
 | F-25 | Tampilan HP (lebar < 900 px) untuk peran pemilik | P1 | ✅ |
-| F-26 | Peta 3D penuh (Three.js): orbit 360° + mode **Keliling** dari ketinggian mata | P2 → **P1** | ✅ |
+| F-26 | Peta 3D penuh (Three.js): orbit 360° + mode **Keliling** dari ketinggian mata, rumah bergaya modern klasik | P2 → **P1** | ✅ |
 | F-27 | Peringatan dini gempa resmi (menunggu layanan publik BMKG) | P2 | 🚧 roadmap |
 | F-28 | Perangkat & sensor sungguhan, CCTV RTSP, kerja sama CCTV kota | P2 | 🚧 roadmap |
 
@@ -401,6 +401,9 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
   - Peta 2D **tidak diganti**, hanya ditambah. Kalau Three.js gagal dimuat atau laptop presentasi berat, tombol 3D nonaktif / bisa dimatikan dan seluruh demo tetap berjalan di peta isometrik. Penghitung fps ditampilkan saat 3D aktif dan berubah merah di bawah 30 fps.
   - Memilih Atas/Isometrik/Tur — termasuk saat mode presentasi berjalan — selalu mengembalikan ke peta 2D.
   - Tanah 3D dibentuk dari `elev()` yang sama, jadi saat banjir sisi barat benar-benar terendam lebih dulu sementara sisi timur tetap kering.
+  - **Gaya rumah: modern klasik** (mengikuti rujukan cluster developer Indonesia): dinding plester putih, lis horizontal pemisah lantai, **atap limas biru tua**, jendela tinggi-ramping berbingkai hitam, jendela melengkung di lantai 2, balkon berpagar, kanopi berkolom, pagar rendah, cemara lilin, dan mobil di carport. Semuanya geometri prosedural — **bukan model/tekstur foto-realistis**, jadi dari dekat tidak ada ukiran detail seperti pada render arsitektur.
+  - Bentuk rumah tetap mengikuti data (`lantai`, `roof`, `w`, `face`), jadi yang tampil di 3D konsisten dengan isi panel rumah. Rumah 2 lantai bernomor genap mendapat menara piramida kecil agar siluet deretan tidak seragam.
+  - Detail yang berulang (balkon, kolom, tiang pagar, cemara, mobil) dibuat sebagai `InstancedMesh` supaya jumlah draw call tetap rendah: ±465 draw call, 60 fps di Chrome. Saat pertama kali 3D dibuka, fps sempat turun sebentar karena kompilasi shader, lalu stabil.
 - **Teknis:**
   - Panel yang punya tombol hanya diganti isinya bila HTML-nya berubah, supaya klik tidak hilang.
   - Angka berjalan (hitung mundur, durasi) diperbarui di tempat setiap 250 ms.

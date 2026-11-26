@@ -49,24 +49,28 @@ function mat3(color,rough,opts){
 let M3=null;
 function makeMats(){
   M3={
-    rumput:mat3(0xBFD4B4),
+    rumput:mat3(0xC6D8B8),
     tanahLuar:mat3(0xCFD8C8),
     aspal:mat3(0x9AA3AD,0.98),
     beton:mat3(0xCBD2D9,0.95),
     trotoar:mat3(0xDCE1E6,0.95),
-    dinding:[mat3(0xF2F0EA,0.9),mat3(0xEDE6DA,0.9),mat3(0xE9EDF2,0.9)],
-    /* Tiga nada atap: genteng terakota, beton abu, dan metal gelap —
-       deretan rumah jadi tidak terlihat seragam seperti balok fotokopi. */
-    atap:mat3(0x8A95A5,0.85),
-    atapV:[mat3(0xA8584A,0.88),mat3(0x8E98A6,0.86),mat3(0x5F6775,0.8)],
-    atapTepi:mat3(0x6B7585,0.85),
-    kaca:new THREE.MeshStandardMaterial({color:0x9FC4E8,roughness:0.15,metalness:0.1}),
-    kacaNyala:new THREE.MeshStandardMaterial({color:0xFFE2A8,emissive:0xFFC14D,emissiveIntensity:0.9,roughness:0.3}),
+    /* Gaya modern klasik: dinding plester putih hangat, atap limas biru tua. */
+    dinding:[mat3(0xFFFDF8,0.82),mat3(0xFFFFFF,0.82),mat3(0xFAF7F1,0.82)],
+    lis:mat3(0xFFFFFF,0.8),                 /* lis/cornice horizontal */
+    atap:mat3(0x2E3C5C,0.62,{side:2}),
+    atapV:[mat3(0x2B3A5C,0.6,{side:2}),mat3(0x33425F,0.62,{side:2}),mat3(0x27344F,0.58,{side:2})],
+    atapTepi:mat3(0xFFFFFF,0.8),            /* lisplang putih di bawah atap */
+    bingkai:mat3(0x1C2230,0.55),            /* kusen & railing besi hitam */
+    kolom:mat3(0xFBF9F5,0.85),
+    cemara:mat3(0x3F6B4A,0.95),
+    paving:mat3(0xD7D2C8,0.95),
+    kaca:new THREE.MeshStandardMaterial({color:0x2C3747,roughness:0.08,metalness:0.35}),
+    kacaNyala:new THREE.MeshStandardMaterial({color:0xF6D79B,emissive:0xFFB347,emissiveIntensity:0.42,roughness:0.35}),
     pintu:mat3(0x8A6A4A,0.8),
     pagar:mat3(0xE4E7EB,0.9),
     tiang:mat3(0x9BA3AC,0.7,{metalness:0.3}),
     batang:mat3(0x8B6F5C,0.95),
-    daun:mat3(0x7FAE86,0.95),
+    daun:mat3(0x6E9E79,0.95),
     air:new THREE.MeshStandardMaterial({color:0x4C8FD6,roughness:0.12,metalness:0.2,transparent:true,opacity:0.72}),
     banjir:new THREE.MeshStandardMaterial({color:0x3B7FC4,roughness:0.1,metalness:0.15,transparent:true,opacity:0.6}),
     tembok:mat3(0xD8DEE6,0.95),
@@ -97,13 +101,18 @@ function build3(){
   S3.background=skyTex();
   S3.fog=new THREE.Fog(0xD6E4F2,230,520);
 
-  const hemi=new THREE.HemisphereLight(0xCFE4FF,0xBFC4AE,0.75);S3.add(hemi);V3.hemi=hemi;
+  const hemi=new THREE.HemisphereLight(0xD8EAFF,0xC9CDB8,0.95);S3.add(hemi);V3.hemi=hemi;
   const sun=new THREE.DirectionalLight(0xFFF4DE,2.7);
-  sun.position.set(70,95,-45);sun.castShadow=true;
+  sun.position.set(46,92,62);sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
   const d=95;Object.assign(sun.shadow.camera,{left:-d,right:d,top:d,bottom:-d,near:10,far:260});
   sun.shadow.bias=-0.0006;sun.shadow.normalBias=0.6;
   S3.add(sun);S3.add(sun.target);V3.sun=sun;
+  /* Cahaya isi dari arah berlawanan, tanpa bayangan. Rumah menghadap dua arah
+     (blok A/C ke utara, B/D ke selatan), jadi separuhnya selalu membelakangi
+     matahari — tanpa ini fasad mereka terbaca kelabu kotor, bukan putih. */
+  const fill=new THREE.DirectionalLight(0xDCE8FF,0.55);
+  fill.position.set(-60,45,70);S3.add(fill);
 
   /* tanah luar + rumput cluster */
   S3.add(patch3(-60,-60,180,200,M3.tanahLuar,-0.02,24));
@@ -132,8 +141,12 @@ function build3(){
   S3.add(patch3(JOG[0][0],JOG[0][1]-0.6,JOG[1][0],JOG[1][1]+0.6,M3.jogging,0.07,10));
   S3.add(patch3(JOG[3][0]-0.6,JOG[0][1],JOG[3][0]+0.6,JOG[2][1],M3.jogging,0.07,10));
 
-  /* 20 rumah */
+  /* 20 rumah. Detail yang berulang (balkon, kolom, pagar, cemara, mobil)
+     dikumpulkan dulu lalu dibuat sekali sebagai InstancedMesh di buildDet(),
+     supaya jumlah draw call tidak meledak walau detailnya bertambah banyak. */
+  Object.keys(DET).forEach(function(k){DET[k].length=0;});
   HL.forEach(function(h){const g=house3(h);S3.add(g);V3.houses[h.id]=g;});
+  buildDet(S3);
 
   /* pos satpam & gerbang */
   const pos=box3m(68.25,6.5,3.5,4,2.8,M3.beton);S3.add(pos);
@@ -177,86 +190,208 @@ function box3m(cx,cy,w,d,h,m,yoff){
   return mesh;
 }
 
+/* Atap limas (hip roof). Kalau `inset` mencapai setengah sisi terpendek,
+   punggungannya menyusut jadi satu titik → atap piramida, persis menara-menara
+   kecil di rumah bergaya modern klasik.
+   Arah hadap tiap sisi dihitung, bukan ditebak: urutan simpul dibalik bila
+   normalnya menghadap ke dalam, jadi tidak ada bidang atap yang gelap. */
+function hipRoofGeo(w,d,hh,inset){
+  const hw=w/2,hd=d/2,alongX=w>=d;
+  const ins=Math.min(inset,(alongX?hd:hw)*0.995);
+  const r0=alongX?[-hw+ins,hh,0]:[0,hh,-hd+ins];
+  const r1=alongX?[ hw-ins,hh,0]:[0,hh, hd-ins];
+  const b=[[-hw,0,-hd],[hw,0,-hd],[hw,0,hd],[-hw,0,hd]];
+  const tris=[];
+  const quad=function(a,c,e,f){tris.push([a,c,e],[a,e,f]);};
+  if(alongX){
+    quad(b[0],b[1],r1,r0); quad(b[2],b[3],r0,r1);
+    tris.push([b[3],b[0],r0]); tris.push([b[1],b[2],r1]);
+  }else{
+    quad(b[1],b[2],r1,r0); quad(b[3],b[0],r0,r1);
+    tris.push([b[0],b[1],r0]); tris.push([b[2],b[3],r1]);
+  }
+  const C=[0,hh/3,0],pos=[];
+  tris.forEach(function(t){
+    const u=[t[1][0]-t[0][0],t[1][1]-t[0][1],t[1][2]-t[0][2]];
+    const v=[t[2][0]-t[0][0],t[2][1]-t[0][1],t[2][2]-t[0][2]];
+    const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const c=[(t[0][0]+t[1][0]+t[2][0])/3-C[0],(t[0][1]+t[1][1]+t[2][1])/3-C[1],(t[0][2]+t[1][2]+t[2][2])/3-C[2]];
+    if(n[0]*c[0]+n[1]*c[1]+n[2]*c[2]<0){const tmp=t[1];t[1]=t[2];t[2]=tmp;}
+    t.forEach(function(q){pos.push(q[0],q[1],q[2]);});
+  });
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.computeVertexNormals();
+  return g;
+}
+/* Jendela melengkung (arch). Geometri di-cache per ukuran supaya 20 rumah
+   berbagi buffer yang sama. */
+const ARCHG={};
+function archGeo(w,hh,dep){
+  const k=w+'x'+hh+'x'+dep;
+  if(ARCHG[k])return ARCHG[k];
+  const sh=new THREE.Shape(),hw=w/2,st=hh-hw;
+  sh.moveTo(-hw,0);sh.lineTo(-hw,st);sh.absarc(0,st,hw,Math.PI,0,true);sh.lineTo(hw,0);sh.closePath();
+  const g=new THREE.ExtrudeGeometry(sh,{depth:dep,bevelEnabled:false});
+  g.translate(0,0,-dep/2);
+  ARCHG[k]=g;return g;
+}
+/* Kumpulan detail yang berulang di semua rumah. Dibuat sekali sebagai
+   InstancedMesh di akhir supaya jumlah draw call tetap rendah. */
+const DET={balus:[],pagarTiang:[],kolom:[],cemara:[],mobil:[]};
+function det(list,x,y,z,sx,sy,sz,ry){list.push([x,y,z,sx||1,sy||1,sz||1,ry||0]);}
+function buildDet(S3){
+  const o=new THREE.Object3D();
+  const mk=function(geo,mat,arr,shadow){
+    if(!arr.length)return null;
+    const im=new THREE.InstancedMesh(geo,mat,arr.length);
+    im.castShadow=!!shadow;im.receiveShadow=false;
+    arr.forEach(function(a,i){
+      o.position.set(a[0],a[1],a[2]);o.scale.set(a[3],a[4],a[5]);o.rotation.set(0,a[6],0);
+      o.updateMatrix();im.setMatrixAt(i,o.matrix);
+    });
+    S3.add(im);return im;
+  };
+  mk(new THREE.BoxGeometry(0.055,0.5,0.055),M3.bingkai,DET.balus,false);
+  mk(new THREE.BoxGeometry(0.12,1.1,0.12),M3.lis,DET.pagarTiang,false);
+  mk(new THREE.CylinderGeometry(0.17,0.19,1,12),M3.kolom,DET.kolom,true);
+  mk(new THREE.ConeGeometry(0.62,1,8),M3.cemara,DET.cemara,true);
+  /* mobil sederhana: badan + kabin, warna acak per instance */
+  if(DET.mobil.length){
+    const body=mk(new THREE.BoxGeometry(1.85,0.62,4.3),mat3(0xffffff,0.35,{metalness:0.5}),DET.mobil,true);
+    const cab=mk(new THREE.BoxGeometry(1.62,0.52,2.1),mat3(0x222833,0.25,{metalness:0.3}),
+      DET.mobil.map(function(a){return [a[0],a[1]+0.56,a[2]-0.2,1,1,1,a[6]];}),true);
+    const warna=[0xE8E8EA,0x1F2430,0xB23A3A,0x2F4A7A,0x8A8F96];
+    DET.mobil.forEach(function(a,i){body.setColorAt(i,new THREE.Color(warna[i%warna.length]));});
+    body.instanceColor.needsUpdate=true;
+  }
+}
+
 /* ---------- rumah ---------- */
 function house3(h){
   const g=new THREE.Group();
-  const base=elevAt(h.cx,h.cy),w=h.w*2,d=9.2;
-  const front=h.face==='S'?-1:1;
+  const base=elevAt(h.cx,h.cy),w=h.w*2,d=9.6;
+  const front=h.face==='S'?-1:1;        /* +1/-1: arah fasad menghadap jalan */
   const wall=M3.dinding[(h.no+h.blok.charCodeAt(0))%3];
+  const H1=3.6,H2=3.3;                  /* tinggi lantai */
+  const lantai2=h.lantai===2;
+  const topZ=lantai2?H1+H2:H1;
+
+  /* alas/plint sedikit lebih lebar: rumah tidak terlihat "menancap" di tanah */
+  const pl=new THREE.Mesh(new THREE.BoxGeometry(w+0.5,0.45,d+0.5),M3.lis);
+  pl.position.copy(w3(h.cx,h.cy,base+0.22));pl.receiveShadow=true;g.add(pl);
 
   /* lantai 1 */
-  const f1=new THREE.Mesh(new THREE.BoxGeometry(w,3.3,d),wall);
-  f1.position.copy(w3(h.cx,h.cy,base+1.65));f1.castShadow=f1.receiveShadow=true;g.add(f1);
+  const f1=new THREE.Mesh(new THREE.BoxGeometry(w,H1,d),wall);
+  f1.position.copy(w3(h.cx,h.cy,base+0.45+H1/2));f1.castShadow=f1.receiveShadow=true;g.add(f1);
 
-  let topW=w,topD=d,topCx=h.cx,topCy=h.cy,topZ=3.3;
-  if(h.lantai===2){
-    topW=w-h.w*0.45;topD=d-1.2;
-    topCx=h.cx+(h.no%2?h.w*0.225:-h.w*0.225);
-    topCy=h.cy+(front<0?0.6:-0.6);
-    const f2=new THREE.Mesh(new THREE.BoxGeometry(topW,3.1,topD),wall);
-    f2.position.copy(w3(topCx,topCy,base+3.3+1.55));f2.castShadow=f2.receiveShadow=true;g.add(f2);
-    topZ=6.4;
-  }
+  /* lis horizontal pemisah lantai — ciri khas gaya klasik */
+  const lis1=new THREE.Mesh(new THREE.BoxGeometry(w+0.34,0.3,d+0.34),M3.lis);
+  lis1.position.copy(w3(h.cx,h.cy,base+0.45+H1));lis1.castShadow=true;g.add(lis1);
 
-  /* atap: datar (slab + parapet) atau miring (sedikit dimiringkan) */
-  const o=0.6,rw=topW+o*2,rd=topD+o*2;
-  let roof;
-  if(h.roof==='miring'){
-    roof=new THREE.Mesh(new THREE.BoxGeometry(rw,0.45,rd*1.03),M3.atap);
-    roof.position.copy(w3(topCx,topCy,base+topZ+0.5));
-    roof.rotation.x=front<0?-0.16:0.16;
-  }else{
-    roof=new THREE.Mesh(new THREE.BoxGeometry(rw,0.42,rd),M3.atap);
-    roof.position.copy(w3(topCx,topCy,base+topZ+0.21));
-    const par=new THREE.Mesh(new THREE.BoxGeometry(rw,0.5,0.22),M3.atapTepi);
-    par.position.copy(w3(topCx,topCy+front*(rd/2-0.11),base+topZ+0.67));
-    par.castShadow=true;g.add(par);
+  let topW=w,topD=d,topCx=h.cx,topCy=h.cy;
+  if(lantai2){
+    topW=w;topD=d-1.6;topCy=h.cy-front*0.8;   /* lantai 2 mundur dari fasad → ada balkon */
+    const f2=new THREE.Mesh(new THREE.BoxGeometry(topW,H2,topD),wall);
+    f2.position.copy(w3(topCx,topCy,base+0.45+H1+H2/2));f2.castShadow=f2.receiveShadow=true;g.add(f2);
+    const lis2=new THREE.Mesh(new THREE.BoxGeometry(topW+0.34,0.28,topD+0.34),M3.lis);
+    lis2.position.copy(w3(topCx,topCy,base+0.45+topZ));lis2.castShadow=true;g.add(lis2);
   }
-  roof.castShadow=roof.receiveShadow=true;g.add(roof);
+  const zTop=base+0.45+topZ+0.14;
+
+  /* ---- atap limas biru tua: ciri paling kuat gaya ini ---- */
+  const ov=0.5;                                    /* overstek atap */
+  const eave=new THREE.Mesh(new THREE.BoxGeometry(topW+ov*2,0.22,topD+ov*2),M3.atapTepi);
+  eave.position.copy(w3(topCx,topCy,zTop+0.11));eave.castShadow=true;g.add(eave);
+  const rh=Math.min(topD+ov*2,topW+ov*2)*0.27;     /* cukup tegas, tapi tidak menelan fasad */
+  const roof=new THREE.Mesh(hipRoofGeo(topW+ov*2,topD+ov*2,rh,(topD+ov*2)*0.34),M3.atap);
+  roof.position.copy(w3(topCx,topCy,zTop+0.22));roof.castShadow=roof.receiveShadow=true;g.add(roof);
   g.userData.roof=roof;
   g.userData.atapAsli=M3.atapV[(h.no*2+h.blok.charCodeAt(0))%3];
   roof.material=g.userData.atapAsli;
 
-  /* jendela & pintu di fasad depan */
-  const fy=h.cy+front*(d/2+0.06);
-  const win=[];
-  [-w*0.26,w*0.22].forEach(function(dx){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w*0.3,1.5,0.12),M3.kaca);
-    m.position.copy(w3(h.cx+dx,fy,base+2.0));win.push(m);g.add(m);
-  });
-  if(h.lantai===2){
-    const m=new THREE.Mesh(new THREE.BoxGeometry(topW*0.45,1.3,0.12),M3.kaca);
-    m.position.copy(w3(topCx,topCy+front*(topD/2+0.06),base+4.9));win.push(m);g.add(m);
-  }
-  g.userData.win=win;
-  const door=new THREE.Mesh(new THREE.BoxGeometry(1.0,2.1,0.14),M3.pintu);
-  door.position.copy(w3(h.cx+w*0.02,fy,base+1.05));g.add(door);
-
-  /* carport + jalur masuk */
-  const cpx=h.cx+(h.no%2?-h.w+2.3:h.w-2.3),cpy=h.cy+front*(d/2+1.7);
-  const slab=new THREE.Mesh(new THREE.BoxGeometry(4.2,0.16,3.6),M3.beton);
-  slab.position.copy(w3(cpx,cpy,base+2.6));slab.castShadow=true;g.add(slab);
-  [[-1.9,-1.6],[1.9,-1.6],[-1.9,1.6],[1.9,1.6]].forEach(function(p){
-    const t=new THREE.Mesh(new THREE.BoxGeometry(0.16,2.6,0.16),M3.tiang);
-    t.position.copy(w3(cpx+p[0],cpy+p[1],base+1.3));t.castShadow=true;g.add(t);
-  });
-  g.add(patch3(cpx-2.1,cpy-1.9,cpx+2.1,cpy+1.9,M3.beton,0.05,2));
-
-  /* pagar depan rendah */
-  const fx0=h.cx-h.w-0.6,fx1=h.cx+h.w+0.6,fy2=h.cy+front*(d/2+3.6);
-  const rail=new THREE.Mesh(new THREE.BoxGeometry(fx1-fx0,0.1,0.1),M3.pagar);
-  rail.position.copy(w3((fx0+fx1)/2,fy2,base+0.85));g.add(rail);
-  for(let x=fx0;x<=fx1+0.01;x+=1.3){
-    const p=new THREE.Mesh(new THREE.BoxGeometry(0.08,0.9,0.08),M3.pagar);
-    p.position.copy(w3(x,fy2,base+0.45));g.add(p);
+  /* menara piramida kecil di atas entrance — hanya rumah 2 lantai, supaya
+     siluet deretan rumah bervariasi seperti pada cluster sungguhan */
+  if(lantai2&&h.no%2===0){
+    const tw=Math.min(3.4,topW*0.42);
+    const tb=new THREE.Mesh(new THREE.BoxGeometry(tw,1.5,tw),wall);
+    tb.position.copy(w3(topCx,topCy,zTop+0.9));tb.castShadow=true;g.add(tb);
+    const tr=new THREE.Mesh(hipRoofGeo(tw+0.45,tw+0.45,1.7,(tw+0.45)/2),g.userData.atapAsli);
+    tr.position.copy(w3(topCx,topCy,zTop+1.62));tr.castShadow=true;g.add(tr);
+    g.userData.menara=tr;
   }
 
-  /* cincin status di tanah (muncul saat ada insiden) */
-  const ring=new THREE.Mesh(new THREE.RingGeometry(h.w+2.2,h.w+3.0,40),
+  /* ---- bukaan fasad ---- */
+  const fy1=h.cy+front*(d/2+0.07);
+  const win=[],rotY=front<0?0:Math.PI;
+  /* jendela tinggi berbingkai hitam di lantai 1 */
+  const gw=0.95,gh=2.3;
+  [-0.34,-0.20,0.20,0.34].forEach(function(f){
+    const dx=f*w;
+    const fr=new THREE.Mesh(new THREE.BoxGeometry(gw+0.24,gh+0.24,0.1),M3.bingkai);
+    fr.position.copy(w3(h.cx+dx,fy1,base+0.45+1.55));g.add(fr);
+    const gl=new THREE.Mesh(new THREE.BoxGeometry(gw,gh,0.13),M3.kaca);
+    gl.position.copy(w3(h.cx+dx,fy1+front*0.02,base+0.45+1.55));win.push(gl);g.add(gl);
+  });
+  /* pintu utama + kanopi berkolom */
+  const dw=1.25;
+  const door=new THREE.Mesh(new THREE.BoxGeometry(dw,2.4,0.14),M3.bingkai);
+  door.position.copy(w3(h.cx,fy1,base+0.45+1.2));g.add(door);
+  const kan=new THREE.Mesh(new THREE.BoxGeometry(dw+2.6,0.26,2.3),M3.lis);
+  kan.position.copy(w3(h.cx,fy1+front*1.0,base+0.45+3.1));kan.castShadow=true;g.add(kan);
+  [-1.5,1.5].forEach(function(dx){
+    det(DET.kolom,h.cx+dx-CL.cx,base+0.45+1.5,fy1+front*1.85-CL.cy,1,3.0,1,0);
+  });
+
+  if(lantai2){
+    /* jendela melengkung di lantai 2 */
+    const aw=1.0,ah=2.3;
+    const fy2=topCy+front*(topD/2+0.07);
+    [-w*0.30,-w*0.10,w*0.10,w*0.30].forEach(function(dx){
+      const fr=new THREE.Mesh(archGeo(aw+0.26,ah+0.22,0.1),M3.bingkai);
+      fr.position.copy(w3(h.cx+dx,fy2,base+0.45+H1+0.5));fr.rotation.y=rotY;g.add(fr);
+      const gl=new THREE.Mesh(archGeo(aw,ah,0.12),M3.kaca);
+      gl.position.copy(w3(h.cx+dx,fy2+front*0.03,base+0.45+H1+0.5));gl.rotation.y=rotY;win.push(gl);g.add(gl);
+    });
+    /* balkon di atap lantai 1 yang mundur */
+    const by=h.cy+front*(d/2-0.8),bz=base+0.45+H1+0.1;
+    const bs=new THREE.Mesh(new THREE.BoxGeometry(w+0.3,0.2,1.7),M3.lis);
+    bs.position.copy(w3(h.cx,by,bz));bs.castShadow=true;g.add(bs);
+    const brail=new THREE.Mesh(new THREE.BoxGeometry(w+0.3,0.07,0.07),M3.bingkai);
+    brail.position.copy(w3(h.cx,by+front*0.8,bz+0.62));g.add(brail);
+    for(let x=-(w+0.3)/2+0.15;x<=(w+0.3)/2-0.14;x+=0.26){
+      det(DET.balus,h.cx+x-CL.cx,bz+0.33,by+front*0.8-CL.cy,1,1.1,1,0);
+    }
+  }
+
+  /* ---- carport, paving, pagar, cemara ---- */
+  const sisi=h.no%2?-1:1;
+  const cpx=h.cx+sisi*(h.w-2.2),cpy=h.cy+front*(d/2+2.2);
+  const slab=new THREE.Mesh(new THREE.BoxGeometry(4.4,0.18,4.6),M3.lis);
+  slab.position.copy(w3(cpx,cpy,base+3.0));slab.castShadow=true;g.add(slab);
+  [[-2.0,-2.1],[2.0,-2.1],[-2.0,2.1],[2.0,2.1]].forEach(function(q){
+    det(DET.kolom,cpx+q[0]-CL.cx,base+1.5,cpy+q[1]-CL.cy,0.85,3.0,0.85,0);
+  });
+  g.add(patch3(cpx-2.3,cpy-2.4,cpx+2.3,cpy+2.4,M3.paving,0.05,2));
+  if(h.no%3!==0)det(DET.mobil,cpx-CL.cx,base+0.55,cpy-CL.cy,1,1,1,Math.PI/2);
+
+  /* pagar depan rendah + tiang */
+  const fx0=h.cx-h.w-0.8,fx1=h.cx+h.w+0.8,pyf=h.cy+front*(d/2+4.6);
+  const prail=new THREE.Mesh(new THREE.BoxGeometry(fx1-fx0,0.55,0.22),M3.lis);
+  prail.position.copy(w3((fx0+fx1)/2,pyf,base+0.3));prail.castShadow=true;g.add(prail);
+  for(let x=fx0;x<=fx1+0.01;x+=2.2)det(DET.pagarTiang,x-CL.cx,base+0.55,pyf-CL.cy,1,1,1,0);
+  /* cemara lilin mengapit pintu masuk */
+  [-1,1].forEach(function(sgn){
+    det(DET.cemara,h.cx+sgn*(dw/2+1.5)-CL.cx,base+2.2,fy1+front*2.6-CL.cy,1,4.4,1,0);
+  });
+
+  /* cincin status di tanah */
+  const ring=new THREE.Mesh(new THREE.RingGeometry(h.w+2.6,h.w+3.4,40),
     new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0.8,side:THREE.DoubleSide}));
   ring.rotation.x=-Math.PI/2;ring.position.copy(w3(h.cx,h.cy,base+0.07));ring.visible=false;
   g.add(ring);g.userData.ring=ring;
 
+  g.userData.win=win;
   g.userData.id=h.id;
   return g;
 }
@@ -282,8 +417,11 @@ function fac3(S3,f){
   }else if(f.t==='taman'){
     S3.add(patch3(f.x0,f.y0,f.x1,f.y1,M3.rumput,0.06,4));
   }else if(f.t==='balai'){
-    const m=box3m(cx,cy,f.x1-f.x0,f.y1-f.y0,4,M3.dinding[0]);S3.add(m);
-    const r=box3m(cx,cy,f.x1-f.x0+1.4,f.y1-f.y0+1.4,0.5,M3.atap,4.2);S3.add(r);
+    const bw=f.x1-f.x0,bd=f.y1-f.y0;
+    const m=box3m(cx,cy,bw,bd,4,M3.dinding[0]);S3.add(m);
+    const e=box3m(cx,cy,bw+1.1,bd+1.1,0.22,M3.atapTepi,4.1);S3.add(e);
+    const r=new THREE.Mesh(hipRoofGeo(bw+1.1,bd+1.1,Math.min(bw,bd)*0.3,(bd+1.1)*0.34),M3.atap);
+    r.position.copy(w3(cx,cy,b+4.32));r.castShadow=true;S3.add(r);
   }else if(f.t==='musala'){
     const m=box3m(cx,cy,f.x1-f.x0-2,f.y1-f.y0-4,3.8,M3.dinding[2]);S3.add(m);
     const dome=new THREE.Mesh(new THREE.SphereGeometry(2.6,24,14,0,Math.PI*2,0,Math.PI/2),M3.kubah);
@@ -305,13 +443,13 @@ function gate3(S3){
 function trees3(S3){
   const n=TREES.length;
   const trunk=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.16,0.24,2.6,6),M3.batang,n);
-  const leaf=new THREE.InstancedMesh(new THREE.SphereGeometry(1.75,12,9),M3.daun,n);
+  const leaf=new THREE.InstancedMesh(new THREE.SphereGeometry(1.3,12,9),M3.daun,n);
   trunk.castShadow=leaf.castShadow=true;leaf.receiveShadow=true;
   const o=new THREE.Object3D();
   TREES.forEach(function(t,i){
     const b=elevAt(t[0],t[1]),s=0.85+((i*37)%7)/14;
     o.position.copy(w3(t[0],t[1],b+1.3*s));o.scale.set(1,s,1);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);
-    o.position.copy(w3(t[0],t[1],b+2.6*s+1.1));o.scale.setScalar(s);o.updateMatrix();leaf.setMatrixAt(i,o.matrix);
+    o.position.copy(w3(t[0],t[1],b+2.6*s+0.85));o.scale.set(s,s*1.15,s);o.updateMatrix();leaf.setMatrixAt(i,o.matrix);
   });
   S3.add(trunk);S3.add(leaf);
 }
@@ -356,7 +494,9 @@ function sync3(now){
   HL.forEach(function(h){
     const g=V3.houses[h.id];if(!g)return;
     const pulse=h.lvl?0.5+0.5*Math.sin(now/220):0;
-    g.userData.roof.material=h.lvl?roofMat(h.lvl):g.userData.atapAsli;
+    const rm=h.lvl?roofMat(h.lvl):g.userData.atapAsli;
+    g.userData.roof.material=rm;
+    if(g.userData.menara)g.userData.menara.material=rm;
     const ring=g.userData.ring;
     ring.visible=h.lvl>0;
     if(h.lvl>0){ring.material.color.copy(sc(h.lvl));ring.material.opacity=0.35+0.45*pulse;}
@@ -400,11 +540,13 @@ function sync3(now){
   im.instanceMatrix.needsUpdate=true;
 
   /* kiblat matahari ikut bergoyang halus supaya scene tidak terasa beku */
-  V3.sun.position.set(70+Math.sin(t*0.05)*6,95,-45);
+  V3.sun.position.set(46+Math.sin(t*0.05)*6,92,62);
 }
 const ROOFM={};
 function roofMat(l){
-  if(!ROOFM[l])ROOFM[l]=new THREE.MeshStandardMaterial({color:sc(l),roughness:0.8});
+  /* side ganda: geometri atap limas bukan benda tertutup, jadi tanpa ini
+     ada bidang yang hilang saat dilihat dari sudut tertentu. */
+  if(!ROOFM[l])ROOFM[l]=new THREE.MeshStandardMaterial({color:sc(l),roughness:0.7,side:THREE.DoubleSide});
   return ROOFM[l];
 }
 
@@ -458,7 +600,7 @@ function three3DBoot(){
     const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
     ren.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
     ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
-    ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=0.98;
+    ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.12;
     V3.ren=ren;
     makeMats();
     V3.scene=build3();
