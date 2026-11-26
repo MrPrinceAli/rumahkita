@@ -43,7 +43,13 @@ Baca §5 (prinsip) dan §7 (aturan) sebelum mengubah logika.
   - Tanpa pengenalan wajah.
   - Darurat medis tanpa nama penyakit.
 - Jangan menulis klaim akurasi atau "patuh UU PDP". Gempa = respons, bukan prediksi.
-- Teks UI dalam Bahasa Indonesia yang awam.
+- Teks UI dua bahasa, bawaan Inggris. Semua teks yang dilihat pengguna lewat
+  `lbl('Indonesia','English')` dari `public/js/i18n.js` (dimuat paling awal), atau lewat
+  atribut `data-id` untuk HTML statis. **Kunci internal tetap Bahasa Indonesia**
+  (status gerbang, status pintu, fase linimasa, nama zona, warna patok) karena dipakai
+  logika mesin, kelas CSS, dan uji. Terjemahkan hanya saat ditampilkan, lewat peta label
+  di `08_ui.js`. Mengganti bahasa di dashboard memuat ulang halaman, dan itu disengaja.
+  Rinciannya di PRD §10.1.
 - Jangan menambah layanan berbayar. Kalau butuh layanan baru, harus gratis dan ditulis di PRD §10.
 
 ## Menambah skenario

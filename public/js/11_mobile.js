@@ -10,11 +10,11 @@
    ============================================================== */
 const MOB={on:false,view:'peta',switched:false};
 const MOBNAV=[
-  ['peta','home','Peta'],
-  ['insiden','bell','Insiden'],
-  ['hp','phone','HP saya'],
-  ['linimasa','list','Linimasa'],
-  ['sim','chip','Simulasi']
+  ['peta','home',lbl('Peta','Map')],
+  ['insiden','bell',lbl('Insiden','Incidents')],
+  ['hp','phone',lbl('HP saya','My phone')],
+  ['linimasa','list',lbl('Linimasa','Timeline')],
+  ['sim','chip',lbl('Simulasi','Simulation')]
 ];
 
 function mobGo(v){

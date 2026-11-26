@@ -108,7 +108,7 @@ function mapInit(){
       if(CAM.view==='tour')setView('iso');return;}
     const h=hitTest(mx,my);HOVER=h?h.id:null;
     const tip=document.getElementById('hover');
-    if(h){tip.style.display='block';tip.style.left=(mx+14)+'px';tip.style.top=(my+10)+'px';tip.innerHTML='<b>'+esc(hl(h))+'</b> · '+SC[h.lvl].n+(h.note?'<br><span style="color:var(--mute)">'+esc(h.note)+'</span>':'')+'<br><span style="color:var(--dim)">Klik untuk rincian</span>';MC.style.cursor='pointer';}
+    if(h){tip.style.display='block';tip.style.left=(mx+14)+'px';tip.style.top=(my+10)+'px';tip.innerHTML='<b>'+esc(hl(h))+'</b> · '+SC[h.lvl].n+(h.note?'<br><span style="color:var(--mute)">'+esc(h.note)+'</span>':'')+'<br><span style="color:var(--dim)">'+lbl('Klik untuk rincian','Click for details')+'</span>';MC.style.cursor='pointer';}
     else{tip.style.display='none';MC.style.cursor='';}
   });
   MC.addEventListener('pointerup',function(e){
@@ -152,9 +152,9 @@ function drawKontur(){
     const lp=P(Math.max(1,konturX(E,CL.H-3)),CL.H-3,0);MG.fillStyle=MAPC.konturLabel;MG.font=Math.max(8,CAM.k*1.0|0)+'px ui-monospace,monospace';MG.textAlign='center';MG.fillText(String(E).replace('.',',')+' m',lp[0],lp[1]);
   });
   MG.font='700 '+Math.max(9,CAM.k*1.25|0)+'px system-ui';MG.textAlign='center';
-  let p=P(14,CL.H-8,0);MG.fillStyle=MAPC.tekstZonaRendah;MG.fillText('ZONA RENDAH · rawan banjir lebih dulu',p[0],p[1]);
-  p=P(98,CL.H-8,0);MG.fillStyle=MAPC.tekstZonaTinggi;MG.fillText('ZONA TINGGI · relatif aman',p[0],p[1]);
-  p=P(-3,CL.H/2,0);MG.fillStyle=MAPC.airTepi;MG.fillText('SALURAN',p[0],p[1]);
+  let p=P(14,CL.H-8,0);MG.fillStyle=MAPC.tekstZonaRendah;MG.fillText(lbl('ZONA RENDAH · rawan banjir lebih dulu','LOW ZONE · floods first'),p[0],p[1]);
+  p=P(98,CL.H-8,0);MG.fillStyle=MAPC.tekstZonaTinggi;MG.fillText(lbl('ZONA TINGGI · relatif aman','HIGH ZONE · relatively safe'),p[0],p[1]);
+  p=P(-3,CL.H/2,0);MG.fillStyle=MAPC.airTepi;MG.fillText(lbl('SALURAN','DRAIN'),p[0],p[1]);
 }
 function drawGround(){
   quad(-8,-6,126,CL.H+6,0,MAPC.luar);
@@ -167,7 +167,7 @@ function drawGround(){
   MG.setLineDash([6,8]);ROADS.forEach(function(y){poly([P(0,y,0),P(120,y,0)],null,MAPC.marka,1.2);});poly([P(60,2,0),P(60,ROADS[1]-5,0)],null,MAPC.marka,1.2);MG.setLineDash([]);
   // titik kumpul
   quad(TK.x0,TK.y0,TK.x1,TK.y1,0,MAPC.kumpul,MAPC.kumpulTepi);
-  const tk=P((TK.x0+TK.x1)/2,(TK.y0+TK.y1)/2,0);MG.fillStyle=MAPC.kumpulTeks;MG.font='600 '+Math.max(9,CAM.k*1.5|0)+'px system-ui';MG.textAlign='center';MG.fillText('TITIK KUMPUL',tk[0],tk[1]+4);
+  const tk=P((TK.x0+TK.x1)/2,(TK.y0+TK.y1)/2,0);MG.fillStyle=MAPC.kumpulTeks;MG.font='600 '+Math.max(9,CAM.k*1.5|0)+'px system-ui';MG.textAlign='center';MG.fillText(lbl('TITIK KUMPUL','ASSEMBLY POINT'),tk[0],tk[1]+4);
 }
 function drawPerimeter(){
   [[0,0,55,0],[65,0,120,0],[120,0,120,CL.H],[120,CL.H,0,CL.H],[0,CL.H,0,0]].forEach(function(w){
@@ -180,7 +180,7 @@ function drawWalls(){
   // gerbang
   const open=g==='terbuka';
   poly([P(55,0,0),P(open?57:65,0,0),P(open?57:65,0,2.6),P(55,0,2.6)],rgba(SC[gi].rgb,.28),gc,2);
-  const gp=P(60,-3,3);MG.fillStyle=gc;MG.font='700 '+Math.max(9,CAM.k*1.4|0)+'px system-ui';MG.textAlign='center';MG.fillText('GERBANG · '+g.toUpperCase(),gp[0],gp[1]);
+  const gp=P(60,-3,3);MG.fillStyle=gc;MG.font='700 '+Math.max(9,CAM.k*1.4|0)+'px system-ui';MG.textAlign='center';MG.fillText(lbl('GERBANG · ','GATE · ')+gateLab(g).toUpperCase(),gp[0],gp[1]);
   // pos satpam
   box3(66.5,4.5,70,8.5,2.8,MAPC.pos,MAPC.posTepi);
   // CCTV jalan (area umum)
@@ -363,8 +363,8 @@ function renderMap(now){
   drawFacObjects(objs,now);
   (S.npc||[]).forEach(function(p){objs.push({d:P(p.x,p.y,0)[2]+0.3,f:function(){drawNpc(p,now);}});});
   if(S.ball&&S.npc&&S.npc.some(function(p){return p.kind==='basket'&&p.mode==='normal';}))objs.push({d:P(S.ball.x,S.ball.y,0)[2]+0.4,f:function(){const q=P(S.ball.x,S.ball.y,0.4+S.ball.z);MG.fillStyle=MAPC.bola;MG.beginPath();MG.arc(q[0],q[1],Math.max(1.6,CAM.k*0.3),0,7);MG.fill();}});
-  objs.push({d:P(S.sp.x,S.sp.y,0)[2]+0.5,f:function(){drawMover(S.sp.x,S.sp.y,[29,78,216],'Satpam',now);}});
-  if(S.intr)objs.push({d:P(S.intr.x,S.intr.y,0)[2]+0.5,f:function(){drawMover(S.intr.x,S.intr.y,[185,28,28],S.intr.cornered?'Diamankan':'Terduga',now);}});
+  objs.push({d:P(S.sp.x,S.sp.y,0)[2]+0.5,f:function(){drawMover(S.sp.x,S.sp.y,[29,78,216],lbl('Satpam','Guard'),now);}});
+  if(S.intr)objs.push({d:P(S.intr.x,S.intr.y,0)[2]+0.5,f:function(){drawMover(S.intr.x,S.intr.y,[185,28,28],S.intr.cornered?lbl('Diamankan','Secured'):lbl('Terduga','Suspect'),now);}});
   objs.sort(function(a,b){return a.d-b.d;});
   HIT=[];objs.forEach(function(o){o.f();});
   HIT.sort(function(a,b){return a.dep-b.dep;});

@@ -27,7 +27,9 @@ Simulasi web pusat komando keamanan untuk perumahan cluster. Dibuat untuk BTN Ho
     - Tanpa pengenalan wajah.
     - Darurat medis tanpa nama penyakit.
   - Jangan menulis klaim akurasi atau "patuh UU PDP". Gempa = respons cepat, bukan prediksi.
-  - Teks UI dalam Bahasa Indonesia yang awam.
+  - Teks UI dalam bahasa yang awam, dalam dua bahasa: Inggris (bawaan untuk pengunjung)
+    dan Bahasa Indonesia. Juri lomba memakai Indonesia, pengunjung umum memakai Inggris,
+    jadi keduanya harus setara isinya. Lihat §10.1.
   - Hanya layanan gratis. Kalau butuh layanan baru, catat alasannya di §13.
 - **Teknologi:**
   - Tanpa framework dan tanpa langkah build.
@@ -128,6 +130,7 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 | F-24 | Mode presentasi: memutar Cerita 1 lalu Cerita 2 dengan sorotan otomatis | P1 | ✅ |
 | F-25 | Tampilan HP (lebar < 900 px) untuk peran pemilik | P1 | ✅ |
 | F-26 | Peta 3D penuh (Three.js): orbit 360° + mode **Keliling** dari ketinggian mata, rumah bergaya modern klasik | P2 → **P1** | ✅ |
+| F-29 | Dua bahasa (Inggris / Indonesia) dengan sakelar di landing page dan dashboard, bawaan Inggris | P1 | ✅ |
 | F-27 | Peringatan dini gempa resmi (menunggu layanan publik BMKG) | P2 | 🚧 roadmap |
 | F-28 | Perangkat & sensor sungguhan, CCTV RTSP, kerja sama CCTV kota | P2 | 🚧 roadmap |
 
@@ -372,6 +375,33 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 - Efek: hujan, kilat, guncangan layar saat gempa, api/asap di atap, sirine berkedip, air banjir per petak 4×4 m.
 
 ## 10. Tata letak UI (desktop, tema terang "enterprise minimalis")
+
+### 10.1 Dua bahasa
+
+Situsnya dipakai dua jenis pembaca: juri lomba yang membaca Bahasa Indonesia, dan
+pengunjung umum yang datang dari tautan. Bawaannya Inggris, dan pilihan bahasa
+disimpan di `localStorage` kunci `rk_lang`.
+
+Mesinnya satu berkas, `public/js/i18n.js`, dimuat paling awal di `index.html` dan
+`app.html` karena hampir semua modul memanggilnya.
+
+- `lbl('teks Indonesia','English text')` mengembalikan satu teks biasa sesuai bahasa aktif.
+  Namanya bukan `L` karena `L` sudah dipakai sebagai variabel lokal di beberapa modul.
+- Halaman statis memakai atribut `data-id` pada elemen. Isi elemen ditulis dalam bahasa
+  Inggris, dan `applyLang()` menukarnya. Untuk atribut seperti `title` atau `placeholder`,
+  pakai `data-id-attr="atribut|teks Indonesia"`.
+- Kunci internal tetap Bahasa Indonesia, karena logika mesin, nama kelas CSS, dan uji
+  bergantung padanya: status gerbang (`terbuka`/`ditahan`/`terkunci`), status pintu,
+  fase linimasa, nama zona, hasil log akses, dan warna patok. Yang diterjemahkan hanya
+  tampilannya, lewat peta label di `08_ui.js` (`GATELAB`, `DOORLAB`, `PHLAB`, `TABLAB`,
+  `ZONALAB`, `RESLAB`, `RAINLAB`, `PATOKLAB`).
+- Mengganti bahasa di dashboard memuat ulang halaman. Alasannya dua: banyak label
+  dihitung sekali saat berkas dimuat (`SC`, `TYPE.nama`, `ROLE`, `STEPS`), dan pesan
+  linimasa yang sudah tercatat memakai bahasa saat dicatat. Tanpa muat ulang, layarnya
+  tersisa setengah berbahasa lama. Landing page menukar teksnya di tempat.
+- Jawaban AI ikut bahasa aktif. Klien mengirim `lang` di badan permintaan `/api/ai`, dan
+  server menambahkan satu baris perintah bahasa ke prompt sistem.
+
 
 **Dua halaman.** `index.html` adalah **landing page** (halaman depan: masalah, cara kerja, prinsip, model bisnis, batasan, lalu ajakan membuka simulasi). Dashboard simulasi ada di `app.html`. Keduanya memakai `css/tokens.css` yang sama supaya selalu sewarna. Logo di kiri atas dashboard kembali ke landing.
 

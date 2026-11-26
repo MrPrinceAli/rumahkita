@@ -9,7 +9,7 @@ function clock(t){const s=(21*3600+47*60+Math.floor(t==null?S.t:t))%86400;return
 function dur(sec){sec=Math.max(0,Math.round(sec));return Math.floor(sec/60)+':'+pad(sec%60);}
 function pick(a){return a[Math.floor(Math.random()*a.length)];}
 
-function bmkgSrc(k){return typeof BMKG!=='undefined'?BMKG.src(k||'cuaca'):'Data cuaca (contoh)';}
+function bmkgSrc(k){return typeof BMKG!=='undefined'?BMKG.src(k||'cuaca'):lbl('Data cuaca (contoh)','Weather data (example)');}
 function bmkgTag(k){return typeof BMKG!=='undefined'?BMKG.tag(k||'cuaca'):'DATA FIKTIF';}
 function bmkgQuake(){return typeof BMKG!=='undefined'?BMKG.quake():{mag:'5,4',wilayah:'contoh',dalam:'10 km'};}
 /* Warna status untuk TEMA TERANG. `c` dipakai sebagai warna teks di atas
@@ -29,6 +29,9 @@ function defaultSOP(){return {
  2:{ambang:0.70,aksi:{pos:true,lampu:true,tahan:true,kunci:false,tetangga:true,pengurus:true,pemilik:true,saranPolisi:false}},
  3:{ambang:null,aksi:{pos:true,lampu:true,tahan:true,kunci:true,tetangga:true,pengurus:true,pemilik:true,saranPolisi:true}}
 };}
+/* Pelaku yang muncul di linimasa. */
+const SYS=lbl('Sistem','System'), RUL=lbl('Aturan','Rule'), SENSOR=lbl('Sensor','Sensor'),
+      SATPAM=lbl('Satpam','Guard'), PEMILIK=lbl('Pemilik','Owner'), ASTRA='Astra';
 const SOPLAB={pos:lbl('Alert ke pos satpam','Alert to the guard post'),lampu:lbl('Lampu halaman & sirine rumah target','Yard lights & siren at the target house'),tahan:lbl('Palang gerbang menahan kendaraan keluar','Gate barrier holds vehicles from leaving'),kunci:lbl('Kunci gerbang perimeter cluster','Lock the cluster perimeter gate'),tetangga:lbl('Tetangga terdekat → waspada','Nearest neighbours set to watch'),pengurus:lbl('Notifikasi ke pengurus','Notify the committee'),pemilik:lbl('Notifikasi ke pemilik','Notify the owner'),saranPolisi:lbl('Saran ke satpam: hubungi polisi','Suggest to the guard: call the police')};
 
 function buildHouses(){
@@ -112,10 +115,10 @@ function phonePush(inc,who,text,houses,act){
 }
 function notify(inc,who,text,houses){
   phonePush(inc,who,text,houses||(inc&&inc.house&&/pemilik/.test(who)?[inc.house]:null));
-  if(S.net){ev(inc,'aksi','Sistem','Notifikasi ke '+who+': '+text);}
+  if(S.net){ev(inc,'aksi',SYS,lbl('Notifikasi ke ','Notification to ')+who+': '+text);}
   else{S.pending.push({inc:inc.id,who:who,text:text});S.metrics.tertunda++;
-    ev(inc,'aksi','Sistem','Notifikasi ke '+who+' TERTUNDA (internet putus). Satpam diminta menelepon manual.');
-    ai(inc,'dasar','Internet putus: notifikasi ke HP mengantre, terkirim saat tersambung. Aturan baku & alarm lokal tetap jalan.');}
+    ev(inc,'aksi',SYS,lbl('Notifikasi ke ','Notification to ')+who+lbl(' TERTUNDA karena internet putus. Satpam diminta menelepon manual.',' QUEUED, internet is down. The guard is asked to phone manually.'));
+    ai(inc,'dasar',lbl('Internet putus, jadi notifikasi ke HP mengantre dan terkirim saat tersambung. Aturan baku dan alarm lokal tetap jalan.','Internet is down, so phone notifications queue up and go out once it reconnects. The baseline rules and local alarms keep running.'));}
 }
 function nearHouses(h,R){return HL.filter(function(n){return n!==h&&Math.hypot(n.cx-h.cx,n.cy-h.cy)<=(R||20);});}
 function sensOn(h,k){const s=h.sens[k];return (s&&s.state!=='offline'&&!s.pasif)?s:null;}
@@ -134,25 +137,26 @@ function setAff(inc,h,lvl,note,force){const a=inc.aff[h.id];if(force||!a||lvl>a.
 /* skor & evaluasi */
 function evidence(inc,w,text,kind){
   const h=inc.house?H[inc.house]:null;
-  if(!inc.ctx&&h&&h.kosong){inc.ctx=true;w+=0.05;text+=' + konteks rumah ditinggal (+0.05)';ai(inc,'konteks','Penghuni sedang pergi (mode rumah kosong aktif): sinyal dianggap lebih mencurigakan.');}
+  if(!inc.ctx&&h&&h.kosong){inc.ctx=true;w+=0.05;text+=lbl(' + konteks rumah ditinggal (+0.05)',' + empty-house context (+0.05)');ai(inc,'konteks',lbl('Penghuni sedang pergi dan mode rumah kosong aktif, jadi sinyalnya dianggap lebih mencurigakan.','The residents are away and empty-house mode is on, so the signal counts as more suspicious.'));}
   inc.score=Math.min(0.99,+(inc.score+w).toFixed(2));
-  ai(inc,kind||'sinyal',text+' → skor '+inc.score.toFixed(2));
-  ev(inc,'konfirmasi','AI','Skor risiko '+inc.score.toFixed(2)+': '+text);
+  ai(inc,kind||'sinyal',text+lbl(' → skor ',' → score ')+inc.score.toFixed(2));
+  ev(inc,'konfirmasi','AI',lbl('Skor risiko ','Risk score ')+inc.score.toFixed(2)+': '+text);
   evaluate(inc);
 }
 function thr(inc){if(inc.type==='maling'||inc.type==='palsu')return {1:S.sop[1].ambang,2:S.sop[2].ambang};return TYPE[inc.type].thr;}
 function evaluate(inc){
   const t=thr(inc);if(!t)return;
   const e=1e-9;
-  if(inc.score+e>=t[2]&&inc.lvl<2){ai(inc,'skor','Skor '+inc.score.toFixed(2)+' ≥ ambang Siaga 2 ('+t[2].toFixed(2)+') → jalankan aturan Siaga 2.');raise(inc,2);}
-  else if(inc.score+e>=t[1]&&inc.lvl<1){ai(inc,'skor','Skor '+inc.score.toFixed(2)+' ≥ ambang Waspada ('+t[1].toFixed(2)+') → kirim alert ke manusia.');raise(inc,1);}
-  else if(inc.lvl===0){ai(inc,'skor','Skor '+inc.score.toFixed(2)+' < ambang Waspada ('+t[1].toFixed(2)+') → hanya dicatat, belum mengganggu manusia.');}
+  const sk=lbl('Skor ','Score ');
+  if(inc.score+e>=t[2]&&inc.lvl<2){ai(inc,'skor',sk+inc.score.toFixed(2)+lbl(' ≥ ambang Siaga 2 (',' ≥ level 2 threshold (')+t[2].toFixed(2)+lbl('), jadi aturan Siaga 2 dijalankan.','), so the level 2 rules run.'));raise(inc,2);}
+  else if(inc.score+e>=t[1]&&inc.lvl<1){ai(inc,'skor',sk+inc.score.toFixed(2)+lbl(' ≥ ambang Waspada (',' ≥ watch threshold (')+t[1].toFixed(2)+lbl('), jadi alert dikirim ke manusia.','), so an alert goes to a person.'));raise(inc,1);}
+  else if(inc.lvl===0){ai(inc,'skor',sk+inc.score.toFixed(2)+lbl(' < ambang Waspada (',' < watch threshold (')+t[1].toFixed(2)+lbl('), jadi hanya dicatat dan belum mengganggu manusia.','), so it is only logged and nobody is disturbed yet.'));}
 }
 function raise(inc,lvl){
   if(lvl<=inc.lvl||inc.closed)return;
   const prev=inc.lvl;inc.lvl=lvl;
   const lv=TYPE[inc.type].lv||{};
-  for(let l=prev+1;l<=lvl;l++){ev(inc,'konfirmasi','AI','Status insiden naik ke Siaga '+l);if(lv[l])lv[l](inc);}
+  for(let l=prev+1;l<=lvl;l++){ev(inc,'konfirmasi','AI',lbl('Status insiden naik ke Siaga ','Incident status rises to level ')+l);if(lv[l])lv[l](inc);}
   if(!inc.verifyAsked&&lvl>=TYPE[inc.type].verifyAt){inc.verifyAsked=true;requestVerify(inc,'satpam');}
   else if(inc.state==='dipantau'&&prev>0){requestVerify(inc,'satpam');}
   recompute();applyGate();mark('alerts','ai','sop');
@@ -162,21 +166,31 @@ function raise(inc,lvl){
 function did(inc,k){if(inc.did[k])return true;inc.did[k]=1;return false;}
 function applyActions(inc,lvl){
   const a=S.sop[lvl].aksi,h=H[inc.house],lab=hl(h);
-  if(a.pos&&!did(inc,'pos'))ev(inc,'aksi','Aturan','Alert Siaga '+lvl+' dikirim ke pos satpam ('+lab+')');
-  if(a.lampu&&!did(inc,'lampu')){h.siren=true;h.lamp=true;ev(inc,'aksi','Aturan','Lampu halaman & sirine '+lab+' menyala. Kejadian tampak jelas bagi sekitar');}
-  if(a.tahan&&!did(inc,'tahan')){inc.gateWant='ditahan';ev(inc,'aksi','Aturan','Palang gerbang menahan kendaraan keluar sampai diperiksa satpam');}
-  if(a.kunci&&!did(inc,'kunci')){inc.gateWant='terkunci';S.gateManual=null;ev(inc,'aksi','Aturan','Gerbang perimeter dikunci. Pintu rumah warga TIDAK dikunci otomatis');ai(inc,'dasar','Kunci hanya di perimeter (gerbang cluster), bukan pintu rumah. Lepas otomatis setelah '+S.delay.lepas+' dtk agar warga tidak terkurung.');}
-  if(a.tetangga&&!did(inc,'tetangga')){const ns=nearHouses(h,20);ns.forEach(function(n){setAff(inc,n,1,'Tetangga ('+lab+') ada kejadian: waspada');});ev(inc,'aksi','Aturan','Tetangga terdekat ('+ns.map(function(n){return n.id;}).join(', ')+') diberi status WASPADA');
+  if(a.pos&&!did(inc,'pos'))ev(inc,'aksi',RUL,lbl('Alert Siaga ','Level ')+lvl+lbl(' dikirim ke pos satpam (',' alert sent to the guard post (')+lab+')');
+  if(a.lampu&&!did(inc,'lampu')){h.siren=true;h.lamp=true;ev(inc,'aksi',RUL,lbl('Lampu halaman dan sirine '+lab+' menyala, sehingga kejadiannya tampak jelas bagi sekitar','Yard lights and siren at '+lab+' are on, so the incident is obvious to everyone nearby'));}
+  if(a.tahan&&!did(inc,'tahan')){inc.gateWant='ditahan';ev(inc,'aksi',RUL,lbl('Palang gerbang menahan kendaraan keluar sampai diperiksa satpam','The gate barrier holds vehicles from leaving until the guard checks them'));}
+  if(a.kunci&&!did(inc,'kunci')){inc.gateWant='terkunci';S.gateManual=null;
+    ev(inc,'aksi',RUL,lbl('Gerbang perimeter dikunci. Pintu rumah warga TIDAK dikunci otomatis','The perimeter gate is locked. Residents\u2019 doors are NOT locked automatically'));
+    ai(inc,'dasar',lbl('Yang dikunci hanya perimeter, yaitu gerbang cluster, bukan pintu rumah. Lepas otomatis setelah '+S.delay.lepas+' dtk supaya warga tidak terkurung.','Only the perimeter is locked, meaning the cluster gate rather than any house door. It releases after '+S.delay.lepas+' s so nobody is trapped inside.'));}
+  if(a.tetangga&&!did(inc,'tetangga')){
+    const ns=nearHouses(h,20);
+    ns.forEach(function(n){setAff(inc,n,1,lbl('Tetangga ('+lab+') ada kejadian, jadi waspada','Incident next door ('+lab+'), so on watch'));});
+    ev(inc,'aksi',RUL,lbl('Tetangga terdekat (','Nearest neighbours (')+ns.map(function(n){return n.id;}).join(', ')+lbl(') diberi status WASPADA',') set to WATCH'));
     const lk=ns.filter(function(n){return n.sens.kunci&&n.door!=='terkunci';});
-    lk.forEach(function(n){S.lockSug[n.id]=inc.id;phonePush(inc,'pemilik '+hl(n),'Ada kejadian di sekitar rumah Anda. Kunci pintu sekarang?',[n.id],'kunci');});
-    if(lk.length)ev(inc,'aksi','Sistem','Saran "kunci pintu?" dikirim ke HP pemilik '+lk.map(function(n){return n.id;}).join(', ')+'. Mengunci tetap keputusan pemilik');
+    lk.forEach(function(n){S.lockSug[n.id]=inc.id;phonePush(inc,lbl('pemilik ','owner of ')+hl(n),lbl('Ada kejadian di sekitar rumah Anda. Kunci pintu sekarang?','Something is happening near your house. Lock your door now?'),[n.id],'kunci');});
+    if(lk.length)ev(inc,'aksi',SYS,lbl('Saran "kunci pintu?" dikirim ke HP pemilik ','A "lock your door?" suggestion went to the phones of ')+lk.map(function(n){return n.id;}).join(', ')+lbl('. Mengunci tetap keputusan pemilik','. Locking stays the owner\u2019s decision'));
     nearHouses(h,32).forEach(function(n){if(n.lamp===false)n.lampN=true;});
     S.wave.push({x:h.cx,y:h.cy,t:S.t,c:'#B45309'});}
-  if(a.pengurus&&!did(inc,'pengurus'))notify(inc,'pengurus',lab+' status Siaga '+lvl);
-  if(a.pemilik&&!did(inc,'pemilik'))notify(inc,'pemilik '+lab,'ada kejadian di rumah Anda, harap konfirmasi');
-  if(a.saranPolisi&&!did(inc,'polisi')){ai(inc,'saran','Saran untuk satpam: hubungi polisi (110). Menelepon tetap keputusan manusia.');ev(inc,'aksi','Sistem','Saran ke satpam: hubungi polisi (110) setelah verifikasi');}
+  if(a.pengurus&&!did(inc,'pengurus'))notify(inc,lbl('pengurus','the committee'),lab+lbl(' status Siaga ',' is at level ')+lvl);
+  if(a.pemilik&&!did(inc,'pemilik'))notify(inc,lbl('pemilik ','owner of ')+lab,lbl('ada kejadian di rumah Anda, harap konfirmasi','something is happening at your house, please confirm'));
+  if(a.saranPolisi&&!did(inc,'polisi')){
+    ai(inc,'saran',lbl('Saran untuk satpam: hubungi polisi (110). Menelepon tetap keputusan manusia.','Advice for the guard: call the police (110). Making the call stays a human decision.'));
+    ev(inc,'aksi',SYS,lbl('Saran ke satpam: hubungi polisi (110) setelah verifikasi','Advice to the guard: call the police (110) after verification'));}
 }
-TYPE.maling.lv={1:function(i){applyActions(i,1);setAff(i,H[i.house],1,'Dugaan pencurian');},2:function(i){applyActions(i,2);setAff(i,H[i.house],2,'Siaga 2: dugaan pencurian');},3:function(i){applyActions(i,3);setAff(i,H[i.house],3,'DARURAT: ancaman dikonfirmasi');}};
+TYPE.maling.lv={
+  1:function(i){applyActions(i,1);setAff(i,H[i.house],1,lbl('Dugaan pencurian','Suspected burglary'));},
+  2:function(i){applyActions(i,2);setAff(i,H[i.house],2,lbl('Siaga 2: dugaan pencurian','Level 2: suspected burglary'));},
+  3:function(i){applyActions(i,3);setAff(i,H[i.house],3,lbl('DARURAT: ancaman dikonfirmasi','EMERGENCY: threat confirmed'));}};
 TYPE.palsu.lv=TYPE.maling.lv;
 
 /* verifikasi manusia + eskalasi */
@@ -185,17 +199,17 @@ function requestVerify(inc,role){
   inc.verify={role:role,round:round,deadline:S.t+S.delay.verif,done:false};
   inc.state='menunggu';
   if(!inc.needHuman){inc.needHuman=true;S.metrics.butuh++;}
-  ev(inc,'verifikasi','Sistem',role==='pemilik'?'Pemilik diminta konfirmasi (batas '+S.delay.verif+' dtk)':'Menunggu verifikasi '+ROLE[role].short+' (batas '+S.delay.verif+' dtk)');
+  ev(inc,'verifikasi',SYS,role==='pemilik'?lbl('Pemilik diminta konfirmasi, batas '+S.delay.verif+' dtk','The owner is asked to confirm, limit '+S.delay.verif+' s'):lbl('Menunggu verifikasi '+ROLE[role].short+', batas '+S.delay.verif+' dtk','Waiting for '+ROLE[role].short+' to verify, limit '+S.delay.verif+' s'));
   incAfter(inc,S.delay.verif,function(){if(inc.verify&&inc.verify.round===round&&!inc.verify.done)escalate(inc);});
   mark('alerts');
 }
 function escalate(inc){
   const cur=inc.verify.role;S.metrics.eskalasi++;
-  if(cur==='satpam'){ev(inc,'verifikasi','Sistem','Satpam belum merespons → eskalasi ke Pengurus');ai(inc,'dasar','Tidak ada respons satpam dalam batas waktu → naik ke pengurus. Sistem tidak menambah aksi berisiko sendiri.');requestVerify(inc,'pengurus');}
-  else if(cur==='pengurus'){ev(inc,'verifikasi','Sistem','Pengurus belum merespons → pemilik rumah diberi tahu');notify(inc,'pemilik '+(inc.house?hl(H[inc.house]):'cluster'),'belum ada petugas yang merespons, mohon cek langsung');requestVerify(inc,'pemilik');}
+  if(cur==='satpam'){ev(inc,'verifikasi',SYS,lbl('Satpam belum merespons, kasus naik ke pengurus','The guard has not responded, so the case moves up to the committee'));ai(inc,'dasar',lbl('Tidak ada respons satpam dalam batas waktu, jadi kasusnya naik ke pengurus. Sistem tidak menambah aksi berisiko sendiri.','The guard did not respond within the limit, so the case moves up to the committee. The system adds no risky action of its own.'));requestVerify(inc,'pengurus');}
+  else if(cur==='pengurus'){ev(inc,'verifikasi',SYS,lbl('Pengurus belum merespons, pemilik rumah diberi tahu','The committee has not responded, so the homeowner is told'));notify(inc,lbl('pemilik ','owner of ')+(inc.house?hl(H[inc.house]):lbl('cluster','the cluster')),lbl('belum ada petugas yang merespons, mohon cek langsung','no officer has responded yet, please check in person'));requestVerify(inc,'pemilik');}
   else{inc.verify.done=true;inc.state='tanpa_respon';
-    ev(inc,'verifikasi','Sistem','Tidak ada respons manusia sama sekali. Status dipertahankan; saran: satpam telepon manual');
-    ai(inc,'tidak','Sistem TIDAK mengambil keputusan berisiko (kunci penuh / panggil polisi) tanpa manusia.');
+    ev(inc,'verifikasi',SYS,lbl('Tidak ada respons manusia sama sekali. Status dipertahankan, dan satpam disarankan menelepon manual','Nobody responded at all. The status is kept, and the guard is advised to phone manually'));
+    ai(inc,'tidak',lbl('Sistem TIDAK mengambil keputusan berisiko, seperti kunci penuh atau memanggil polisi, tanpa manusia.','The system does NOT take a risky decision, such as a full lock or calling the police, without a person.'));
     incAfter(inc,60,function(){closeInc(inc,'tanpa_respon');});}
   mark('alerts','ai');
 }
@@ -234,36 +248,36 @@ function stepMover(m,dt){
 const HANDLE={
  maling:function(inc,o,who,L){
    const h=H[inc.house],lab=hl(h);
-   if(who==='pemilik'){ev(inc,'verifikasi','Pemilik','Pemilik menyatakan: "Saya aman, itu bukan ancaman"');closeInc(inc,'palsu','Pemilik');return;}
-   if(o==='palsu'){ev(inc,'verifikasi',L,'Dinyatakan alarm palsu');closeInc(inc,'palsu',L);}
-   else if(o==='cek'){ev(inc,'verifikasi',L,'Cek lapangan dulu: satpam menuju '+lab);inc.state='cek_lapangan';
+   if(who==='pemilik'){ev(inc,'verifikasi',PEMILIK,lbl('Pemilik menyatakan: "Saya aman, itu bukan ancaman"','The owner says: "I am safe, that is not a threat"'));closeInc(inc,'palsu',PEMILIK);return;}
+   if(o==='palsu'){ev(inc,'verifikasi',L,lbl('Dinyatakan alarm palsu','Declared a false alarm'));closeInc(inc,'palsu',L);}
+   else if(o==='cek'){ev(inc,'verifikasi',L,lbl('Cek lapangan dulu, satpam menuju '+lab,'Check on site first, the guard heads to '+lab));inc.state='cek_lapangan';
      dispatchSatpam(h,function(){if(inc.closed)return;
-       ev(inc,'tindak','Satpam','Satpam tiba di '+lab+': jendela belakang terbuka paksa, ada jejak di halaman belakang (skrip simulasi)');
-       ai(inc,'korelasi','Laporan lapangan cocok dengan sinyal sensor → dugaan makin kuat. Meminta keputusan satpam lagi.');
+       ev(inc,'tindak',SATPAM,lbl('Satpam tiba di '+lab+': jendela belakang terbuka paksa dan ada jejak di halaman belakang (skrip simulasi)','Guard arrives at '+lab+': the back window has been forced and there are tracks in the back yard (scripted)'));
+       ai(inc,'korelasi',lbl('Laporan lapangan cocok dengan sinyal sensor, jadi dugaannya makin kuat. Keputusan satpam diminta lagi.','The field report matches the sensor signals, so the case is stronger. The guard is asked to decide again.'));
        requestVerify(inc,'satpam');});}
-   else{ev(inc,'verifikasi',L,'Ancaman dikonfirmasi');inc.state='ditangani';raise(inc,3);
-     if(!nearSatpam(h))dispatchSatpam(h,function(){if(inc.closed)return;ev(inc,'tindak','Satpam','Satpam tiba di '+lab+'. Area diamankan (skrip simulasi)');if(S.intr&&S.intr.inc===inc.id){S.intr.moving=false;S.intr.cornered=true;}});
-     else ev(inc,'tindak','Satpam','Satpam sudah berada di lokasi');}
+   else{ev(inc,'verifikasi',L,lbl('Ancaman dikonfirmasi','Threat confirmed'));inc.state='ditangani';raise(inc,3);
+     if(!nearSatpam(h))dispatchSatpam(h,function(){if(inc.closed)return;ev(inc,'tindak',SATPAM,lbl('Satpam tiba di '+lab+'. Area diamankan (skrip simulasi)','Guard arrives at '+lab+'. The area is secured (scripted)'));if(S.intr&&S.intr.inc===inc.id){S.intr.moving=false;S.intr.cornered=true;}});
+     else ev(inc,'tindak',SATPAM,lbl('Satpam sudah berada di lokasi','The guard is already on site'));}
  },
  kebakaran:function(inc,o,who,L){
    const h=H[inc.house],lab=hl(h);
-   if(who==='pemilik'){ev(inc,'verifikasi','Pemilik','Pemilik menyatakan: "Hanya asap masak, saya aman"');closeInc(inc,'palsu','Pemilik');return;}
-   if(o==='palsu'){ev(inc,'verifikasi',L,'Dinyatakan alarm palsu (bukan api)');closeInc(inc,'palsu',L);}
-   else{ev(inc,'verifikasi',L,'Api dikonfirmasi: satpam menghubungi damkar (113)');inc.state='ditangani';raise(inc,3);
-     dispatchSatpam(h,function(){if(inc.closed)return;ev(inc,'tindak','Satpam','Satpam tiba di '+lab+', memandu penghuni ke titik kumpul');});}
+   if(who==='pemilik'){ev(inc,'verifikasi',PEMILIK,lbl('Pemilik menyatakan: "Hanya asap masak, saya aman"','The owner says: "Just cooking smoke, I am fine"'));closeInc(inc,'palsu',PEMILIK);return;}
+   if(o==='palsu'){ev(inc,'verifikasi',L,lbl('Dinyatakan alarm palsu, bukan api','Declared a false alarm, not a fire'));closeInc(inc,'palsu',L);}
+   else{ev(inc,'verifikasi',L,lbl('Api dikonfirmasi, satpam menghubungi damkar (113)','Fire confirmed, the guard calls the fire brigade (113)'));inc.state='ditangani';raise(inc,3);
+     dispatchSatpam(h,function(){if(inc.closed)return;ev(inc,'tindak',SATPAM,lbl('Satpam tiba di '+lab+' dan memandu penghuni ke titik kumpul','Guard arrives at '+lab+' and guides the residents to the assembly point'));});}
  },
  banjir:function(inc,o,who,L){
-   if(o==='kirim'){ev(inc,'verifikasi',L,'Peringatan evakuasi disetujui');inc.state='ditangani';inc.warned=true;
+   if(o==='kirim'){ev(inc,'verifikasi',L,lbl('Peringatan evakuasi disetujui','Evacuation warning approved'));inc.state='ditangani';inc.warned=true;
      const ns=HL.filter(function(h){return inc.aff[h.id]&&inc.aff[h.id].lvl>=1;});
-     notify(inc,'pemilik '+ns.map(function(h){return h.id;}).join(', '),'air mendekat, siapkan evakuasi ke titik kumpul');
+     notify(inc,lbl('pemilik ','owners of ')+ns.map(function(h){return h.id;}).join(', '),lbl('air mendekat, siapkan evakuasi ke titik kumpul','water is coming, prepare to move to the assembly point'));
      const ev2=HL.filter(function(h){return h.evak;}).map(function(h){return h.id;});
-     ai(inc,'saran','Rumah dengan penghuni butuh bantuan evakuasi: '+ev2.join(', ')+' (info ini hanya tampil bagi satpam selama insiden aktif).');
-     ev(inc,'tindak','Sistem','Daftar rumah butuh bantuan evakuasi ditampilkan ke satpam');}
-   else{ev(inc,'verifikasi',L,'Ditahan: dipantau dulu');inc.state='dipantau';ai(inc,'dasar','Dipantau. Jika level naik, sistem meminta verifikasi lagi.');}
+     ai(inc,'saran',lbl('Rumah dengan penghuni yang butuh bantuan evakuasi: '+ev2.join(', ')+'. Info ini hanya tampil bagi satpam selama insiden aktif.','Houses with residents who need help evacuating: '+ev2.join(', ')+'. This is visible to the guard only while the incident is active.'));
+     ev(inc,'tindak',SYS,lbl('Daftar rumah yang butuh bantuan evakuasi ditampilkan ke satpam','The list of houses needing evacuation help is shown to the guard'));}
+   else{ev(inc,'verifikasi',L,lbl('Ditahan dulu dan dipantau','Held for now and monitored'));inc.state='dipantau';ai(inc,'dasar',lbl('Dipantau. Kalau levelnya naik, sistem meminta verifikasi lagi.','Monitoring. If the level rises, the system asks for verification again.'));}
  },
  gempa:function(inc,o,who,L){
-   if(o==='palsu'){ev(inc,'verifikasi',L,'Dinyatakan bukan gempa');closeInc(inc,'palsu',L);}
-   else{ev(inc,'verifikasi',L,'Gempa dikonfirmasi: prosedur titik kumpul dimulai');inc.state='ditangani';raise(inc,3);}
+   if(o==='palsu'){ev(inc,'verifikasi',L,lbl('Dinyatakan bukan gempa','Declared not an earthquake'));closeInc(inc,'palsu',L);}
+   else{ev(inc,'verifikasi',L,lbl('Gempa dikonfirmasi, prosedur titik kumpul dimulai','Earthquake confirmed, the assembly point procedure starts'));inc.state='ditangani';raise(inc,3);}
  },
  petir:function(){},sensor:function(){},palsu:function(){}
 };
@@ -275,15 +289,17 @@ function closeInc(inc,result,who){
   if(result==='ditahan'||result==='dicatat')S.metrics.ditahan++;
   if(result==='palsu')S.metrics.palsu++;
   if(result==='tidak_terdeteksi')S.metrics.miss++;
-  const summary=S.net?('Ringkasan AI: '+TYPE[inc.type].nama+(inc.house?' di '+hl(H[inc.house]):' (tingkat cluster)')+', durasi '+dur(S.t-inc.start)+', skor puncak '+inc.score.toFixed(2)+'.'):'Ringkasan AI tidak tersedia (internet putus). Gunakan linimasa.';
-  ev(inc,'selesai',who||'Sistem',RES[result]||'Ditutup');
+  const summary=S.net
+    ?lbl('Ringkasan AI: ','AI summary: ')+TYPE[inc.type].nama+(inc.house?lbl(' di ',' at ')+hl(H[inc.house]):lbl(' (tingkat cluster)',' (cluster level)'))+lbl(', durasi ',', duration ')+dur(S.t-inc.start)+lbl(', skor puncak ',', peak score ')+inc.score.toFixed(2)+'.'
+    :lbl('Ringkasan AI tidak tersedia karena internet putus. Pakai linimasa.','No AI summary because the internet is down. Use the timeline.');
+  ev(inc,'selesai',who||SYS,RES[result]||lbl('Ditutup','Closed'));
   ai(inc,'ringkas',summary);
   if(typeof aiSummary==='function')aiSummary(inc);
   if(inc.type==='medis')S.med=null;
   Object.keys(S.lockSug).forEach(function(k){if(S.lockSug[k]===inc.id)delete S.lockSug[k];});
   if(inc.house){const h=H[inc.house];h.siren=false;h.lamp=false;h.fire=false;}
   if(inc.cluster)HL.forEach(function(h){h.siren=false;});
-  inc.cut.forEach(function(h){if(!h.power){h.power=true;ev(inc,'aksi','Sistem','Listrik '+hl(h)+' dipulihkan (relay ditutup, dikonfirmasi pengurus: simulasi)');}});
+  inc.cut.forEach(function(h){if(!h.power){h.power=true;ev(inc,'aksi',SYS,lbl('Listrik '+hl(h)+' dipulihkan: relay ditutup setelah dikonfirmasi pengurus (simulasi)','Power restored at '+hl(h)+': the relay closes once the committee confirms (simulated)'));}});
   if(S.intr&&S.intr.inc===inc.id)S.intr=null;
   if(inc.type==='banjir')S.flood=null;
   if(inc.type==='gempa'){S.quake=null;S.shake=0;HL.forEach(function(h){h.roll=null;});}
@@ -302,17 +318,19 @@ function applyGate(){
   act.forEach(function(i){if(i.gateWant&&rk[i.gateWant]>rk[want]){want=i.gateWant;why=TYPE[i.type].nama+' '+(i.house?i.house:'cluster');}});
   const fo=act.find(function(i){return i.forceOpen;});
   if(fo&&want!=='terbuka'){
-    if(S.safetyNoted!==fo.id){S.safetyNoted=fo.id;ev(fo,'aksi','Aturan','Aturan keselamatan menang: gerbang TETAP DIBUKA karena '+TYPE[fo.type].nama.toLowerCase()+'. Kunci dari insiden lain ditunda');ai(fo,'dasar','Prioritas: keselamatan jiwa > keamanan properti. Kunci gerbang ditunda selama jalur evakuasi dibutuhkan.');}
-    want='terbuka';why='Aturan keselamatan';
+    if(S.safetyNoted!==fo.id){S.safetyNoted=fo.id;
+      ev(fo,'aksi',RUL,lbl('Aturan keselamatan menang: gerbang TETAP DIBUKA karena '+TYPE[fo.type].nama.toLowerCase()+'. Permintaan kunci dari insiden lain ditunda','The safety rule wins: the gate STAYS OPEN because of '+TYPE[fo.type].nama.toLowerCase()+'. The lock requested by the other incident is postponed'));
+      ai(fo,'dasar',lbl('Prioritasnya, keselamatan jiwa di atas keamanan properti. Kunci gerbang ditunda selama jalur evakuasi masih dibutuhkan.','The priority is life safety over property security. The gate lock waits for as long as the evacuation route is needed.'));}
+    want='terbuka';why=lbl('Aturan keselamatan','Safety rule');
   }
-  if(S.gateManual==='terbuka'&&want!=='terbuka'){want='terbuka';why='Dibuka manual / batas waktu kunci habis';}
+  if(S.gateManual==='terbuka'&&want!=='terbuka'){want='terbuka';why=lbl('Dibuka manual atau batas waktu kunci habis','Opened manually, or the lock limit ran out');}
   if(want!==S.gate){S.gate=want;S.gateSince=S.t;S.gateWhy=why;mark('gate','houses');}
 }
 function tickGate(){
   if(S.gate==='terkunci'&&S.t-S.gateSince>=S.delay.lepas){
     const inc=act1(function(i){return i.gateWant==='terkunci';});
     S.gateManual='terbuka';
-    ev(inc||null,'aksi','Aturan','Batas waktu kunci ('+S.delay.lepas+' dtk) habis → gerbang dilepas otomatis agar warga tidak terkurung. Satpam dapat mengunci ulang.');
+    ev(inc||null,'aksi',RUL,lbl('Batas waktu kunci ('+S.delay.lepas+' dtk) habis, jadi gerbang dilepas otomatis agar warga tidak terkurung. Satpam dapat mengunci ulang.','The lock limit ('+S.delay.lepas+' s) has run out, so the gate releases automatically and nobody is trapped inside. The guard can lock it again.'));
     applyGate();
   }
 }
@@ -320,13 +338,13 @@ function act1(f){return active().find(f);}
 function gateManualOpen(){
   if(S.role==='pemilik'||S.gate==='terbuka')return;
   S.gateManual='terbuka';const inc=act1(function(i){return i.gateWant;});
-  ev(inc||null,'aksi',ROLE[S.role].short,ROLE[S.role].short+' membuka gerbang secara manual');applyGate();
+  ev(inc||null,'aksi',ROLE[S.role].short,ROLE[S.role].short+lbl(' membuka gerbang secara manual',' opened the gate manually'));applyGate();
 }
 function gateRelock(){
   if(S.role==='pemilik')return;
   const inc=act1(function(i){return i.gateWant==='terkunci'||i.gateWant==='ditahan';});
   if(!inc||!S.gateManual)return;
-  S.gateManual=null;S.gateSince=S.t;ev(inc,'aksi',ROLE[S.role].short,ROLE[S.role].short+' mengunci ulang gerbang');applyGate();
+  S.gateManual=null;S.gateSince=S.t;ev(inc,'aksi',ROLE[S.role].short,ROLE[S.role].short+lbl(' mengunci ulang gerbang',' locked the gate again'));applyGate();
 }
 
 /* ---------- pergerakan pelaku & satpam ---------- */
@@ -361,16 +379,16 @@ function tickIntruder(dt){
   }
 }
 function sight(inc,n){
-  const cam=sensOn(n,'cctv');const dirn=S.intr.dir>0?'timur':'barat';
+  const cam=sensOn(n,'cctv');const dirn=S.intr.dir>0?lbl('timur','east'):lbl('barat','west');
   if(cam){
     cam.state='alert';cam.last=clock();
-    ev(inc,'deteksi','CCTV AI '+n.id,'Orang bergerak di jalur belakang '+hl(n)+' (kepercayaan 0.8)');
-    incAfter(inc,S.delay.ai,function(){evidence(inc,0.10,'Pergerakan berlanjut terlihat di '+hl(n)+', arah '+dirn,'korelasi');
-      if(inc.lvl>=1)setAff(inc,n,1,'Jalur pergerakan terduga: waspada');recompute();});
+    ev(inc,'deteksi','CCTV AI '+n.id,lbl('Orang bergerak di jalur belakang '+hl(n)+' (kepercayaan 0.8)','A person is moving along the back lane of '+hl(n)+' (confidence 0.8)'));
+    incAfter(inc,S.delay.ai,function(){evidence(inc,0.10,lbl('Pergerakan berlanjut terlihat di '+hl(n)+', arah '+dirn,'Movement continues past '+hl(n)+', heading '+dirn),'korelasi');
+      if(inc.lvl>=1)setAff(inc,n,1,lbl('Jalur pergerakan terduga, jadi waspada','On the suspect\u2019s likely path, so on watch'));recompute();});
   }else{
-    ev(inc,'konfirmasi','AI','Tidak ada kamera aktif di '+hl(n)+' (titik buta): posisi hanya diperkirakan dari kecepatan gerak');
-    ai(inc,'korelasi',hl(n)+' tanpa kamera: pergerakan tidak terkonfirmasi, hanya perkiraan arah '+dirn+'.');
-    if(inc.lvl>=1){setAff(inc,n,1,'Jalur pergerakan terduga: waspada');recompute();}
+    ev(inc,'konfirmasi','AI',lbl('Tidak ada kamera aktif di '+hl(n)+', jadi titik buta. Posisinya hanya diperkirakan dari kecepatan gerak','No active camera at '+hl(n)+', so this is a blind spot. The position is only estimated from the movement speed'));
+    ai(inc,'korelasi',lbl(hl(n)+' tanpa kamera, jadi pergerakannya tidak terkonfirmasi dan arahnya hanya perkiraan ke '+dirn+'.',hl(n)+' has no camera, so the movement is unconfirmed and the direction towards the '+dirn+' is only an estimate.'));
+    if(inc.lvl>=1){setAff(inc,n,1,lbl('Jalur pergerakan terduga, jadi waspada','On the suspect\u2019s likely path, so on watch'));recompute();}
   }
 }
 
@@ -378,10 +396,10 @@ function sight(inc,n){
 function trigger(inc,h,key,delay,text,w,kind){
   incAfter(inc,delay,function(){
     const s=h.sens[key];
-    if(!s){if(!inc.noteMissing){inc.noteMissing={};}if(!inc.noteMissing[key]){inc.noteMissing[key]=1;ai(inc,'konteks',hl(h)+' tidak punya '+SENS[key].n.toLowerCase()+': sinyal ini tidak ada.');}return;}
-    if(s.state==='offline'){ev(inc,'deteksi','Sistem',SENS[key].n+' '+hl(h)+' OFFLINE: sinyal tidak diterima');ai(inc,'tidak',SENS[key].n+' offline: sinyal ini hilang (titik buta).');return;}
+    if(!s){if(!inc.noteMissing){inc.noteMissing={};}if(!inc.noteMissing[key]){inc.noteMissing[key]=1;ai(inc,'konteks',lbl(hl(h)+' tidak punya '+SENS[key].n.toLowerCase()+', jadi sinyal ini tidak ada.',hl(h)+' has no '+SENS[key].n.toLowerCase()+', so this signal does not exist.'));}return;}
+    if(s.state==='offline'){ev(inc,'deteksi',SYS,SENS[key].n+' '+hl(h)+lbl(' OFFLINE, sinyalnya tidak diterima',' OFFLINE, the signal is not received'));ai(inc,'tidak',SENS[key].n+lbl(' offline, jadi sinyal ini hilang dan jadi titik buta.',' is offline, so this signal is lost and becomes a blind spot.'));return;}
     s.state='alert';s.last=clock();
-    ev(inc,'deteksi','Sensor',text);mark('houses');
+    ev(inc,'deteksi',SENSOR,text);mark('houses');
     if(key==='cctv'&&typeof aiCam==='function')aiCam(inc,h,inc.type==='palsu'?'kucing':(inc.type==='kebakaran'?'asap':'orang'));
     incAfter(inc,S.delay.ai,function(){evidence(inc,w,text,kind||'sinyal');});
   });
@@ -391,51 +409,63 @@ function pickTarget(){return (S.target&&S.target!=='acak')?H[S.target]:pick(HL);
 function startMaling(){
   const h=pickTarget();h.kosong=true;
   const inc=openInc('maling',h.id,{real:true});
-  ai(inc,'dasar',hl(h)+': sensor aktif '+onlineList(h)+'. Semua rumah punya perlindungan yang sama.');
+  ai(inc,'dasar',lbl(hl(h)+': sensor aktif '+onlineList(h)+'. Semua rumah punya perlindungan yang sama.',
+                     hl(h)+': active sensors are '+onlineList(h)+'. Every house has identical protection.'));
   S.intr=makeIntruder(inc,h);
-  if(h.sens.cctv){trigger(inc,h,'cctv',0,'Kamera luar '+hl(h)+': orang tak dikenal di halaman belakang (kepercayaan 0.87)',0.45);}
-  trigger(inc,h,'jendela',2,'Sensor jendela '+hl(h)+': getaran kuat & kontak terbuka',0.25);
-  trigger(inc,h,'pintu',5,'Kontak pintu belakang '+hl(h)+': dibuka paksa',0.35);
-  trigger(inc,h,'pir',7,'Sensor gerak dalam rumah '+hl(h)+': ada gerakan saat rumah kosong',0.15);
+  if(h.sens.cctv){trigger(inc,h,'cctv',0,lbl('Kamera luar '+hl(h)+': orang tak dikenal di halaman belakang (kepercayaan 0.87)','Outdoor camera at '+hl(h)+': unknown person in the back yard (confidence 0.87)'),0.45);}
+  trigger(inc,h,'jendela',2,lbl('Sensor jendela '+hl(h)+': getaran kuat dan kontak terbuka','Window sensor at '+hl(h)+': strong vibration and the contact is open'),0.25);
+  trigger(inc,h,'pintu',5,lbl('Kontak pintu belakang '+hl(h)+': dibuka paksa','Back door contact at '+hl(h)+': forced open'),0.35);
+  trigger(inc,h,'pir',7,lbl('Sensor gerak dalam rumah '+hl(h)+': ada gerakan saat rumah kosong','Indoor motion sensor at '+hl(h)+': movement while the house is empty'),0.15);
   incAfter(inc,8,function(){if(S.intr)S.intr.moving=true;});
-  incAfter(inc,9,function(){if(inc.lvl===0&&inc.score===0)ai(inc,'tidak','Belum ada sinyal diterima dari '+hl(h)+' (sensor tidak ada/offline). Sistem belum tahu ada kejadian.');});
+  incAfter(inc,9,function(){if(inc.lvl===0&&inc.score===0)ai(inc,'tidak',lbl('Belum ada sinyal diterima dari '+hl(h)+' karena sensornya tidak ada atau offline. Sistem belum tahu ada kejadian.','No signal has arrived from '+hl(h)+' because its sensors are missing or offline. The system does not know anything is happening.'));});
 }
 function startKebakaran(){
   const h=pickTarget();
   const inc=openInc('kebakaran',h.id);
-  ai(inc,'dasar',hl(h)+': sensor aktif '+onlineList(h)+'. Semua rumah punya perlindungan yang sama.');
-  trigger(inc,h,'asap',0,'Detektor asap '+hl(h)+': asap terdeteksi di ruang tengah/dapur',0.40);
-  trigger(inc,h,'asap',3,'Detektor '+hl(h)+': suhu naik cepat (±18°C/menit, nilai contoh)',0.30);
-  trigger(inc,h,'cctv',5,'Kamera luar '+hl(h)+': asap tebal dari atap (kepercayaan 0.8)',0.35);
+  ai(inc,'dasar',lbl(hl(h)+': sensor aktif '+onlineList(h)+'. Semua rumah punya perlindungan yang sama.',
+                     hl(h)+': active sensors are '+onlineList(h)+'. Every house has identical protection.'));
+  trigger(inc,h,'asap',0,lbl('Detektor asap '+hl(h)+': asap terdeteksi di ruang tengah atau dapur','Smoke detector at '+hl(h)+': smoke in the living room or kitchen'),0.40);
+  trigger(inc,h,'asap',3,lbl('Detektor '+hl(h)+': suhu naik cepat, sekitar 18°C per menit (nilai contoh)','Detector at '+hl(h)+': temperature rising fast, about 18°C per minute (example value)'),0.30);
+  trigger(inc,h,'cctv',5,lbl('Kamera luar '+hl(h)+': asap tebal dari atap (kepercayaan 0.8)','Outdoor camera at '+hl(h)+': thick smoke from the roof (confidence 0.8)'),0.35);
 }
 TYPE.kebakaran.lv={
- 1:function(i){const h=H[i.house];ev(i,'aksi','Aturan','Alert kebakaran dikirim ke pos satpam ('+hl(h)+')');notify(i,'pemilik '+hl(h),'terdeteksi asap di rumah Anda');notify(i,'pengurus',hl(h)+' dugaan kebakaran');setAff(i,h,1,'Dugaan kebakaran');},
- 2:function(i){const h=H[i.house];h.siren=true;h.lamp=true;h.fire=true;i.forceOpen=true;setAff(i,h,2,'Siaga 2: dugaan kebakaran');
-   if(sensOn(h,'listrik')){h.power=false;i.cut.push(h);ev(i,'aksi','Aturan','Listrik '+hl(h)+' diputus lewat relay (aksi pelindung, bisa dipulihkan)');}
-   else ai(i,'saran','Rumah ini tanpa relay listrik: minta penghuni mematikan MCB bila aman.');
-   nearHouses(h,20).forEach(function(n){setAff(i,n,1,'Tetangga ada kebakaran: waspada');});
-   ev(i,'aksi','Aturan','Sirine rumah menyala; gerbang DIBUKA untuk akses damkar & ambulans; tetangga terdekat diberi WASPADA');
-   if(sensOn(h,'kunci')){h.door='dibuka otomatis';ev(i,'aksi','Aturan','Asap + panas terkonfirmasi → kunci pintu '+hl(h)+' DIBUKA otomatis. Pintu tidak dibuka lebar (agar api tidak dapat udara); penghuni cukup mendorong');}
-   else ai(i,'saran',hl(h)+' tanpa kunci pintar: pintu dibuka manual dari dalam.');
+ 1:function(i){const h=H[i.house];
+   ev(i,'aksi',RUL,lbl('Alert kebakaran dikirim ke pos satpam ('+hl(h)+')','Fire alert sent to the guard post ('+hl(h)+')'));
+   notify(i,lbl('pemilik ','owner of ')+hl(h),lbl('terdeteksi asap di rumah Anda','smoke detected at your house'));
+   notify(i,lbl('pengurus','the committee'),hl(h)+lbl(' dugaan kebakaran',' suspected fire'));
+   setAff(i,h,1,lbl('Dugaan kebakaran','Suspected fire'));},
+ 2:function(i){const h=H[i.house];h.siren=true;h.lamp=true;h.fire=true;i.forceOpen=true;
+   setAff(i,h,2,lbl('Siaga 2: dugaan kebakaran','Level 2: suspected fire'));
+   if(sensOn(h,'listrik')){h.power=false;i.cut.push(h);ev(i,'aksi',RUL,lbl('Listrik '+hl(h)+' diputus lewat relay. Aksi ini pelindung dan bisa dipulihkan','Power at '+hl(h)+' cut by relay. This is a protective action and can be undone'));}
+   else ai(i,'saran',lbl('Rumah ini tanpa relay listrik, jadi minta penghuni mematikan MCB kalau aman.','This house has no power relay, so ask the residents to switch off the breaker if it is safe.'));
+   nearHouses(h,20).forEach(function(n){setAff(i,n,1,lbl('Tetangga ada kebakaran, jadi waspada','Fire next door, so on watch'));});
+   ev(i,'aksi',RUL,lbl('Sirine rumah menyala, gerbang DIBUKA untuk akses damkar dan ambulans, dan tetangga terdekat diberi WASPADA','The house siren sounds, the gate OPENS for the fire brigade and ambulance, and the nearest neighbours are set to WATCH'));
+   if(sensOn(h,'kunci')){h.door='dibuka otomatis';ev(i,'aksi',RUL,lbl('Asap dan panas terkonfirmasi, jadi kunci pintu '+hl(h)+' DIBUKA otomatis. Pintu tidak dibuka lebar supaya api tidak dapat udara, dan penghuni cukup mendorongnya','Smoke and heat are confirmed, so the door lock at '+hl(h)+' OPENS automatically. The door is not flung wide, which would feed the fire air; residents just push it'));}
+   else ai(i,'saran',lbl(hl(h)+' tanpa kunci pintar, jadi pintu dibuka manual dari dalam.',hl(h)+' has no smart lock, so the door is opened by hand from inside.'));
    S.wave.push({x:h.cx,y:h.cy,t:S.t,c:'#C2410C'});
    i.gateWant=null;applyGate();},
- 3:function(i){const h=H[i.house];setAff(i,h,3,'DARURAT: api dikonfirmasi');nearHouses(h,20).forEach(function(n){setAff(i,n,2,'Evakuasi pencegahan (tetangga kebakaran)');});ev(i,'aksi','Aturan','Tetangga terdekat diminta evakuasi pencegahan ke titik kumpul');ai(i,'saran','Saran untuk satpam: hubungi damkar (113). Menelepon tetap keputusan manusia.');}
+ 3:function(i){const h=H[i.house];
+   setAff(i,h,3,lbl('DARURAT: api dikonfirmasi','EMERGENCY: fire confirmed'));
+   nearHouses(h,20).forEach(function(n){setAff(i,n,2,lbl('Evakuasi pencegahan, tetangga kebakaran','Precautionary evacuation, fire next door'));});
+   ev(i,'aksi',RUL,lbl('Tetangga terdekat diminta evakuasi pencegahan ke titik kumpul','The nearest neighbours are asked to move to the assembly point as a precaution'));
+   ai(i,'saran',lbl('Saran untuk satpam: hubungi damkar (113). Menelepon tetap keputusan manusia.','Advice for the guard: call the fire brigade (113). Making the call stays a human decision.'));}
 };
 
 function startBanjir(){
-  if(S.flood){toast('Simulasi banjir sudah berjalan.');return;}
+  if(S.flood){toast(lbl('Simulasi banjir sudah berjalan.','The flood simulation is already running.'));return;}
   const inc=openInc('banjir',null,{cluster:true});
   S.flood={inc:inc.id,start:S.t,w:0.10,rain:0,score:0,cat:'RENDAH',nrm:0,seen:{}};
-  ev(inc,'deteksi',bmkgSrc(),'Prakiraan: hujan lebat 1–3 jam ke depan di wilayah cluster ('+bmkgTag()+'). Tinggi air saluran mulai naik');
-  ai(inc,'sinyal','Masukan: prakiraan hujan BMKG ('+bmkgTag()+'), tinggi air saluran (sensor), CCTV jalan + patok warna, elevasi tiap rumah.');
-  ai(inc,'konteks','Kontur cluster: tanah turun ke barat (ke saluran). Zona rendah ('+HL.filter(function(h){return zona(h)==='rendah';}).map(function(h){return h.id;}).join(', ')+') terdampak lebih dulu; zona timur relatif aman.');
-  ai(inc,'dasar','Indikator potensi banjir = aturan sederhana: 35% hujan + 45% muka air saluran + 20% risiko lokasi. Belum divalidasi data lapangan.');
-  ai(inc,'tidak','Bila sensor air sebuah rumah mati, statusnya hanya diperkirakan dari elevasi & tetangga: kurang andal.');
+  const rendah=HL.filter(function(h){return zona(h)==='rendah';}).map(function(h){return h.id;}).join(', ');
+  ev(inc,'deteksi',bmkgSrc(),lbl('Prakiraan hujan lebat 1 sampai 3 jam ke depan di wilayah cluster ('+bmkgTag()+'). Tinggi air saluran mulai naik','Heavy rain forecast for the next 1 to 3 hours over the cluster ('+bmkgTag()+'). The channel water level is rising'));
+  ai(inc,'sinyal',lbl('Masukannya: prakiraan hujan BMKG ('+bmkgTag()+'), tinggi air saluran dari sensor, CCTV jalan dengan patok warna, dan elevasi tiap rumah.','The inputs are the BMKG rain forecast ('+bmkgTag()+'), the channel water level from a sensor, the street camera with its colour gauge, and each house\u2019s elevation.'));
+  ai(inc,'konteks',lbl('Kontur cluster: tanah turun ke barat, ke arah saluran. Zona rendah ('+rendah+') terdampak lebih dulu, sedangkan zona timur relatif aman.','Cluster contours: the ground slopes west, towards the channel. The low zone ('+rendah+') is hit first, while the eastern zone stays relatively safe.'));
+  ai(inc,'dasar',lbl('Indikator potensi banjir memakai aturan sederhana: 35% hujan, 45% muka air saluran, 20% risiko lokasi. Belum divalidasi data lapangan.','The flood indicator uses a simple rule: 35% rain, 45% channel level, 20% location risk. It has not been validated against field data.'));
+  ai(inc,'tidak',lbl('Kalau sensor air sebuah rumah mati, statusnya hanya diperkirakan dari elevasi dan tetangga, jadi kurang andal.','If a house\u2019s water sensor is dead, its status is only estimated from elevation and its neighbours, which is less reliable.'));
 }
 TYPE.banjir.lv={
- 1:function(i){ev(i,'aksi','Aturan','Peringatan dini ke pos & pengurus: potensi banjir meningkat');notify(i,'pengurus','potensi banjir '+S.flood.cat+' (aturan sederhana)');},
- 2:function(i){i.forceOpen=true;ev(i,'aksi','Aturan','Siaga banjir: gerbang DIBUKA sebagai jalur evakuasi; sirine ringan di area rendah');applyGate();},
- 3:function(i){ev(i,'aksi','Aturan','Awas: ada rumah yang kemasukan air → relay listrik rumah itu diputus (aksi pelindung, bisa dipulihkan)');}
+ 1:function(i){ev(i,'aksi',RUL,lbl('Peringatan dini ke pos satpam dan pengurus, potensi banjir meningkat','Early warning to the guard post and the committee, flood risk is rising'));notify(i,lbl('pengurus','the committee'),lbl('potensi banjir '+S.flood.cat+' menurut aturan sederhana','flood risk '+S.flood.cat+' by the simple rule'));},
+ 2:function(i){i.forceOpen=true;ev(i,'aksi',RUL,lbl('Siaga banjir: gerbang DIBUKA sebagai jalur evakuasi, dan sirine ringan dibunyikan di area rendah','Flood alert: the gate OPENS as an evacuation route, and a soft siren sounds in the low area'));applyGate();},
+ 3:function(i){ev(i,'aksi',RUL,lbl('Awas, ada rumah yang kemasukan air, jadi relay listrik rumah itu diputus. Aksi ini pelindung dan bisa dipulihkan','Warning: water has entered a house, so that house\u2019s power relay is cut. This is protective and can be undone'));}
 };
 function tickFlood(){
   const f=S.flood;if(!f)return;
@@ -447,7 +477,7 @@ function tickFlood(){
   f.nrm=clamp((f.w-0.10)/0.80,0,1);
   const avgRisk=HL.reduce(function(a,h){return a+h.risk;},0)/HL.length;
   f.score=+(0.35*f.rain+0.45*f.nrm+0.20*avgRisk).toFixed(2);
-  f.cat=f.score>=0.65?'TINGGI':(f.score>=0.35?'SEDANG':'RENDAH');
+  f.cat=f.score>=0.65?lbl('TINGGI','HIGH'):(f.score>=0.35?lbl('SEDANG','MEDIUM'):lbl('RENDAH','LOW'));
   const pk=f.w<0.35?'hijau':(f.w<0.65?'kuning':'merah');
   if(pk!==f.patok){f.patok=pk;if(pk!=='hijau'&&typeof aiRoadCam==='function')aiRoadCam(inc,pk,f.w);}
   let maxL=0;
@@ -455,15 +485,15 @@ function tickFlood(){
     const d=f.w-elev(h.cx,h.cy);
     const l=d>=0.30?3:(d>=0?2:(d>=-0.20?1:0));
     const est=!sensOn(h,'banjir');
-    if(l>0)setAff(inc,h,l,(l===3?'Air masuk rumah':(l===2?'Air di halaman':'Air mendekat'))+(est?' (estimasi, tanpa sensor)':''),true);
+    if(l>0)setAff(inc,h,l,(l===3?lbl('Air masuk rumah','Water inside the house'):(l===2?lbl('Air di halaman','Water in the yard'):lbl('Air mendekat','Water approaching')))+(est?lbl(' (estimasi, tanpa sensor)',' (estimated, no sensor)'):''),true);
     else if(inc.aff[h.id])delete inc.aff[h.id];
     if(l>h.fld){
       const first=h.fld===0;h.fld=l;
-      if(l>=2){ev(inc,l===3?'aksi':'deteksi',est?'AI':'Sensor air',(est?'Perkiraan (tanpa sensor): ':'')+hl(h)+(l===3?': air melewati lantai rumah':': air masuk halaman'));}
-      else if(!f.seen.first){f.seen.first=1;ev(inc,'deteksi','Sensor air','Muka air mendekati batas halaman di '+hl(h));}
-      if(first&&est&&l>=1&&!f.seen['e'+h.id]){f.seen['e'+h.id]=1;ai(inc,'korelasi',hl(h)+' tanpa sensor air: status diperkirakan dari elevasi & rumah sekitar.');}
-      if(l===3&&h.power&&sensOn(h,'listrik')){h.power=false;inc.cut.push(h);ev(inc,'aksi','Aturan','Relay memutus listrik '+hl(h)+' (air di dalam rumah)');}
-      else if(l===3&&!sensOn(h,'listrik')){ai(inc,'saran',hl(h)+' tanpa relay: minta penghuni mematikan MCB bila aman.');}
+      if(l>=2){ev(inc,l===3?'aksi':'deteksi',est?'AI':lbl('Sensor air','Water sensor'),(est?lbl('Perkiraan tanpa sensor: ','Estimated, no sensor: '):'')+hl(h)+(l===3?lbl(': air melewati lantai rumah',': water is over the floor'):lbl(': air masuk halaman',': water has entered the yard')));}
+      else if(!f.seen.first){f.seen.first=1;ev(inc,'deteksi',lbl('Sensor air','Water sensor'),lbl('Muka air mendekati batas halaman di '+hl(h),'The water level is nearing the yard boundary at '+hl(h)));}
+      if(first&&est&&l>=1&&!f.seen['e'+h.id]){f.seen['e'+h.id]=1;ai(inc,'korelasi',lbl(hl(h)+' tanpa sensor air, jadi statusnya diperkirakan dari elevasi dan rumah sekitar.',hl(h)+' has no water sensor, so its status is estimated from elevation and nearby houses.'));}
+      if(l===3&&h.power&&sensOn(h,'listrik')){h.power=false;inc.cut.push(h);ev(inc,'aksi',RUL,lbl('Relay memutus listrik '+hl(h)+' karena air sudah di dalam rumah','The relay cuts power at '+hl(h)+' because water is inside the house'));}
+      else if(l===3&&!sensOn(h,'listrik')){ai(inc,'saran',lbl(hl(h)+' tanpa relay, jadi minta penghuni mematikan MCB kalau aman.',hl(h)+' has no relay, so ask the residents to switch off the breaker if it is safe.'));}
     }
     maxL=Math.max(maxL,l);
   });
@@ -471,18 +501,20 @@ function tickFlood(){
   if((f.score>=0.65||maxL>=2)&&inc.lvl<2)raise(inc,2);
   if(maxL>=3&&inc.lvl<3)raise(inc,3);
   recompute();mark('ai','floodmeter');
-  if(tau>130&&!f.ended){f.ended=true;ev(inc,'tindak','Sistem','Air surut. Menunggu satpam menutup insiden');inc.state='mereda';inc.cut.forEach(function(h){});
+  if(tau>130&&!f.ended){f.ended=true;ev(inc,'tindak',SYS,lbl('Air surut. Menunggu satpam menutup insiden','The water has receded. Waiting for the guard to close the incident'));inc.state='mereda';inc.cut.forEach(function(h){});
     incAfter(inc,40,function(){closeInc(inc,'reda');});}
 }
 
 function startGempa(){
-  if(S.quake){toast('Simulasi gempa sudah berjalan.');return;}
+  if(S.quake){toast(lbl('Simulasi gempa sudah berjalan.','The earthquake simulation is already running.'));return;}
   const inc=openInc('gempa',null,{cluster:true,hits:[]});
   const epi={x:-48,y:78};
   S.quake={inc:inc.id,start:S.t,epi:epi,confirmed:false,n:0};
-  ai(inc,'dasar','Ini RESPONS CEPAT setelah guncangan (sensor getar + info gempa BMKG), bukan prediksi. Peringatan dini gempa resmi BMKG belum tersedia untuk publik (roadmap).');
-  incAfter(inc,9,function(){const g=bmkgQuake();ev(inc,'konfirmasi',bmkgSrc('gempa'),'Info gempa: M'+g.mag+', '+g.wilayah+', kedalaman '+g.dalam+' ('+bmkgTag('gempa')+')');ai(inc,'korelasi','Info gempa BMKG cocok dengan getaran sensor lokal → memperkuat konfirmasi.');});
-  ai(inc,'korelasi','Aturan: satu sensor saja tidak cukup. Butuh ≥ '+S.delay.gempa+' titik aktif dalam 5 detik untuk membedakan gempa dari truk lewat.');
+  ai(inc,'dasar',lbl('Ini RESPONS CEPAT setelah guncangan, dari sensor getar dan info gempa BMKG, bukan prediksi. Peringatan dini gempa resmi BMKG belum tersedia untuk publik (roadmap).','This is a FAST RESPONSE after shaking, from the shake sensors and BMKG quake data, not a prediction. BMKG\u2019s official early warning is not public yet (roadmap).'));
+  incAfter(inc,9,function(){const g=bmkgQuake();
+    ev(inc,'konfirmasi',bmkgSrc('gempa'),lbl('Info gempa: M'+g.mag+', '+g.wilayah+', kedalaman '+g.dalam+' ('+bmkgTag('gempa')+')','Quake data: M'+g.mag+', '+g.wilayah+', depth '+g.dalam+' ('+bmkgTag('gempa')+')'));
+    ai(inc,'korelasi',lbl('Info gempa BMKG cocok dengan getaran sensor lokal, jadi konfirmasinya makin kuat.','The BMKG quake data matches the local shake sensors, which strengthens the confirmation.'));});
+  ai(inc,'korelasi',lbl('Aturannya, satu sensor saja tidak cukup. Butuh minimal '+S.delay.gempa+' titik aktif dalam 5 detik untuk membedakan gempa dari truk lewat.','The rule is that one sensor is not enough. At least '+S.delay.gempa+' points must fire within 5 seconds to tell a quake from a passing truck.'));
   const vp=22;
   HL.forEach(function(h){
     const d=Math.hypot(h.cx-epi.x,h.cy-epi.y);
@@ -495,50 +527,51 @@ function quakeHit(inc,h){
   s.state='alert';s.last=clock();
   inc.hits.push({id:h.id,t:S.t});
   const n=inc.hits.length;
-  if(n<=3)ev(inc,'deteksi','Sensor getar','Getaran terdeteksi di '+hl(h)+' (puncak '+(0.05+Math.random()*0.07).toFixed(2)+' g, nilai contoh)');
-  else if(n===5||n===8)ev(inc,'deteksi','Sensor getar',n+' titik getar aktif');
-  setAff(inc,h,1,'Getaran terdeteksi');
+  const SG=lbl('Sensor getar','Shake sensor');
+  if(n<=3)ev(inc,'deteksi',SG,lbl('Getaran terdeteksi di '+hl(h)+' (puncak '+(0.05+Math.random()*0.07).toFixed(2)+' g, nilai contoh)','Shaking detected at '+hl(h)+' (peak '+(0.05+Math.random()*0.07).toFixed(2)+' g, example value)'));
+  else if(n===5||n===8)ev(inc,'deteksi',SG,n+lbl(' titik getar aktif',' shake points active'));
+  setAff(inc,h,1,lbl('Getaran terdeteksi','Shaking detected'));
   const win=inc.hits.filter(function(x){return S.t-x.t<=5;}).length;
   if(!S.quake.confirmed&&win>=S.delay.gempa){
     S.quake.confirmed=true;
-    ai(inc,'korelasi',win+' titik aktif dalam 5 dtk (butuh '+S.delay.gempa+') → guncangan terkonfirmasi, bukan getaran lokal.');
-    const mmi=win>=7?'sedang–kuat':(win>=5?'sedang':'ringan');
-    ai(inc,'sinyal','Perkiraan guncangan lokal: '+mmi+' (dari sensor MEMS, bukan data resmi).');
+    ai(inc,'korelasi',lbl(win+' titik aktif dalam 5 dtk, dan syaratnya '+S.delay.gempa+', jadi guncangannya terkonfirmasi dan bukan getaran lokal.',win+' points fired within 5 s against a requirement of '+S.delay.gempa+', so the shaking is confirmed and not just local vibration.'));
+    const mmi=win>=7?lbl('sedang sampai kuat','moderate to strong'):(win>=5?lbl('sedang','moderate'):lbl('ringan','light'));
+    ai(inc,'sinyal',lbl('Perkiraan guncangan lokal: '+mmi+', dari sensor MEMS dan bukan data resmi.','Estimated local shaking: '+mmi+', from MEMS sensors rather than official data.'));
     raise(inc,2);
   }
   recompute();
 }
 TYPE.gempa.lv={
- 1:function(i){ev(i,'konfirmasi','AI','Getaran terdeteksi di beberapa titik. Menunggu konfirmasi multi-titik');},
+ 1:function(i){ev(i,'konfirmasi','AI',lbl('Getaran terdeteksi di beberapa titik. Menunggu konfirmasi multi-titik','Shaking detected at several points. Waiting for multi-point confirmation'));},
  2:function(i){
-   i.forceOpen=true;HL.forEach(function(h){setAff(i,h,2,'Siaga gempa: keluar ke titik kumpul');h.siren=true;});
-   ev(i,'aksi','Aturan','Guncangan terkonfirmasi di '+i.hits.length+' titik → siaga gempa');
-   ev(i,'aksi','Aturan','Gerbang & palang DIBUKA (jalur evakuasi). Kunci otomatis pintu/gerbang DIBLOKIR selama gempa');
-   ev(i,'aksi','Aturan','Sirine evakuasi & lampu jalur ke titik kumpul dinyalakan');
-   notify(i,'seluruh warga + pengurus','Gempa: keluar rumah dengan aman, menuju titik kumpul');
-   ai(i,'dasar','Aturan keselamatan tetap: pintu tidak pernah dikunci otomatis saat gempa.');
+   i.forceOpen=true;HL.forEach(function(h){setAff(i,h,2,lbl('Siaga gempa, keluar ke titik kumpul','Quake alert, move to the assembly point'));h.siren=true;});
+   ev(i,'aksi',RUL,lbl('Guncangan terkonfirmasi di '+i.hits.length+' titik, jadi siaga gempa','Shaking confirmed at '+i.hits.length+' points, so the quake alert begins'));
+   ev(i,'aksi',RUL,lbl('Gerbang dan palang DIBUKA sebagai jalur evakuasi. Kunci otomatis pintu dan gerbang DIBLOKIR selama gempa','The gate and barrier OPEN as an evacuation route. Automatic locking of doors and gates is BLOCKED during the quake'));
+   ev(i,'aksi',RUL,lbl('Sirine evakuasi dan lampu jalur ke titik kumpul dinyalakan','The evacuation siren and the lights along the route to the assembly point come on'));
+   notify(i,lbl('seluruh warga dan pengurus','all residents and the committee'),lbl('Gempa. Keluar rumah dengan aman, menuju titik kumpul','Earthquake. Leave the house safely and head for the assembly point'));
+   ai(i,'dasar',lbl('Aturan keselamatannya tetap: pintu tidak pernah dikunci otomatis saat gempa.','The safety rule holds: doors are never locked automatically during an earthquake.'));
    applyGate();},
  3:function(i){
-   ev(i,'tindak','Sistem','Pendataan "aman / butuh bantuan" dimulai ke seluruh rumah');
+   ev(i,'tindak',SYS,lbl('Pendataan "aman atau butuh bantuan" dimulai ke seluruh rumah','A roll call of "safe or needs help" starts across every house'));
    const silent=pick(HL);i.roll={};i.silent=silent.id;
    HL.forEach(function(h){
      if(h===silent)return;
      const need=h.evak&&Math.random()<0.6;
      incAfter(i,4+Math.random()*28,function(){
        h.roll=need?'bantuan':'aman';i.roll[h.id]=h.roll;
-       setAff(i,h,need?3:0,need?'Butuh bantuan evakuasi':'Menyatakan aman',true);
+       setAff(i,h,need?3:0,need?lbl('Butuh bantuan evakuasi','Needs help evacuating'):lbl('Menyatakan aman','Reported safe'),true);
        recompute();mark('alerts');
        const n=Object.keys(i.roll).length;
        if(n===HL.length-1)rollDone(i);
      });
    });
-   incAfter(i,40,function(){ev(i,'tindak','Sistem','40 dtk tanpa jawaban dari '+hl(H[i.silent])+': satpam diminta cek manual');setAff(i,H[i.silent],2,'Belum menjawab: cek manual',true);recompute();});
+   incAfter(i,40,function(){ev(i,'tindak',SYS,lbl('40 dtk tanpa jawaban dari '+hl(H[i.silent])+', jadi satpam diminta cek manual','40 s with no answer from '+hl(H[i.silent])+', so the guard is asked to check in person'));setAff(i,H[i.silent],2,lbl('Belum menjawab, perlu cek manual','No answer yet, needs a manual check'),true);recompute();});
  }
 };
 function rollDone(i){
   const v=Object.values(i.roll),a=v.filter(function(x){return x==='aman';}).length,b=v.length-a;
-  ev(i,'tindak','Sistem','Pendataan selesai: '+a+' aman, '+b+' butuh bantuan, 1 belum menjawab ('+i.silent+')');
-  ai(i,'saran','Prioritas satpam: rumah "butuh bantuan", lalu '+i.silent+' (belum menjawab).');
+  ev(i,'tindak',SYS,lbl('Pendataan selesai: '+a+' aman, '+b+' butuh bantuan, 1 belum menjawab ('+i.silent+')','Roll call done: '+a+' safe, '+b+' need help, 1 has not answered ('+i.silent+')'));
+  ai(i,'saran',lbl('Prioritas satpam: rumah yang butuh bantuan dulu, lalu '+i.silent+' yang belum menjawab.','Guard priority: the houses that need help first, then '+i.silent+', which has not answered.'));
 }
 function tickQuake(){
   const q=S.quake;if(!q){S.shake=0;return;}
@@ -546,39 +579,39 @@ function tickQuake(){
   const tau=S.t-q.start;
   S.shake=tau<3?0:(tau<5?(tau-3)/2:(tau<32?Math.exp(-(tau-5)/9):0));
   if(tau>14&&!q.confirmed&&!q.noted){q.noted=true;
-    ev(inc,'konfirmasi','AI','Hanya '+inc.hits.length+' titik aktif (butuh '+S.delay.gempa+'): TIDAK terkonfirmasi sebagai gempa');
-    ai(inc,'skor','Tidak memenuhi syarat multi-titik → dicatat saja.');
+    ev(inc,'konfirmasi','AI',lbl('Hanya '+inc.hits.length+' titik aktif padahal syaratnya '+S.delay.gempa+', jadi TIDAK terkonfirmasi sebagai gempa','Only '+inc.hits.length+' points fired against a requirement of '+S.delay.gempa+', so this is NOT confirmed as an earthquake'));
+    ai(inc,'skor',lbl('Tidak memenuhi syarat multi-titik, jadi hanya dicatat.','The multi-point requirement is not met, so it is only logged.'));
     closeInc(inc,'ditahan');}
 }
 
 function startPetir(){
-  if(S.petir){toast('Mode petir sudah berjalan.');return;}
+  if(S.petir){toast(lbl('Mode petir sudah berjalan.','Storm mode is already running.'));return;}
   const inc=openInc('petir',null,{cluster:true});
   S.petir={inc:inc.id,start:S.t,next:S.t+1.5,rain:0};
-  ev(inc,'deteksi',bmkgSrc(),'Peringatan dini cuaca: hujan lebat disertai petir & angin kencang, ±20 menit lagi ('+bmkgTag()+')');
-  ai(inc,'sinyal','Sumber: peringatan dini cuaca BMKG ('+bmkgTag()+'). Pemakaian komersial data BMKG perlu izin tertulis (PTSP).');
-  ai(inc,'saran','Saran ke warga: amankan barang di luar, parkir jauh dari pohon, cabut alat elektronik sensitif.');
-  notify(inc,'seluruh warga','Peringatan dini cuaca: badai petir ±20 menit lagi. Amankan barang di luar & cabut alat elektronik sensitif');
-  ai(inc,'dasar','Semua aksi mode petir bersifat bisa dibalik (relay listrik), jadi tidak perlu verifikasi manusia.');
+  ev(inc,'deteksi',bmkgSrc(),lbl('Peringatan dini cuaca: hujan lebat disertai petir dan angin kencang, sekitar 20 menit lagi ('+bmkgTag()+')','Weather warning: heavy rain with lightning and strong wind, in about 20 minutes ('+bmkgTag()+')'));
+  ai(inc,'sinyal',lbl('Sumbernya peringatan dini cuaca BMKG ('+bmkgTag()+'). Pemakaian komersial data BMKG perlu izin tertulis lewat PTSP.','The source is the BMKG weather warning ('+bmkgTag()+'). Commercial use of BMKG data needs written permission through PTSP.'));
+  ai(inc,'saran',lbl('Saran ke warga: amankan barang di luar, parkir jauh dari pohon, dan cabut alat elektronik yang sensitif.','Advice to residents: secure loose items outside, park away from trees, and unplug sensitive electronics.'));
+  notify(inc,lbl('seluruh warga','all residents'),lbl('Peringatan dini cuaca: badai petir sekitar 20 menit lagi. Amankan barang di luar dan cabut alat elektronik sensitif','Weather warning: a thunderstorm in about 20 minutes. Secure loose items outside and unplug sensitive electronics'));
+  ai(inc,'dasar',lbl('Semua aksi mode petir bisa dibalik, karena hanya relay listrik, jadi tidak perlu verifikasi manusia.','Every action in storm mode is reversible, since it is only the power relay, so no human verification is needed.'));
   raise(inc,1);
   const cands=HL.slice().sort(function(){return Math.random()-0.5;}).slice(0,4);
   cands.forEach(function(h,idx){incAfter(inc,9+idx*7,function(){surge(inc,h);});});
-  incAfter(inc,48,function(){ev(inc,'tindak','Sistem','Petir menjauh. Listrik dipulihkan otomatis');closeInc(inc,'selesai');});
+  incAfter(inc,48,function(){ev(inc,'tindak',SYS,lbl('Petir menjauh. Listrik dipulihkan otomatis','The storm moves away. Power is restored automatically'));closeInc(inc,'selesai');});
 }
-TYPE.petir.lv={1:function(i){ev(i,'aksi','Aturan','Mode petir aktif: perangkat sensitif dialihkan ke baterai hub; relay listrik siap memutus bila ada lonjakan');notify(i,'pengurus','mode petir aktif di cluster');}};
+TYPE.petir.lv={1:function(i){ev(i,'aksi',RUL,lbl('Mode petir aktif: perangkat sensitif dialihkan ke baterai hub, dan relay listrik siap memutus kalau ada lonjakan','Storm mode on: sensitive devices switch to the hub battery, and the power relay is ready to cut on a surge'));notify(i,lbl('pengurus','the committee'),lbl('mode petir aktif di cluster','storm mode is active in the cluster'));}};
 function surge(inc,h){
   S.flash=1;
   const mon=sensOn(h,'listrik');
   if(mon){
     mon.state='alert';mon.last=clock();
-    ev(inc,'deteksi','Sensor listrik','Lonjakan tegangan di '+hl(h)+' (±1.9 kV, nilai contoh); SPD menahan');
-    setAff(inc,h,1,'Lonjakan tegangan (mode petir)');
+    ev(inc,'deteksi',lbl('Sensor listrik','Power sensor'),lbl('Lonjakan tegangan di '+hl(h)+', sekitar 1,9 kV (nilai contoh), dan SPD menahannya','Voltage surge at '+hl(h)+', about 1.9 kV (example value), held by the surge protector'));
+    setAff(inc,h,1,lbl('Lonjakan tegangan, mode petir','Voltage surge, storm mode'));
     h.power=false;inc.cut.push(h);
-    ev(inc,'aksi','Aturan','Relay memutus listrik '+hl(h)+' sementara; sensor keamanan tetap hidup lewat baterai hub');
+    ev(inc,'aksi',RUL,lbl('Relay memutus listrik '+hl(h)+' sementara, dan sensor keamanan tetap hidup lewat baterai hub','The relay cuts power at '+hl(h)+' temporarily, while the security sensors stay alive on the hub battery'));
   }else{
-    ev(inc,'konfirmasi','AI',hl(h)+' pemantau listrik/relay offline: lonjakan tidak terdeteksi. Hanya bisa kirim peringatan umum');
-    setAff(inc,h,1,'Tanpa proteksi aktif: cabut peralatan');
-    notify(inc,'pemilik '+hl(h),'ada petir dekat, cabut peralatan elektronik sensitif');
+    ev(inc,'konfirmasi','AI',lbl(hl(h)+' pemantau listrik dan relaynya offline, jadi lonjakan tidak terdeteksi dan hanya bisa dikirim peringatan umum',hl(h)+' has its power monitor and relay offline, so the surge is not detected and only a general warning can go out'));
+    setAff(inc,h,1,lbl('Tanpa proteksi aktif, cabut peralatan','No active protection, unplug devices'));
+    notify(inc,lbl('pemilik ','owner of ')+hl(h),lbl('ada petir dekat, cabut peralatan elektronik sensitif','lightning nearby, unplug sensitive electronics'));
   }
   recompute();
 }
@@ -596,17 +629,17 @@ function startPalsu(){
   if(v==='kucing'){
     const c=HL.filter(function(h){return sensOn(h,'cctv');});const h=c.length?pick(c):pick(HL);
     const inc=openInc('palsu',h.id,{variant:v});
-    ai(inc,'dasar','Jenis kejadian: gerakan di halaman. Sensor aktif: '+onlineList(h)+'.');
-    if(sensOn(h,'cctv')){trigger(inc,h,'cctv',0,'Kamera luar '+hl(h)+': objek kecil bergerak di halaman (kepercayaan "hewan" 0.66)',0.08);}
-    else{trigger(inc,h,'jendela',0,'Sensor jendela '+hl(h)+': getaran ringan (kemungkinan angin/hewan)',0.10);}
-    incAfter(inc,S.delay.ai+4,function(){ai(inc,'korelasi','Objek kecil, tanpa pola membobol → kemungkinan kucing. Tidak ada sinyal pendukung dari sensor lain.');});
+    ai(inc,'dasar',lbl('Jenis kejadian: gerakan di halaman. Sensor aktif: '+onlineList(h)+'.','Event type: movement in the yard. Active sensors: '+onlineList(h)+'.'));
+    if(sensOn(h,'cctv')){trigger(inc,h,'cctv',0,lbl('Kamera luar '+hl(h)+': objek kecil bergerak di halaman (kepercayaan "hewan" 0.66)','Outdoor camera at '+hl(h)+': a small object moving in the yard ("animal" confidence 0.66)'),0.08);}
+    else{trigger(inc,h,'jendela',0,lbl('Sensor jendela '+hl(h)+': getaran ringan, kemungkinan angin atau hewan','Window sensor at '+hl(h)+': light vibration, probably wind or an animal'),0.10);}
+    incAfter(inc,S.delay.ai+4,function(){ai(inc,'korelasi',lbl('Objeknya kecil dan tanpa pola membobol, jadi kemungkinan kucing. Tidak ada sinyal pendukung dari sensor lain.','The object is small and shows no break-in pattern, so most likely a cat. No other sensor backs it up.'));});
     incAfter(inc,S.delay.ai+9,function(){closeInc(inc,'ditahan');});
   }else{
     const c=HL.filter(function(h){return sensOn(h,'getar');});const h=pick(c);
     const inc=openInc('palsu',h.id,{variant:v});
-    ai(inc,'dasar','Jenis kejadian: getaran di satu rumah. Sensor getar aktif di cluster: '+c.length+'.');
-    trigger(inc,h,'getar',0,'Sensor getar '+hl(h)+': getaran singkat 0.3 dtk (mirip kendaraan berat lewat)',0.0);
-    incAfter(inc,S.delay.ai+1,function(){ai(inc,'korelasi','Hanya 1 dari '+c.length+' titik getar yang aktif (butuh ≥ '+S.delay.gempa+') → bukan gempa.');});
+    ai(inc,'dasar',lbl('Jenis kejadian: getaran di satu rumah. Sensor getar aktif di cluster: '+c.length+'.','Event type: vibration at one house. Active shake sensors in the cluster: '+c.length+'.'));
+    trigger(inc,h,'getar',0,lbl('Sensor getar '+hl(h)+': getaran singkat 0,3 dtk, mirip kendaraan berat lewat','Shake sensor at '+hl(h)+': a brief 0.3 s vibration, like a heavy vehicle passing'),0.0);
+    incAfter(inc,S.delay.ai+1,function(){ai(inc,'korelasi',lbl('Hanya 1 dari '+c.length+' titik getar yang aktif, padahal syaratnya minimal '+S.delay.gempa+', jadi ini bukan gempa.','Only 1 of '+c.length+' shake points fired, against a requirement of at least '+S.delay.gempa+', so this is not an earthquake.'));});
     incAfter(inc,S.delay.ai+9,function(){closeInc(inc,'ditahan');});
   }
 }
@@ -615,24 +648,24 @@ function startSensorMati(){
   const h=pickTarget();
   const order=['cctv','jendela','pintu','getar','banjir','listrik','asap'];
   const key=order.find(function(k){return h.sens[k]&&h.sens[k].state==='online';});
-  if(!key){toast(hl(h)+': semua sensor yang bisa dimatikan sudah offline.');return;}
+  if(!key){toast(lbl(hl(h)+': semua sensor yang bisa dimatikan sudah offline.',hl(h)+': every sensor that can be killed is already offline.'));return;}
   killSensor(h,key);
 }
 function killSensor(h,key){
   const s=h.sens[key];if(!s||s.pasif||s.state==='offline')return;
   s.state='offline';h.warn=true;
   const inc=openInc('sensor',h.id,{key:key});inc.state='menunggu_teknisi';
-  ev(inc,'deteksi','Sistem',SENS[key].n+' '+hl(h)+': heartbeat hilang 30 dtk → OFFLINE');
-  ai(inc,'sinyal','Perangkat berhenti mengirim detak (heartbeat). Penyebab dugaan: baterai/jaringan/rusak.');
-  ai(inc,'dasar','Bukan tanda pencurian, tetapi menjadi TITIK BUTA: kejadian di zona ini bisa tak terdeteksi.');
-  ai(inc,'saran','Saran: jadwalkan teknisi dan patroli manual sementara di zona ini.');
-  inc.lvl=1;notify(inc,'pengurus',SENS[key].n+' '+hl(h)+' offline, jadwalkan teknisi');
+  ev(inc,'deteksi',SYS,SENS[key].n+' '+hl(h)+lbl(': heartbeat hilang 30 dtk, jadi OFFLINE',': heartbeat lost for 30 s, so OFFLINE'));
+  ai(inc,'sinyal',lbl('Perangkat berhenti mengirim detak. Dugaan penyebabnya baterai, jaringan, atau kerusakan.','The device stopped sending its heartbeat. Likely causes are the battery, the network, or a fault.'));
+  ai(inc,'dasar',lbl('Ini bukan tanda pencurian, tetapi jadi TITIK BUTA, karena kejadian di zona ini bisa tidak terdeteksi.','This is not a sign of burglary, but it creates a BLIND SPOT, because events in this zone may go undetected.'));
+  ai(inc,'saran',lbl('Saran: jadwalkan teknisi dan patroli manual sementara di zona ini.','Advice: schedule a technician and patrol this zone on foot in the meantime.'));
+  inc.lvl=1;notify(inc,lbl('pengurus','the committee'),SENS[key].n+' '+hl(h)+lbl(' offline, jadwalkan teknisi',' is offline, schedule a technician'));
   mark('houses');recompute();
 }
 function restoreSensor(h,key){
   const s=h.sens[key];if(!s||s.state!=='offline')return;
   s.state='online';
-  active().filter(function(i){return i.type==='sensor'&&i.house===h.id&&i.key===key;}).forEach(function(i){ev(i,'tindak','Teknisi','Sensor dipulihkan (simulasi)');closeInc(i,'selesai','Pengurus');});
+  active().filter(function(i){return i.type==='sensor'&&i.house===h.id&&i.key===key;}).forEach(function(i){ev(i,'tindak',lbl('Teknisi','Technician'),lbl('Sensor dipulihkan (simulasi)','Sensor restored (simulated)'));closeInc(i,'selesai',lbl('Pengurus','Committee'));});
   h.warn=Object.keys(h.sens).some(function(k){return h.sens[k].state==='offline';});
   mark('houses');
 }
@@ -640,15 +673,15 @@ function toggleSensor(hid,key){const h=H[hid],s=h.sens[key];if(!s||s.pasif)retur
 function setNet(on){
   if(S.net===on)return;S.net=on;
   const anyInc=active()[0]||null;
-  if(!on){ev(anyInc,'sistem','Sistem','INTERNET PUTUS: hub cluster pindah ke mode lokal. AI cloud & notifikasi HP tidak tersedia; aturan baku, sirine & alert ke pos tetap jalan');
-    active().forEach(function(i){ai(i,'dasar','Internet putus: mode aturan baku. Ringkasan AI dimatikan; SOP dan alarm lokal tetap berjalan.');});}
-  else{ev(anyInc,'sistem','Sistem','Internet tersambung kembali. '+S.pending.length+' notifikasi tertunda dikirim');
-    S.pending.forEach(function(p){const inc=byId(p.inc);if(inc)ev(inc,'aksi','Sistem','Notifikasi tertunda terkirim ke '+p.who+': '+p.text);});S.pending=[];}
+  if(!on){ev(anyInc,'sistem',SYS,lbl('INTERNET PUTUS: hub cluster pindah ke mode lokal. AI cloud dan notifikasi HP tidak tersedia, sedangkan aturan baku, sirine, dan alert ke pos tetap jalan','INTERNET DOWN: the cluster hub switches to local mode. Cloud AI and phone notifications are unavailable, while the baseline rules, sirens and alerts to the guard post keep running'));
+    active().forEach(function(i){ai(i,'dasar',lbl('Internet putus, jadi mode aturan baku. Ringkasan AI dimatikan, sedangkan SOP dan alarm lokal tetap berjalan.','The internet is down, so baseline rule mode applies. AI summaries are off, while the SOP and local alarms keep running.'));});}
+  else{ev(anyInc,'sistem',SYS,lbl('Internet tersambung kembali. '+S.pending.length+' notifikasi tertunda dikirim','Internet is back. '+S.pending.length+' queued notifications sent'));
+    S.pending.forEach(function(p){const inc=byId(p.inc);if(inc)ev(inc,'aksi',SYS,lbl('Notifikasi tertunda terkirim ke ','Queued notification delivered to ')+p.who+': '+p.text);});S.pending=[];}
   mark('alerts','ai','netband','timeline');
 }
 function toggleChk(id,i){
   const inc=byId(id);if(!inc)return;const c=inc.chk[i];if(!c||S.role==='pemilik')return;
-  c.done=!c.done;if(c.done){ev(inc,'tindak',ROLE[S.role].short,'Dikerjakan: '+c.t);}
+  c.done=!c.done;if(c.done){ev(inc,'tindak',ROLE[S.role].short,lbl('Dikerjakan: ','Done: ')+c.t);}
   mark('sop','timeline','alerts');
 }
 function closeManual(id){
@@ -668,7 +701,7 @@ function evakVisible(h){
   return h.evak&&active().some(function(i){return i.type==='banjir'||i.type==='gempa'||i.type==='kebakaran'||i.house===h.id;});
 }
 function logAccess(hid,tab,res){
-  const who=S.role==='pemilik'?('Pemilik '+hl(H[S.ownerHouse])):ROLE[S.role].label;
+  const who=S.role==='pemilik'?(lbl('Pemilik ','Owner of ')+hl(H[S.ownerHouse])):ROLE[S.role].label;
   S.access.unshift({c:clock(),role:S.role,who:who,house:hid,tab:tab,res:res,owner:S.ownerHouse});
   if(S.access.length>200)S.access.length=200;mark('log');
 }

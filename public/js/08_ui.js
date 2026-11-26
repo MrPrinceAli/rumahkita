@@ -101,7 +101,7 @@ function renderFlood(){
   el.innerHTML='<div class="row sp"><span class="note">'+ic('water',14)+' '+lbl('Potensi banjir','Flood risk')+'</span><b style="color:'+(f.cat==='TINGGI'?'var(--darurat)':f.cat==='SEDANG'?'var(--waspada)':'var(--aman)')+'">'+f.cat+'</b></div>'+
     '<div class="bar"><i style="width:'+Math.round(f.score*100)+'%"></i></div>'+
     '<div class="note">'+lbl('Skor ','Score ')+f.score.toFixed(2)+lbl(' · muka air saluran ',' · channel water level ')+f.w.toFixed(2)+' m</div>'+
-    '<div class="note">'+lbl('Patok CCTV jalan: ','Street camera gauge: ')+'<b style="color:'+pcol+'">'+pc.toUpperCase()+'</b>'+lbl(' · hujan ',' · rain ')+bmkgTag('cuaca')+'</div>';
+    '<div class="note">'+lbl('Patok CCTV jalan: ','Street camera gauge: ')+'<b style="color:'+pcol+'">'+patokLab(pc).toUpperCase()+'</b>'+lbl(' · hujan ',' · rain ')+bmkgTag('cuaca')+'</div>';
 }
 function topInc(){let b=null;visibleIncs().forEach(function(i){if(!i.closed&&(!b||i.lvl>b.lvl))b=i;});return b;}
 function renderBand(){
@@ -257,6 +257,10 @@ const PHLAB={deteksi:['deteksi','detect'],konfirmasi:['konfirmasi','confirm'],ak
 function phLab(f){const t=PHLAB[f];return t?lbl(t[0],t[1]):f;}
 const TABLAB={ringkas:['Ringkas','Summary'],penghuni:['Penghuni','Residents'],sensor:['Sensor','Sensors'],kamera:['Kamera','Camera']};
 const ZONALAB={rendah:['rendah','low'],sedang:['sedang','mid'],tinggi:['tinggi','high']};
+const PATOKLAB={hijau:['hijau','green'],kuning:['kuning','yellow'],merah:['merah','red']};
+function patokLab(x){const t=PATOKLAB[x]||[x,x];return lbl(t[0],t[1]);}
+const RAINLAB={tinggi:['tinggi','high'],sedang:['sedang','medium'],rendah:['rendah','low']};
+function rainLab(r){const t=RAINLAB[r]||[r,r];return lbl(t[0],t[1]);}
 function zonaLab(z){const t=ZONALAB[z];return t?lbl(t[0],t[1]):z;}
 function tabLabel(t){const x=TABLAB[t];return x?lbl(x[0],x[1]):t;}
 function renderStepper(){
@@ -276,7 +280,7 @@ function renderBMKG(){
   const q=BMKG.quake(),cw=BMKG.cuaca();
   let h='<div class="seg" style="margin-bottom:8px;width:100%"><button style="flex:1" data-act="bmkgmode" data-m="replay" aria-pressed="'+(!live)+'">'+lbl('Putar ulang','Replay')+'</button><button style="flex:1" data-act="bmkgmode" data-m="live" aria-pressed="'+live+'"'+(can?'':' disabled title="'+lbl('Butuh server (Vercel)','Needs the server (Vercel)')+'"')+'>'+lbl('Langsung','Live')+'</button></div>';
   h+='<div class="bm"><h6><span>'+ic('rain',12)+' '+lbl('Prakiraan 3 jam','Next 3 hours')+'</span><span class="src '+(cl?'live':'rep')+'">'+(cl?lbl('Sumber: BMKG','Source: BMKG'):lbl('DATA FIKTIF','FICTIONAL'))+'</span></h6>'+
-     cw.map(function(c){return '<div class="cw"><b>'+esc(c.jam)+'</b><span>'+esc(c.desc)+(c.t!=null?' · '+c.t+'°C':'')+'</span><span class="hjn '+c.hujan+'">'+c.hujan+'</span></div>';}).join('')+
+     cw.map(function(c){return '<div class="cw"><b>'+esc(c.jam)+'</b><span>'+esc(c.desc)+(c.t!=null?' · '+c.t+'°C':'')+'</span><span class="hjn '+c.hujan+'">'+rainLab(c.hujan)+'</span></div>';}).join('')+
      '<div class="note" style="margin-top:4px">'+esc(BMKG.peringatan())+'</div></div>';
   h+='<div class="bm"><h6><span>'+ic('vib',12)+' '+lbl('Gempa terkini','Latest earthquake')+'</span><span class="src '+(ql?'live':'rep')+'">'+(ql?lbl('Sumber: BMKG','Source: BMKG'):lbl('DATA FIKTIF','FICTIONAL'))+'</span></h6>'+
      '<div><b>M'+esc(q.mag)+'</b> · '+esc(q.wilayah)+'</div><div class="note">'+lbl('Kedalaman ','Depth ')+esc(q.dalam)+' · '+esc(q.waktu)+(q.dirasakan?lbl(' · dirasakan ',' · felt ')+esc(q.dirasakan):'')+'</div></div>';
@@ -323,7 +327,7 @@ function renderDrawer(){
     if(p.own&&h.sens.kunci)b+='<div style="margin-top:10px"><button class="btn sm" data-act="door" data-id="'+h.id+'">'+ic('lock',13)+(h.door==='terkunci'?lbl('Buka kunci pintu','Unlock the door'):lbl('Kunci pintu','Lock the door'))+'</button></div>';
     b+='<div class="note" style="margin-top:10px">'+lbl('Semua data rumah ini fiktif.','Everything about this house is invented.')+'</div>';
   }else if(T==='penghuni'){
-    if(p.names)b=h.mem.map(function(m){return '<div class="mem"><b>'+esc(m[0])+'</b><span class="note">'+esc(m[1])+' · '+m[2]+' th</span>'+(m[3]?'<small>'+esc(m[3])+'</small>':'')+'</div>';}).join('');
+    if(p.names)b=h.mem.map(function(m){return '<div class="mem"><b>'+esc(m[0])+'</b><span class="note">'+esc(m[1])+' · '+m[2]+lbl(' th',' yrs')+'</span>'+(m[3]?'<small>'+esc(m[3])+'</small>':'')+'</div>';}).join('');
     else{
       b='<div class="note" style="margin-bottom:8px">'+h.mem.length+lbl(' penghuni. Nama hanya terlihat oleh pemilik rumah.',' residents. Names are visible to the owner only.')+'</div>';
       if(p.evakFlag)b+='<div class="box warnb"><h5>'+ic('users',13)+' '+lbl('Butuh bantuan evakuasi','Needs help evacuating')+'</h5><div class="note">'+lbl('Ditampilkan karena ada insiden aktif. Rincian kondisinya tidak ditampilkan.','Shown because an incident is active. No details of the condition are shown.')+'</div></div>';
