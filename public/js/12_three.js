@@ -672,15 +672,71 @@ function lamps3(){
     det(DET.lampuKepala,l[0]+1.0,l[1],b+4.62,1,1,1,0);
   });
 }
-function person3(S3,color){
-  const g=new THREE.Group(),m=mat3(color,0.85);
-  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.26,0.85,4,8),m);body.position.y=0.85;body.castShadow=true;
-  const head=new THREE.Mesh(new THREE.SphereGeometry(0.22,10,8),m);head.position.y=1.62;head.castShadow=true;
-  g.add(body);g.add(head);S3.add(g);return g;
+/* Sosok orang. Kapsul berkepala bola terlihat seperti mainan di tengah scene
+   sedetail ini, jadi tubuhnya dipecah: kaki, badan, lengan, leher, kepala.
+   Dibagi dua geometri — "pakaian" dan "kulit" — supaya warnanya bisa beda,
+   dan masing-masing digabung jadi satu buffer agar tetap murah. */
+function personGeos(){
+  if(GEOC._pBaju)return {baju:GEOC._pBaju,kulit:GEOC._pKulit,gelap:GEOC._pGelap};
+  const put=function(arr,geo,x,y,z,rz){
+    const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,rz||0));
+    arr.push({g:geo,m:m4().compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1))});
+  };
+  const baju=[],kulit=[];
+  /* kaki */
+  put(baju,cylG(0.085,0.075,0.82,7),-0.105,0.41,0);
+  put(baju,cylG(0.085,0.075,0.82,7), 0.105,0.41,0);
+  /* badan: sedikit mengerucut ke pinggang */
+  put(baju,cylG(0.175,0.145,0.62,9),0,1.13,0);
+  put(baju,new THREE.SphereGeometry(0.175,9,7),0,1.44,0);   /* bahu */
+  /* lengan: bagian atas berlengan baju, bawahnya kulit. Kalau seluruhnya
+     warna kulit, lengan terlihat seperti tongkat melayang di samping badan. */
+  put(baju,cylG(0.062,0.057,0.32,6),-0.212,1.28,0, 0.1);
+  put(baju,cylG(0.062,0.057,0.32,6), 0.212,1.28,0,-0.1);
+  put(kulit,cylG(0.052,0.048,0.3,6),-0.235,0.98,0, 0.1);
+  put(kulit,cylG(0.052,0.048,0.3,6), 0.235,0.98,0,-0.1);
+  put(kulit,new THREE.SphereGeometry(0.052,7,6),-0.244,0.83,0);
+  put(kulit,new THREE.SphereGeometry(0.052,7,6), 0.244,0.83,0);
+  /* leher + kepala */
+  put(kulit,cylG(0.055,0.055,0.09,6),0,1.52,0);
+  put(kulit,new THREE.SphereGeometry(0.105,11,9),0,1.655,0);
+  /* rambut & sepatu: warna gelap yang sama untuk semua, jadi satu geometri
+     terpisah. Tanpa keduanya, kepala jadi bola polos dan kaki menggantung. */
+  const gelap=[];
+  const hair=new THREE.SphereGeometry(0.112,11,8,0,Math.PI*2,0,Math.PI*0.62);
+  put(gelap,hair,0,1.66,0);
+  put(gelap,boxG(0.11,0.055,0.23),-0.105,0.028,0.03);
+  put(gelap,boxG(0.11,0.055,0.23), 0.105,0.028,0.03);
+  GEOC._pBaju=mergeGeos(baju);GEOC._pKulit=mergeGeos(kulit);GEOC._pGelap=mergeGeos(gelap);
+  return {baju:GEOC._pBaju,kulit:GEOC._pKulit,gelap:GEOC._pGelap};
 }
-function people3(S3,n,color){
-  const im=new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.26,0.95,4,8),mat3(color,0.85),n);
-  im.castShadow=true;im.count=0;S3.add(im);im.userData.o=new THREE.Object3D();return im;
+const KULIT=0xC89A74;
+function person3(S3,color,topi){
+  const g=new THREE.Group(),G=personGeos();
+  const b=new THREE.Mesh(G.baju,mat3(color,0.85));b.castShadow=true;
+  const k=new THREE.Mesh(G.kulit,mat3(KULIT,0.9));k.castShadow=true;
+  const d=new THREE.Mesh(G.gelap,mat3(0x2B2A28,0.85));d.castShadow=true;
+  g.add(b);g.add(k);g.add(d);
+  if(topi){ /* satpam: topi pet, biar kebaca siapa dia dari jauh */
+    const t=new THREE.Mesh(cylG(0.125,0.125,0.07,10),mat3(color,0.8));t.position.y=1.75;g.add(t);
+    const v=new THREE.Mesh(boxG(0.22,0.025,0.12),mat3(color,0.8));v.position.set(0,1.73,0.14);g.add(v);
+  }
+  S3.add(g);return g;
+}
+function people3(S3,n){
+  const G=personGeos();
+  const baju=new THREE.InstancedMesh(G.baju,mat3(0xffffff,0.85),n);
+  const kulit=new THREE.InstancedMesh(G.kulit,mat3(KULIT,0.9),n);
+  const gelap=new THREE.InstancedMesh(G.gelap,mat3(0x2B2A28,0.85),n);
+  baju.castShadow=kulit.castShadow=gelap.castShadow=true;
+  baju.count=kulit.count=gelap.count=0;
+  /* warna baju berbeda-beda supaya warga tidak terlihat seperti kloningan */
+  const warna=[0x3E5C8A,0xB5503F,0x4A7A5C,0x8A6AA8,0xC9A14A,0x37474F,0xD7DCE2,0x7C5E4A];
+  for(let i=0;i<n;i++)baju.setColorAt(i,new THREE.Color(warna[i%warna.length]));
+  if(baju.instanceColor)baju.instanceColor.needsUpdate=true;
+  S3.add(baju);S3.add(kulit);S3.add(gelap);
+  return {baju:baju,kulit:kulit,gelap:gelap,o:new THREE.Object3D(),count:0,
+    instanceMatrix:baju.instanceMatrix,userData:{o:new THREE.Object3D()}};
 }
 function rain3(S3){
   const n=2200,pos=new Float32Array(n*3);
@@ -774,9 +830,9 @@ function build3(){
   const water=new THREE.Mesh(wg,M3.banjir);water.position.set(0,0,6);water.visible=false;
   S3.add(water);V3.water=water;
   V3.rain=rain3(S3);
-  V3.npc=people3(S3,24,0x334155);
-  V3.sp=person3(S3,0x1D4ED8);
-  V3.intr=person3(S3,0xB91C1C);V3.intr.visible=false;
+  V3.npc=people3(S3,24);
+  V3.sp=person3(S3,0x1D4ED8,true);
+  V3.intr=person3(S3,0x3A3F4A);V3.intr.visible=false;
   const fl=new THREE.PointLight(0xFF7A2A,0,38,2);fl.visible=false;S3.add(fl);V3.fireLight=fl;
   return S3;
 }
@@ -789,6 +845,19 @@ function roofMat(l){
   /* side ganda: geometri atap limas bukan benda tertutup */
   if(!ROOFM[l])ROOFM[l]=new THREE.MeshStandardMaterial({color:sc(l),roughness:0.7,side:THREE.DoubleSide});
   return ROOFM[l];
+}
+/* Arahkan sosok mengikuti perpindahannya antar-frame. Tanpa ini orang
+   berjalan menyamping atau mundur, dan itu yang paling cepat terlihat aneh. */
+const _prevXY=new WeakMap();
+function faceMove(obj,src){
+  const b=elevAt(src.x,src.y);
+  obj.position.copy(w3(src.x,src.y,b));
+  const pv=_prevXY.get(src);
+  if(pv){
+    const dx=src.x-pv.x,dy=src.y-pv.y;
+    if(dx*dx+dy*dy>1e-5)obj.rotation.y=Math.atan2(dx,dy);
+  }
+  _prevXY.set(src,{x:src.x,y:src.y});
 }
 function sync3(now){
   const t=now/1000;
@@ -825,17 +894,25 @@ function sync3(now){
     p.needsUpdate=true;V3.rain.material.opacity=0.25+0.45*S.rain;}
   else V3.rain.visible=false;
 
-  V3.sp.position.copy(w3(S.sp.x,S.sp.y,elevAt(S.sp.x,S.sp.y)));
-  if(S.intr){V3.intr.visible=true;V3.intr.position.copy(w3(S.intr.x,S.intr.y,elevAt(S.intr.x,S.intr.y)));}
+  /* satpam & terduga ikut menghadap arah geraknya */
+  faceMove(V3.sp,S.sp);
+  if(S.intr){V3.intr.visible=true;faceMove(V3.intr,S.intr);}
   else V3.intr.visible=false;
-  const np=S.npc||[],im=V3.npc,o=im.userData.o;
-  im.count=Math.min(np.length,im.instanceMatrix.count);
-  for(let i=0;i<im.count;i++){
-    const p=np[i];
-    o.position.copy(w3(p.x,p.y,elevAt(p.x,p.y)+0.95));o.scale.setScalar(p.small?0.75:1);o.updateMatrix();
-    im.setMatrixAt(i,o.matrix);
+  /* warga: menghadap arah jalannya, dengan sedikit ayunan langkah */
+  const np=S.npc||[],im=V3.npc,o=im.o;
+  const n=Math.min(np.length,im.baju.count||im.baju.instanceMatrix.count);
+  im.baju.count=im.kulit.count=im.gelap.count=Math.min(np.length,im.baju.instanceMatrix.count);
+  for(let i=0;i<im.baju.count;i++){
+    const p=np[i],sc2=p.small?0.74:1;
+    const jalan=p.path&&p.path.length;
+    let yaw=p.yaw3||0;
+    if(jalan){const t2=p.path[p.idx||0];if(t2)yaw=Math.atan2(t2[0]-p.x,t2[1]-p.y);p.yaw3=yaw;}
+    const bob=jalan?Math.abs(Math.sin(now/150+i))*0.035:0;
+    o.position.copy(w3(p.x,p.y,elevAt(p.x,p.y)+bob));
+    o.scale.setScalar(sc2);o.rotation.set(0,yaw,0);o.updateMatrix();
+    im.baju.setMatrixAt(i,o.matrix);im.kulit.setMatrixAt(i,o.matrix);im.gelap.setMatrixAt(i,o.matrix);
   }
-  im.instanceMatrix.needsUpdate=true;
+  im.baju.instanceMatrix.needsUpdate=true;im.kulit.instanceMatrix.needsUpdate=true;im.gelap.instanceMatrix.needsUpdate=true;
   V3.sun.position.set(82+Math.sin(t*0.05)*5,58,96);
 }
 
