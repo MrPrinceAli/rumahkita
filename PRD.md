@@ -373,6 +373,8 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 
 ## 10. Tata letak UI (desktop, tema terang "enterprise minimalis")
 
+**Dua halaman.** `index.html` adalah **landing page** (halaman depan: masalah, cara kerja, prinsip, model bisnis, batasan, lalu ajakan membuka simulasi). Dashboard simulasi ada di `app.html`. Keduanya memakai `css/tokens.css` yang sama supaya selalu sewarna. Logo di kiri atas dashboard kembali ke landing.
+
 - **Atas:**
   - Logo RumahKita, nama cluster, dan lencana **DATA FIKTIF · SIMULASI**.
   - KPI: jam, insiden aktif, jumlah rumah per level, mode AI.
@@ -460,8 +462,12 @@ Browser (statis dari public/, tanpa build)          Vercel Function api/index.js
 
 ```
 public/
-  index.html               tata letak + urutan <script>
-  css/app.css              token tema terang di :root; semua warna UI mengacu ke sini
+  index.html               LANDING PAGE (halaman depan untuk juri)
+  app.html                 dashboard simulasi: tata letak + urutan <script>
+  css/tokens.css           token warna & tipografi, dipakai landing + dashboard
+  css/landing.css          gaya landing page
+  css/app.css              gaya dashboard (token diambil dari tokens.css)
+  media/shots/*.jpg        tangkapan layar untuk landing page
   js/00_util.js            ikon SVG inline, esc(), rng(seed)
   js/01_data.js            cluster, 20 rumah, sensor, kontur elev()/zona(), fasilitas, jalan, pohon, lampu, titik kumpul, CCTV jalan
   js/02_engine.js          state S, penjadwal, insiden, skor, eskalasi, gerbang, skenario inti, akses, step(dt)

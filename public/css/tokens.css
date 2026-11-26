@@ -1,0 +1,42 @@
+/* Token warna & tipografi RumahKita — dipakai bersama oleh landing page
+   (index.html) dan dashboard simulasi (app.html). Ubah di sini saja. */
+:root{
+  /* permukaan */
+  --bg:#F3F6FB;           /* latar aplikasi */
+  --surface:#FFFFFF;      /* kartu & panel */
+  --surface-2:#F8FAFC;    /* panel sekunder */
+  --surface-3:#EFF4FA;    /* isian kalem (track, segmen) */
+
+  /* garis */
+  --line:#E6EDF5;         /* pemisah halus */
+  --line-2:#D3DFEC;       /* tepi komponen */
+
+  /* teks (rasio kontras terhadap putih) */
+  --ink:#0F172A;          /* teks utama      15.4:1 */
+  --ink-2:#1E293B;        /* judul sekunder  13.6:1 */
+  --mute:#475569;         /* teks pendukung   7.5:1 */
+  --dim:#64748B;          /* label mikro      4.8:1 */
+
+  /* biru */
+  --pri:#1E40AF;          /* primer           8.6:1 */
+  --pri-600:#2563EB;
+  --pri-500:#3B82F6;
+  --pri-soft:#EFF6FF;
+
+  /* status */
+  --aman:#0F766E;    --aman-bg:#EFFBF8;    --aman-line:#A7E3DA;
+  --waspada:#B45309; --waspada-bg:#FFFAEB; --waspada-line:#FBD9A0;
+  --siaga:#C2410C;   --siaga-bg:#FFF5ED;   --siaga-line:#FBC3A0;
+  --darurat:#B91C1C; --darurat-bg:#FEF2F2; --darurat-line:#F9B4B4;
+  --info:#2563EB;    --info-bg:#EFF6FF;    --info-line:#BFDBFE;
+  --vio:#6D28D9;     --vio-bg:#F5F3FF;     --vio-line:#D6CCFB;
+
+  /* elevasi tipis */
+  --sh-1:0 1px 2px rgba(15,23,42,.04);
+  --sh-2:0 1px 3px rgba(15,23,42,.07), 0 1px 2px rgba(15,23,42,.04);
+  --sh-3:0 4px 16px rgba(15,23,42,.10), 0 1px 3px rgba(15,23,42,.06);
+
+  --r:10px; --r-sm:8px;
+  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}

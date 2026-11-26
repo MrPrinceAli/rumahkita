@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#1E40AF">
+<title>RumahKita — Pusat Komando Cluster (simulasi, data fiktif)</title>
+<meta name="description" content="Simulasi keamanan terpadu tingkat cluster perumahan: satu kejadian, satu cluster siaga. Semua data fiktif.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E40AF'/%3E%3Cpath d='M7 16l9-8 9 8M9.5 15v8h13v-8' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Inter dimuat dengan display=swap: kalau internet lomba mati, halaman tetap
+     tampil memakai font sistem tanpa menunggu. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <a class="brand" href="./" title="Kembali ke halaman depan">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#1E40AF" stroke="#1E3A8A"/><path d="M8 17.5L17 9l9 8.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 16v8h13v-8" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="20.5" r="2.2" fill="#5EEAD4"/><path d="M5 7.5a14 14 0 0 1 6-4M29 7.5a14 14 0 0 0-6-4" fill="none" stroke="#93C5FD" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>
+      <div><b>RumahKita</b><span>Pusat Komando Cluster</span></div>
+    </a>
+    <div class="cl"><b id="clName"></b><span class="badge fiktif" title="Semua nama, alamat, angka, dan kejadian di halaman ini rekaan untuk simulasi.">DATA FIKTIF · SIMULASI</span></div>
+    <div id="kpis"></div>
+    <div class="roles">
+      <button class="btn sm" id="btnPresent" data-act="present" title="Memutar Cerita 1 lalu Cerita 2 dengan sorotan otomatis">Mode presentasi</button>
+      <div class="seg" id="roles" role="group" aria-label="Pilih peran">
+        <button data-r="satpam" aria-pressed="true">Satpam</button>
+        <button data-r="pengurus" aria-pressed="false">Pengurus</button>
+        <button data-r="pemilik" aria-pressed="false">Pemilik</button>
+      </div>
+      <select id="ownerSel" aria-label="Rumah milik" style="display:none"></select>
+    </div>
+  </header>
+
+  <aside id="left" class="side">
+    <details class="sec" open>
+      <summary>Kontrol simulasi <span class="tag">bukan bagian aplikasi</span></summary>
+      <div class="note" style="margin-bottom:8px">Tombol di sini hanya untuk memainkan kejadian. Aplikasi sungguhan tidak punya tombol ini.</div>
+      <div class="lab" style="margin-bottom:5px">Rumah target</div>
+      <select id="tgtSel" style="width:100%;margin-bottom:10px" aria-label="Rumah target kejadian"></select>
+      <div class="lab" style="margin-bottom:5px">Kejadian</div>
+      <div class="grid2" id="scBtns">
+        <button class="btn sc" data-sc="maling"></button>
+        <button class="btn sc" data-sc="kebakaran"></button>
+        <button class="btn sc" data-sc="banjir"></button>
+        <button class="btn sc" data-sc="gempa"></button>
+        <button class="btn sc" data-sc="petir"></button>
+        <button class="btn sc" data-sc="medis"></button>
+        <button class="btn sc" data-sc="palsu"></button>
+      </div>
+      <button class="btn full warn" id="btnMedOk" style="margin-top:8px;display:none"></button>
+      <div class="lab" style="margin:12px 0 5px">Gangguan sistem</div>
+      <div class="grid2">
+        <button class="btn" id="btnSensor"></button>
+        <button class="btn" id="btnNet" aria-pressed="false"></button>
+      </div>
+    </details>
+
+    <details class="sec" open id="bmkgSec">
+      <summary>Cuaca &amp; gempa · BMKG</summary>
+      <div id="bmkgBox"></div>
+    </details>
+
+    <details class="sec" id="aiSec">
+      <summary>AI (Astra)</summary>
+      <div id="aiBox"></div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Waktu</summary>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn sm" id="btnPlay" aria-label="Jeda atau lanjut"></button>
+        <div class="seg" id="spd" role="group" aria-label="Kecepatan">
+          <button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button><button data-s="4" aria-pressed="false">4×</button>
+        </div>
+        <button class="btn sm" id="btnReset" aria-label="Atur ulang simulasi"></button>
+      </div>
+    </details>
+
+    <details class="sec">
+      <summary>Asumsi simulasi <span class="tag asumsi">asumsi</span></summary>
+      <div class="note" style="margin-bottom:8px">Angka waktu di bawah ini tebakan untuk peragaan, bukan hasil ukur lapangan. Ubah untuk melihat dampaknya.</div>
+      <div class="sl"><div class="row sp"><span>Analisis AI per sinyal</span><b id="vAi"></b></div><input type="range" id="dAi" min="1" max="10" step="1"></div>
+      <div class="sl"><div class="row sp"><span>Batas waktu verifikasi</span><b id="vVerif"></b></div><input type="range" id="dVerif" min="10" max="60" step="5"></div>
+      <div class="sl"><div class="row sp"><span>Satpam ke lokasi (rata-rata)</span><b id="vTempuh"></b></div><input type="range" id="dTempuh" min="8" max="60" step="1"></div>
+      <div class="sl"><div class="row sp"><span>Kunci gerbang lepas otomatis</span><b id="vLepas"></b></div><input type="range" id="dLepas" min="30" max="300" step="10"></div>
+      <div class="sl"><div class="row sp"><span>Titik getar untuk konfirmasi gempa</span><b id="vGempa"></b></div><input type="range" id="dGempa" min="2" max="5" step="1"></div>
+    </details>
+
+    <details class="sec" open>
+      <summary>Cara baca</summary>
+      <ul class="plain">
+        <li>Klik rumah di peta untuk membuka rincian. Yang tampil <b>tergantung peran</b>.</li>
+        <li>Seret = geser, roda mouse = zoom, <b>Shift + seret</b> atau klik kanan + seret = putar.</li>
+        <li>Skor dan aksi memakai <b>aturan</b>. Astra 6.2 membaca foto kamera dan menulis penjelasan (mode <b>Putar ulang</b> memakai hasil rekaman).</li>
+        <li>Angka metrik = hasil simulasi, <b>belum data lapangan</b>.</li>
+      </ul>
+    </details>
+  </aside>
+
+  <main id="center">
+    <div id="mapwrap">
+      <canvas id="map" aria-label="Peta cluster isometrik. Klik rumah untuk rincian."></canvas>
+      <canvas id="map3d" style="display:none" aria-label="Peta cluster 3D. Seret untuk memutar, klik rumah untuk rincian."></canvas>
+      <div id="views" class="ov" role="group" aria-label="Sudut pandang peta">
+        <button data-v="top" aria-pressed="false" id="vtop"></button>
+        <button data-v="iso" aria-pressed="true" id="viso"></button>
+        <button data-v="tour" aria-pressed="false" id="vtour"></button>
+        <button data-v="3d" aria-pressed="false" id="v3d"></button>
+        <button data-v="walk" aria-pressed="false" id="vwalk"></button>
+        <span class="sep"></span>
+        <button data-v="rotl" aria-label="Putar kiri" id="vrotl"></button>
+        <button data-v="rotr" aria-label="Putar kanan" id="vrotr"></button>
+        <button data-v="zin" aria-label="Perbesar" id="vzin"></button>
+        <button data-v="zout" aria-label="Perkecil" id="vzout"></button>
+        <span class="sep"></span>
+        <span class="fps" id="fps3d" style="display:none"></span>
+        <label><input type="checkbox" id="follow" checked> Ikuti insiden</label>
+        <label><input type="checkbox" id="kontur" checked> Kontur</label>
+      </div>
+      <div id="band" class="ov" role="status"></div>
+      <div id="netband" class="ov" role="status"></div>
+      <div id="gatebox" class="ov"></div>
+      <div id="floodmeter" class="ov"></div>
+      <div id="legend" class="ov">
+        <span><i style="background:#2dd4bf"></i>Aman</span><span><i style="background:#f5b83d"></i>Waspada</span><span><i style="background:#ff7a45"></i>Siaga</span><span><i style="background:#ff4d5e"></i>Darurat</span>
+        <span style="color:var(--dim)">Peta hanya menampilkan <b>status</b>, bukan video rumah.</span>
+      </div>
+      <div id="toast" class="ov" role="status"></div>
+      <div id="present" class="ov" role="region" aria-label="Narasi mode presentasi"></div>
+      <div id="hover"></div>
+    </div>
+    <section id="bottom">
+      <div id="stepper"></div>
+      <div id="logw">
+        <div id="logh"><h4 style="margin:0;display:flex;gap:6px;align-items:center;font-size:10.5px;text-transform:uppercase;letter-spacing:1.3px;color:var(--dim)">Linimasa kejadian</h4>
+          <div class="seg" id="logf" role="group" aria-label="Filter linimasa"><button data-f="semua" aria-pressed="true">Semua</button><button data-f="terpilih" aria-pressed="false">Insiden terpilih</button></div></div>
+        <div id="logs"></div>
+      </div>
+    </section>
+  </main>
+
+  <aside id="right" class="side">
+    <section id="alerts"></section>
+    <nav id="tabs" role="tablist">
+      <button role="tab" data-t="ai" aria-selected="true">Alasan AI</button>
+      <button role="tab" data-t="hp" aria-selected="false">HP warga</button>
+      <button role="tab" data-t="sop" aria-selected="false">SOP</button>
+      <button role="tab" data-t="metrik" aria-selected="false">Metrik</button>
+      <button role="tab" data-t="log" aria-selected="false">Log akses</button>
+    </nav>
+    <div id="tabbody" role="tabpanel"></div>
+    <div id="drawer" aria-hidden="true"></div>
+  </aside>
+  <nav id="mobnav" role="group" aria-label="Navigasi tampilan HP"></nav>
+</div>
+<script src="js/00_util.js"></script>
+<script src="js/01_data.js"></script>
+<script src="js/02_engine.js"></script>
+<script src="js/03_scenarios_plus.js"></script>
+<script src="js/04_ai.js"></script>
+<script src="js/05_bmkg.js"></script>
+<script src="js/06_cctv.js"></script>
+<script src="js/07_render.js"></script>
+<script src="js/08_ui.js"></script>
+<script src="js/09_main.js"></script>
+<script src="js/10_present.js"></script>
+<script src="js/11_mobile.js"></script>
+<script src="js/12_three.js"></script>
+<script type="module">
+  /* Three.js dimuat terpisah supaya kegagalan jaringan tidak menjatuhkan aplikasi.
+     Versi dipatok; kalau gagal, V3.failed=true dan tombol 3D dinonaktifkan. */
+  import('https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.min.js')
+    .then(function(T){window.THREE=T;three3DBoot();})
+    .catch(function(e){V3.failed=true;mark('views');console.warn('Peta 3D tidak tersedia:',e.message);});
+</script>
+</body>
+</html>

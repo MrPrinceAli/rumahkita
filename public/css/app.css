@@ -1,52 +1,10 @@
 /* ===================================================================
-   RumahKita — tema TERANG, gaya enterprise minimalis.
-   Prinsip: putih sebagai dasar, biru hanya untuk aksi & fokus, warna
-   status hanya untuk status. Kedalaman dibuat dari garis tepi, bukan
-   bayangan tebal. Semua warna lewat token di :root.
-   Kontras teks minimal 4.5:1 terhadap latarnya (WCAG AA).
-   Warna status di peta canvas ada di SC (02_engine.js) dan MAPC
-   (07_render.js) — kalau mengubah di sini, samakan juga di sana.
+   RumahKita — dashboard simulasi. Token warna ada di css/tokens.css
+   (dimuat lebih dulu oleh app.html).
+   Peta canvas punya tokennya sendiri di MAPC (07_render.js); kalau
+   mengubah warna status di tokens.css, samakan juga dengan SC[] di
+   02_engine.js karena SC dipakai UI dan peta sekaligus.
    =================================================================== */
-:root{
-  /* permukaan */
-  --bg:#F3F6FB;           /* latar aplikasi */
-  --surface:#FFFFFF;      /* kartu & panel */
-  --surface-2:#F8FAFC;    /* panel sekunder */
-  --surface-3:#EFF4FA;    /* isian kalem (track, segmen) */
-
-  /* garis */
-  --line:#E6EDF5;         /* pemisah halus */
-  --line-2:#D3DFEC;       /* tepi komponen */
-
-  /* teks (rasio kontras terhadap putih) */
-  --ink:#0F172A;          /* teks utama      15.4:1 */
-  --ink-2:#1E293B;        /* judul sekunder  13.6:1 */
-  --mute:#475569;         /* teks pendukung   7.5:1 */
-  --dim:#64748B;          /* label mikro      4.8:1 */
-
-  /* biru */
-  --pri:#1E40AF;          /* primer           8.6:1 */
-  --pri-600:#2563EB;
-  --pri-500:#3B82F6;
-  --pri-soft:#EFF6FF;
-
-  /* status */
-  --aman:#0F766E;    --aman-bg:#EFFBF8;    --aman-line:#A7E3DA;
-  --waspada:#B45309; --waspada-bg:#FFFAEB; --waspada-line:#FBD9A0;
-  --siaga:#C2410C;   --siaga-bg:#FFF5ED;   --siaga-line:#FBC3A0;
-  --darurat:#B91C1C; --darurat-bg:#FEF2F2; --darurat-line:#F9B4B4;
-  --info:#2563EB;    --info-bg:#EFF6FF;    --info-line:#BFDBFE;
-  --vio:#6D28D9;     --vio-bg:#F5F3FF;     --vio-line:#D6CCFB;
-
-  /* elevasi tipis */
-  --sh-1:0 1px 2px rgba(15,23,42,.04);
-  --sh-2:0 1px 3px rgba(15,23,42,.07), 0 1px 2px rgba(15,23,42,.04);
-  --sh-3:0 4px 16px rgba(15,23,42,.10), 0 1px 3px rgba(15,23,42,.06);
-
-  --r:10px; --r-sm:8px;
-  --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
-  --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:var(--bg);color:var(--ink);
   font:13px/1.5 var(--sans);overflow:hidden;
@@ -69,7 +27,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 /* ---------- header ---------- */
 #top{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 16px;
   background:var(--surface);border-bottom:1px solid var(--line-2);min-width:0;box-shadow:var(--sh-1);z-index:7}
-.brand{display:flex;align-items:center;gap:10px;flex:none}
+.brand{display:flex;align-items:center;gap:10px;flex:none;color:inherit;text-decoration:none}
+.brand:hover b{color:var(--pri)}
 .brand b{font-size:16px;letter-spacing:-.2px;display:block;line-height:1.15;color:var(--ink)}
 .brand span{font-size:9.5px;color:var(--dim);text-transform:uppercase;letter-spacing:1.3px;font-weight:600}
 .cl{display:flex;align-items:center;gap:8px;min-width:0;flex:none;

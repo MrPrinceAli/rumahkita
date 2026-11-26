@@ -15,3 +15,5 @@ GitLab → Vercel (Add New Project → import dari GitLab, Framework: Other). `v
 ## Dokumen
 - `PRD.md`: spesifikasi produk & teknis, status fitur, rencana kerja
 - `CLAUDE.md`: panduan untuk Claude Code
+
+Halaman depan ada di `/` (landing page); dashboard simulasinya di `/app.html`.

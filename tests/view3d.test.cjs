@@ -26,7 +26,7 @@ ok(/V3\.failed=true/.test(src),'menandai kegagalan agar tombol 3D bisa dinonakti
 ok(/if\(!V3\.ready(\|\||\))/.test(src),'menolak aktif sebelum siap');
 
 /* 4. Three.js dipatok versinya & dimuat terpisah dari aplikasi. */
-const html=fs.readFileSync(path.join(__dirname,'..','public','index.html'),'utf8');
+const html=fs.readFileSync(path.join(__dirname,'..','public','app.html'),'utf8');
 const m=html.match(/three@(\d+\.\d+\.\d+)\/build\/three\.module(\.min)?\.js/);
 ok(!!m,'Three.js dimuat dari CDN dengan versi dipatok'+(m?' ('+m[1]+')':''));
 ok(/\.catch\(function\(e\)\{V3\.failed=true/.test(html),'kegagalan memuat Three.js ditangkap, aplikasi tetap jalan');

@@ -17,6 +17,7 @@ Baca §5 (prinsip) dan §7 (aturan) sebelum mengubah logika.
 - `npm run check`: cek sintaks semua file `public/js/*.js`
 
 ## Arsitektur singkat
+- **Dua halaman:** `public/index.html` = landing page (statis, tanpa JS aplikasi), `public/app.html` = dashboard simulasi. Token warna bersama di `public/css/tokens.css` — dimuat **sebelum** `landing.css`/`app.css` di kedua halaman.
 - Tanpa build, tanpa framework. `public/js/*.js` adalah **skrip klasik** yang dimuat berurutan (00 → 09) dan berbagi scope global. Jangan ubah ke ES module kecuali seluruh proyek dipindah sekaligus.
 - State utama: `S` (02_engine.js). Rumah: `H[id]` dan `HL[]`. Penjadwal waktu simulasi: `after()` / `incAfter()`. Langkah waktu: `step(dt)`.
 - UI digambar ulang lewat `mark('key')` lalu `flushUI()`. Peta (canvas) digambar setiap frame.
