@@ -355,7 +355,7 @@ body.present #gatebox{top:12px;bottom:auto}
   #band,#netband{left:12px;right:254px;transform:none;max-width:none;text-align:center}
   #band{top:54px}#netband{top:94px}
   #views button[data-v=top] span,#views button[data-v=iso] span,#views button[data-v=tour] span,
-  #views button[data-v="3d"] span,#views button[data-v=walk] span{display:none}
+  #views button[data-v="3d"] span,#views button[data-v=walk] span,#views button[data-v=hq] span{display:none}
   #views label{font-size:11.5px;padding:0 4px}
 }
 @media (max-width:1520px){.kpi.ai{display:none}}

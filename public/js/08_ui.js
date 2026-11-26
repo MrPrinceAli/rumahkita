@@ -28,6 +28,7 @@ function renderStatic(){
   $('vrotl').innerHTML=ic('rotl');$('vrotr').innerHTML=ic('rotr');$('vzin').innerHTML=ic('plus');$('vzout').innerHTML=ic('minus');
   $('v3d').innerHTML=ic('view3d')+'<span>3D</span>';$('v3d').title='Peta 3D (bisa diputar 360°)';
   $('vwalk').innerHTML=ic('walk')+'<span>Keliling</span>';$('vwalk').title='Berjalan dari ketinggian mata (WASD / panah, seret untuk melihat sekeliling)';
+  $('vhq').innerHTML=ic('eye')+'<span>Grafis</span>';
   const ts=$('tgtSel');ts.innerHTML='<option value="acak">Acak</option>'+HL.map(function(h){return '<option value="'+h.id+'">'+esc(hl(h))+'</option>';}).join('');ts.value=S.target;
   $('ownerSel').innerHTML=HL.map(function(h){return '<option value="'+h.id+'">Rumah '+h.id+'</option>';}).join('');$('ownerSel').value=S.ownerHouse;
   [['dAi','ai'],['dVerif','verif'],['dTempuh','tempuh'],['dLepas','lepas'],['dGempa','gempa']].forEach(function(p){$(p[0]).value=S.delay[p[1]];});
@@ -64,6 +65,11 @@ function renderViews(){
   b3.title=V3.ready?'Peta 3D (bisa diputar 360°)':(V3.failed?'Peta 3D tidak tersedia: pustaka 3D gagal dimuat. Demo tetap jalan di peta isometrik.':'Menyiapkan peta 3D…');
   bw.style.display=V3.on?'':'none';
   bw.setAttribute('aria-pressed',String(V3.mode==='walk'));
+  const bq=$('vhq');
+  bq.style.display=V3.on?'':'none';
+  bq.setAttribute('aria-pressed',String(V3.hq));
+  bq.title=V3.hq?'Grafis tinggi (bayangan halus + efek). Klik untuk mode ringan bila fps turun.'
+                :'Grafis ringan. Klik untuk menyalakan bayangan halus + efek.';
   /* fps ditampilkan saat 3D aktif supaya presenter tahu kalau laptopnya berat */
   const f=$('fps3d');
   if(f){f.style.display=V3.on?'':'none';f.textContent=V3.fps.v+' fps';

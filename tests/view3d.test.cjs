@@ -32,7 +32,14 @@ ok(/if\(!V3\.ready(\|\||\))/.test(src),'menolak aktif sebelum siap');
 const html=fs.readFileSync(path.join(__dirname,'..','public','app.html'),'utf8');
 const m=html.match(/three@(\d+\.\d+\.\d+)\/build\/three\.module(\.min)?\.js/);
 ok(!!m,'Three.js dimuat dari CDN dengan versi dipatok'+(m?' ('+m[1]+')':''));
-ok(/\.catch\(function\(e\)\{V3\.failed=true/.test(html),'kegagalan memuat Three.js ditangkap, aplikasi tetap jalan');
+/* Pemuatan bertahap: inti three dan addon kualitas gambar harus ditangkap
+   TERPISAH. Kalau digabung, satu addon yang gagal diunduh ikut mematikan
+   peta 3D-nya — padahal addon hanya memperindah, bukan menjalankan. */
+ok(/V3\.failed=true/.test(html),'kegagalan memuat inti Three.js ditangkap → tombol 3D dinonaktifkan');
+ok((html.match(/catch\s*\(/g)||[]).length>=2,'kegagalan addon ditangkap terpisah dari inti');
+ok(/three\/addons\//.test(html)&&/importmap/.test(html),'addon dipetakan lewat importmap ke versi yang sama');
+ok(html.indexOf('three3DBoot()')>html.indexOf('addons/postprocessing'),
+   'three3DBoot dipanggil setelah addon selesai dicoba');
 ok(!/three@latest|three@\^|three@~/.test(html),'versi Three.js tidak memakai rentang yang bisa berubah sendiri');
 
 /* 5. Tidak ada rahasia yang bocor ke berkas publik ini. */

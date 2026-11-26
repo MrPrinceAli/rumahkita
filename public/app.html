@@ -111,6 +111,7 @@
         <button data-v="tour" aria-pressed="false" id="vtour"></button>
         <button data-v="3d" aria-pressed="false" id="v3d"></button>
         <button data-v="walk" aria-pressed="false" id="vwalk"></button>
+        <button data-v="hq" aria-pressed="true" id="vhq"></button>
         <span class="sep"></span>
         <button data-v="rotl" aria-label="Putar kiri" id="vrotl"></button>
         <button data-v="rotr" aria-label="Putar kanan" id="vrotr"></button>
@@ -170,12 +171,38 @@
 <script src="js/10_present.js"></script>
 <script src="js/11_mobile.js"></script>
 <script src="js/12_three.js"></script>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.min.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/"
+}}
+</script>
 <script type="module">
   /* Three.js dimuat terpisah supaya kegagalan jaringan tidak menjatuhkan aplikasi.
-     Versi dipatok; kalau gagal, V3.failed=true dan tombol 3D dinonaktifkan. */
-  import('https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.min.js')
-    .then(function(T){window.THREE=T;three3DBoot();})
-    .catch(function(e){V3.failed=true;mark('views');console.warn('Peta 3D tidak tersedia:',e.message);});
+     Versi dipatok. Dua tahap:
+       1. inti three — kalau gagal, V3.failed=true dan tombol 3D dinonaktifkan;
+       2. addon kualitas gambar (langit fisik + pasca-proses) — kalau INI yang
+          gagal, peta 3D tetap jalan tanpa efek, hanya kualitasnya turun.
+     Jadi tidak ada satu pun unduhan yang bisa menjatuhkan demo. */
+  (async function(){
+    let T;
+    try{ T=await import('three'); window.THREE=T; }
+    catch(e){ V3.failed=true; mark('views'); console.warn('Peta 3D tidak tersedia:',e.message); return; }
+    try{
+      const [sky,ec,rp,op,gt,bl,sm]=await Promise.all([
+        import('three/addons/objects/Sky.js'),
+        import('three/addons/postprocessing/EffectComposer.js'),
+        import('three/addons/postprocessing/RenderPass.js'),
+        import('three/addons/postprocessing/OutputPass.js'),
+        import('three/addons/postprocessing/GTAOPass.js'),
+        import('three/addons/postprocessing/UnrealBloomPass.js'),
+        import('three/addons/postprocessing/SMAAPass.js')
+      ]);
+      window.THREEX={Sky:sky.Sky,EffectComposer:ec.EffectComposer,RenderPass:rp.RenderPass,
+        OutputPass:op.OutputPass,GTAOPass:gt.GTAOPass,UnrealBloomPass:bl.UnrealBloomPass,SMAAPass:sm.SMAAPass};
+    }catch(e){ console.warn('Efek gambar 3D dilewati:',e.message); }
+    three3DBoot();
+  })();
 </script>
 </body>
 </html>

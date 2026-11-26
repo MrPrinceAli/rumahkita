@@ -20,7 +20,7 @@ const V3={on:false,ready:false,failed:false,mode:'orbit',
   houses:{},aabb:{},npc:null,sp:null,intr:null,water:null,rain:null,fireLight:null,gate:null,
   orbit:{th:Math.PI*0.27,ph:0.42,r:132,tx:0,ty:0,tz:0},
   walk:{x:0,y:0,z:0,yaw:0,pitch:0,keys:{}},
-  sun:null,fps:{t:0,n:0,v:60}};
+  sun:null,sky:null,post:null,gtao:null,hq:true,fps:{t:0,n:0,v:60}};
 
 /* dunia simulasi (x:0..120, y:0..132, tinggi meter) → ruang Three (Y ke atas) */
 function w3(x,y,h){return new THREE.Vector3(x-CL.cx,h||0,y-CL.cy);}
@@ -116,6 +116,23 @@ function texAO(){
   const g=x.createRadialGradient(64,64,10,64,64,62);
   g.addColorStop(0,'rgba(0,0,0,.5)');g.addColorStop(0.5,'rgba(0,0,0,.2)');g.addColorStop(1,'rgba(0,0,0,0)');
   x.fillStyle=g;x.fillRect(0,0,128,128);
+  return c;
+}
+/* Rumpun daun dengan alpha: pohon berhenti berupa bola di atas tongkat.
+   Dipakai sebagai tiga bidang bersilang per pohon (billboard silang). */
+function texDaun(){
+  const c=cvs(256,256),x=c.getContext('2d');
+  x.clearRect(0,0,256,256);
+  for(let i=0;i<260;i++){
+    const a=Math.random()*Math.PI*2,r=Math.pow(Math.random(),0.6)*112;
+    const px=128+Math.cos(a)*r,py=128+Math.sin(a)*r*0.92;
+    const sz=9+Math.random()*16, rot=Math.random()*Math.PI;
+    const g=70+Math.random()*70, rr=40+Math.random()*40;
+    x.save();x.translate(px,py);x.rotate(rot);
+    x.fillStyle='rgba('+(rr|0)+','+(g|0)+','+((48+Math.random()*34)|0)+',1)';
+    x.beginPath();x.ellipse(0,0,sz,sz*0.56,0,0,Math.PI*2);x.fill();
+    x.restore();
+  }
   return c;
 }
 function skyCanvas(){
@@ -263,11 +280,14 @@ function makeMats(){
       map:tex(plester,2,2),bumpMap:texGrey(plester,2,2),bumpScale:0.12});
   };
   M3={
-    rumput:new THREE.MeshStandardMaterial({color:0xBCD2A8,roughness:1,map:tex(rumput,26,28)}),
-    tanahLuar:new THREE.MeshStandardMaterial({color:0xC4CDB4,roughness:1,map:tex(rumput,40,44)}),
-    aspal:new THREE.MeshStandardMaterial({color:0x9DA5AE,roughness:0.96,map:tex(aspal,16,18),bumpMap:texGrey(aspal,16,18),bumpScale:0.25}),
-    trotoar:new THREE.MeshStandardMaterial({color:0xD9DDE2,roughness:0.95,map:tex(paving,10,2)}),
-    paving:new THREE.MeshStandardMaterial({color:0xD3CEC4,roughness:0.92,map:tex(paving,2.2,2.2)}),
+    rumput:new THREE.MeshStandardMaterial({color:0x9FBE86,roughness:1,map:tex(rumput,26,28)}),
+    tanahLuar:new THREE.MeshStandardMaterial({color:0xAEBB99,roughness:1,map:tex(rumput,40,44)}),
+    /* aspal dibuat agak basah: roughness rendah + sedikit metalness membuat
+       jalan memantul langit, seperti pada render arsitektur sehabis hujan */
+    aspal:new THREE.MeshStandardMaterial({color:0x5F666E,roughness:0.38,metalness:0.14,
+      map:tex(aspal,16,18),roughnessMap:texGrey(aspal,16,18),bumpMap:texGrey(aspal,16,18),bumpScale:0.2}),
+    trotoar:new THREE.MeshStandardMaterial({color:0xBFC5CC,roughness:0.68,map:tex(paving,10,2),roughnessMap:texGrey(paving,10,2)}),
+    paving:new THREE.MeshStandardMaterial({color:0xD3CEC4,roughness:0.7,map:tex(paving,2.2,2.2),roughnessMap:texGrey(paving,2.2,2.2)}),
     dinding:[dindingMat(0xFFFDF8),dindingMat(0xFFFFFF),dindingMat(0xF9F5EE)],
     lis:mat3(0xFFFFFF,0.78),
     atap:atapMat(0x2E3C5C),
@@ -283,6 +303,8 @@ function makeMats(){
     batang:mat3(0x8B6F5C,0.95),
     daun:mat3(0x6E9E79,0.95),
     daun2:mat3(0x5E8E6B,0.95),
+    dedaunan:new THREE.MeshStandardMaterial({map:tex(texDaun(),1,1),alphaTest:0.45,
+      side:THREE.DoubleSide,roughness:0.9,color:0xBFD9B4}),
     cemara:mat3(0x3F6B4A,0.95),
     semak:mat3(0x5F9168,0.95),
     air:new THREE.MeshStandardMaterial({color:0x4C8FD6,roughness:0.04,metalness:0.4,transparent:true,opacity:0.78}),
@@ -615,17 +637,24 @@ function trees3(S3){
   TREES.forEach(function(t,i){(i%4===3?palem:bulat).push(t);});
   const o=new THREE.Object3D();
   const trunk=new THREE.InstancedMesh(cylG(0.16,0.26,2.6,7),M3.batang,bulat.length);
-  const leafA=new THREE.InstancedMesh(new THREE.SphereGeometry(1.3,12,9),M3.daun,bulat.length);
-  const leafB=new THREE.InstancedMesh(new THREE.SphereGeometry(0.9,10,8),M3.daun2,bulat.length);
-  trunk.castShadow=leafA.castShadow=leafB.castShadow=true;leafA.receiveShadow=true;
+  trunk.castShadow=true;
+  /* Kanopi: tiga bidang bersilang bertekstur daun ber-alpha. Jauh lebih
+     meyakinkan daripada bola hijau, dan tetap satu draw call. */
+  const cross=mergeGeos([0,1,2].map(function(k){
+    const pg=new THREE.PlaneGeometry(3.4,3.0);
+    return {g:pg,m:m4().compose(new THREE.Vector3(0,0,0),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(k===2?Math.PI/2:0,k*Math.PI/3,0)),
+      new THREE.Vector3(1,1,1))};
+  }));
+  const kanopi=new THREE.InstancedMesh(cross,M3.dedaunan,bulat.length);
+  kanopi.castShadow=true;kanopi.receiveShadow=true;
   bulat.forEach(function(t,i){
     const b=elevAt(t[0],t[1]),s=0.85+((i*37)%7)/14;
-    o.rotation.set(0,i,0);
+    o.rotation.set(0,i*1.7,0);
     o.position.copy(w3(t[0],t[1],b+1.3*s));o.scale.set(1,s,1);o.updateMatrix();trunk.setMatrixAt(i,o.matrix);
-    o.position.copy(w3(t[0],t[1],b+2.6*s+0.85));o.scale.set(s,s*1.15,s);o.updateMatrix();leafA.setMatrixAt(i,o.matrix);
-    o.position.copy(w3(t[0]+0.7*s,t[1]-0.4*s,b+2.6*s+1.6));o.scale.setScalar(s*0.9);o.updateMatrix();leafB.setMatrixAt(i,o.matrix);
+    o.position.copy(w3(t[0],t[1],b+2.6*s+1.0));o.scale.setScalar(s*1.05);o.updateMatrix();kanopi.setMatrixAt(i,o.matrix);
   });
-  S3.add(trunk);S3.add(leafA);S3.add(leafB);
+  S3.add(trunk);S3.add(kanopi);
   palem.forEach(function(t){
     const b=elevAt(t[0],t[1]);
     det(DET.palmTrunk,t[0],t[1],b+2.6,1,5.2,1,0);
@@ -666,25 +695,53 @@ function rain3(S3){
    ============================================================ */
 function build3(){
   const S3=new THREE.Scene();
-  const skyT=tex(skyCanvas(),1,1);
-  skyT.mapping=THREE.EquirectangularReflectionMapping;
-  S3.background=skyT;
-  /* peta lingkungan dari langit: kaca, mobil, dan air memantul sesuatu */
-  try{
-    const pm=new THREE.PMREMGenerator(V3.ren);
-    S3.environment=pm.fromEquirectangular(skyT).texture;pm.dispose();
-  }catch(e){console.warn('env map dilewati',e);}
-  S3.fog=new THREE.Fog(0xD6E4F2,240,560);
+  const sunDir=new THREE.Vector3(82,58,96).normalize();
+  const pm=new THREE.PMREMGenerator(V3.ren);
+  if(THREEX&&THREEX.Sky){
+    /* Langit fisik (hamburan Rayleigh + Mie) dengan piringan matahari. Inilah
+       sumber cahaya lingkungan sebenarnya: pantulan di kaca, mobil, dan aspal
+       basah berasal dari sini, bukan dari warna tebakan. */
+    const sky=new THREEX.Sky();sky.scale.setScalar(20000);
+    const u=sky.material.uniforms;
+    u.turbidity.value=4.0;u.rayleigh.value=1.5;
+    u.mieCoefficient.value=0.004;u.mieDirectionalG.value=0.8;
+    u.sunPosition.value.copy(sunDir);
+    S3.add(sky);V3.sky=sky;
+    const envScene=new THREE.Scene();
+    const sky2=new THREEX.Sky();sky2.scale.setScalar(20000);
+    sky2.material.uniforms.turbidity.value=4.0;
+    sky2.material.uniforms.rayleigh.value=1.5;
+    sky2.material.uniforms.mieCoefficient.value=0.004;
+    sky2.material.uniforms.mieDirectionalG.value=0.8;
+    sky2.material.uniforms.sunPosition.value.copy(sunDir);
+    envScene.add(sky2);
+    S3.environment=pm.fromScene(envScene).texture;
+    /* Langit fisik memancarkan nilai radiansi jauh di atas 1. Pada 0.26,
+       cahaya lingkungannya setara matahari dan setiap bayangan langsung
+       terisi penuh sampai tak terlihat. Nilai kecil ini yang benar. */
+    S3.environmentIntensity=0.075;
+  }else{
+    const skyT=tex(skyCanvas(),1,1);
+    skyT.mapping=THREE.EquirectangularReflectionMapping;
+    S3.background=skyT;
+    S3.environment=pm.fromEquirectangular(skyT).texture;
+  }
+  pm.dispose();
+  S3.fog=new THREE.Fog(0xCFE0F0,280,650);
 
-  S3.add(new THREE.HemisphereLight(0xD8EAFF,0xC9CDB8,0.85));
-  const sun=new THREE.DirectionalLight(0xFFF4DE,2.5);
-  sun.position.set(46,92,62);sun.castShadow=true;
+  /* langit sudah menyumbang cahaya ambient lewat environment, jadi lampu
+     hemisfer tinggal jadi pengisi tipis saja */
+  S3.add(new THREE.HemisphereLight(0xD8EAFF,0xC9CDB8,0.12));
+  const sun=new THREE.DirectionalLight(0xFFE9C4,3.4);
+  sun.position.set(82,58,96);sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
-  const dd=95;Object.assign(sun.shadow.camera,{left:-dd,right:dd,top:dd,bottom:-dd,near:10,far:260});
-  sun.shadow.bias=-0.0005;sun.shadow.normalBias=0.5;
+  const dd=102;Object.assign(sun.shadow.camera,{left:-dd,right:dd,top:dd,bottom:-dd,near:1,far:360});
+  sun.shadow.camera.updateProjectionMatrix();
+  /* normalBias besar menghapus bayangan kontak benda tipis (pagar, tiang) */
+  sun.shadow.bias=-0.0002;sun.shadow.normalBias=0.03;
   S3.add(sun);S3.add(sun.target);V3.sun=sun;
   /* cahaya isi tanpa bayangan: blok A/C menghadap utara, B/D ke selatan */
-  const fill=new THREE.DirectionalLight(0xDCE8FF,0.5);fill.position.set(-60,45,70);S3.add(fill);
+  const fill=new THREE.DirectionalLight(0xDCE8FF,0.22);fill.position.set(-60,45,70);S3.add(fill);
 
   resetBags();V3.aabb={};V3.houses={};
 
@@ -779,7 +836,7 @@ function sync3(now){
     im.setMatrixAt(i,o.matrix);
   }
   im.instanceMatrix.needsUpdate=true;
-  V3.sun.position.set(46+Math.sin(t*0.05)*6,92,62);
+  V3.sun.position.set(82+Math.sin(t*0.05)*5,58,96);
 }
 
 /* ============================================================
@@ -820,6 +877,45 @@ function focusHouse3(h){
   V3.orbit.tx=h.cx-CL.cx;V3.orbit.tz=h.cy-CL.cy;V3.orbit.ty=elevAt(h.cx,h.cy);
   V3.orbit.r=Math.min(V3.orbit.r,72);
 }
+/* Rantai pasca-proses. Tiga lapis, berurutan dari yang paling berpengaruh:
+   GTAO  — bayangan halus di sudut & sela antarbenda. Inilah yang paling
+           membedakan "model 3D" dari "render": tanpa ini semua permukaan
+           terang merata dan benda terlihat tidak saling menempel.
+   Bloom — kilau tipis pada jendela yang menyala dan pantulan matahari.
+   SMAA  — penghalus tepi; MSAA bawaan mati begitu memakai EffectComposer.
+   Kalau addon gagal dimuat, V3.post tetap null dan render jalan biasa. */
+function buildPost(){
+  if(!window.THREEX||!THREEX.EffectComposer)return null;
+  try{
+    const r=V3.ren,sz=new THREE.Vector2();r.getSize(sz);
+    const w=Math.max(2,sz.x),hh=Math.max(2,sz.y);
+    const comp=new THREEX.EffectComposer(r);
+    comp.addPass(new THREEX.RenderPass(V3.scene,V3.cam));
+    const gtao=new THREEX.GTAOPass(V3.scene,V3.cam,w,hh);
+    gtao.output=THREEX.GTAOPass.OUTPUT.Default;
+    gtao.updateGtaoMaterial({radius:0.9,distanceExponent:1.4,thickness:1.2,
+      scale:1.1,samples:12,distanceFallOff:1,screenSpaceRadius:false});
+    gtao.blendIntensity=0.85;
+    comp.addPass(gtao);V3.gtao=gtao;
+    const bloom=new THREEX.UnrealBloomPass(new THREE.Vector2(w,hh),0.16,0.75,1.05);
+    comp.addPass(bloom);
+    comp.addPass(new THREEX.OutputPass());
+    comp.addPass(new THREEX.SMAAPass(w,hh));
+    return comp;
+  }catch(e){console.warn('pasca-proses dilewati',e);return null;}
+}
+/* Sakelar kualitas. "Ringan" mematikan pasca-proses, memperkecil peta
+   bayangan, dan menurunkan resolusi render — jaring pengaman kalau laptop
+   presentasi tidak kuat, tanpa harus keluar dari 3D sama sekali. */
+function three3DQuality(hq){
+  V3.hq=!!hq;
+  if(!V3.ready)return;
+  V3.ren.setPixelRatio(hq?Math.min(2,window.devicePixelRatio||1):1);
+  V3.sun.shadow.mapSize.set(hq?2048:1024,hq?2048:1024);
+  if(V3.sun.shadow.map){V3.sun.shadow.map.dispose();V3.sun.shadow.map=null;}
+  V3.post=hq?(V3.post||buildPost()):V3.post;
+  three3DResize();mark('views');
+}
 function three3DBoot(){
   if(V3.ready||typeof THREE==='undefined')return;
   try{
@@ -827,13 +923,14 @@ function three3DBoot(){
     const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
     ren.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
     ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
-    ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.08;
+    ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=0.78;
     V3.ren=ren;
     makeMats();
     V3.scene=build3();
     V3.cam=new THREE.PerspectiveCamera(55,1,0.5,900);
     V3.raycaster=new THREE.Raycaster();
     bindCanvas3();
+    V3.post=buildPost();
     V3.ready=true;mark('views');
   }catch(e){V3.failed=true;console.error('3D gagal disiapkan',e);mark('views');}
 }
@@ -858,6 +955,7 @@ function three3DResize(){
   if(r.width<2||r.height<2)return;
   V3.ren.setSize(r.width,r.height,false);
   V3.cam.aspect=r.width/Math.max(1,r.height);V3.cam.updateProjectionMatrix();
+  if(V3.post)V3.post.setSize(r.width,r.height);
 }
 let _last3=0;
 function render3D(now){
@@ -866,7 +964,8 @@ function render3D(now){
   three3DResize();
   if(V3.mode==='walk')walkStep(dt);
   sync3(now);applyCam();
-  V3.ren.render(V3.scene,V3.cam);
+  if(V3.hq&&V3.post)V3.post.render();
+  else V3.ren.render(V3.scene,V3.cam);
   V3.fps.n++;V3.fps.t+=dt;
   if(V3.fps.t>1){V3.fps.v=Math.round(V3.fps.n/V3.fps.t);V3.fps.n=0;V3.fps.t=0;mark('views');}
 }
