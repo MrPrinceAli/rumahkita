@@ -12,7 +12,7 @@ Baca §5 (prinsip) dan §7 (aturan) sebelum mengubah logika.
 
 ## Perintah
 - `npm run static`: buka http://localhost:8080 (tanpa server, AI & BMKG mode Putar ulang)
-- `npm run dev`: Vercel lokal (`vercel dev`) dengan fungsi /api di http://localhost:3000. Butuh `.env.local` (salin dari `.env.example`) dan login Vercel CLI.
+- `npm run server`: Vercel lokal (`vercel dev`) dengan fungsi /api di http://localhost:3000. Butuh `.env.local` (salin dari `.env.example`) dan login Vercel CLI. **Skripnya tidak boleh dinamai `dev`** — `vercel dev` akan membaca skrip itu dan memanggil dirinya sendiri (`DEV_RECURSIVE_INVOCATION`).
 - `npm test`: uji mesin (vm) + uji mode presentasi + uji Functions (fetch tiruan). Wajib lulus sebelum commit.
 - `npm run check`: cek sintaks semua file `public/js/*.js`
 

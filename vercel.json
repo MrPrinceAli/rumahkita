@@ -3,9 +3,14 @@
   "framework": null,
   "outputDirectory": "public",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api?path=:path*" }
+    {
+      "source": "/api/:path*",
+      "destination": "/api?path=:path*"
+    }
   ],
   "functions": {
-    "api/index.js": { "maxDuration": 30 }
+    "api/index.js": {
+      "maxDuration": 30
+    }
   }
 }

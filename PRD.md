@@ -463,14 +463,18 @@ public/
   js/07_render.js          peta isometrik canvas, kamera, hit-test
   js/08_ui.js              semua panel
   js/09_main.js            init, loop requestAnimationFrame, delegasi event (atribut data-act)
+  js/10_present.js         mode presentasi (F-24): babak Cerita 1 & 2 + sorotan otomatis
+  js/11_mobile.js          tampilan HP (F-25): bar navigasi bawah untuk lebar < 900 px
   media/cctv/manifest.json {"files":[]}  ← daftar foto pengganti (opsional)
 api/index.js               satu Vercel Function: router /api/ai, /api/bmkg, /api/notify, /api/health
 lib/handlers.js            logika server, prompt AI, validasi, pembatas laju
 vercel.json                outputDirectory=public, rewrite /api/:path* → /api?path=:path*, maxDuration 30 dtk
-package.json               "type":"module"; skrip dev (npx vercel dev), static, test, check
+package.json               "type":"module"; skrip static, server (vercel dev), test, check
+                           (skrip server TIDAK boleh dinamai "dev": vercel dev akan memanggil dirinya sendiri)
 .env.example               daftar variabel (tanpa nilai rahasia)
 .gitlab-ci.yml             node:22-alpine → cek sintaks + npm test
 tests/engine.test.cjs      memuat skrip 00–05 ke node:vm, menjalankan semua skenario (§21)
+tests/present.test.cjs     memutar kedua cerita F-24 dan mencocokkan narasi dengan keadaan mesin
 tests/functions.test.mjs   menguji handler dengan fetch tiruan + router
 ```
 
@@ -635,7 +639,7 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 4. Telegram (opsional): buat bot lewat @BotFather, masukkan bot ke grup, lalu ambil `chat_id` lewat `getUpdates`.
 5. Lokal:
    - `npm run static` (http://localhost:8080) menjalankan semua fitur dalam mode Putar ulang.
-   - `npm run dev` (`vercel dev`, http://localhost:3000) membutuhkan `.env.local`.
+   - `npm run server` (`vercel dev`, http://localhost:3000) membutuhkan `.env.local`.
 6. Cek: `/api/health` → `functions:true`, dan `/api/bmkg?src=gempa` → JSON.
 
 ## 21. Pengujian dan kriteria terima
@@ -665,7 +669,7 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 - [x] Cerita 1 dan Cerita 2 (§4) berjalan sampai selesai tanpa galat konsol, dalam mode Putar ulang tanpa server. Diuji otomatis di `tests/present.test.cjs` + Chrome (satu-satunya galat konsol adalah 404 `/api/health`, wajar tanpa server).
 - [x] Peran pemilik tidak melihat foto atau nama rumah lain.
 - [x] Tampilan rapi di 1366×768 dan 1920×1080 (diperiksa di Chrome). **fps belum diukur** di laptop presentasi — perlu dicek sendiri sebelum lomba.
-- [ ] Mode Langsung dengan kunci Lucif asli: `cctv_rumah` dan `cctv_jalan` mengembalikan JSON < 20 dtk. Kalau tidak, fallback berjalan.
+- [x] Mode Langsung dengan kunci Lucif asli: `cctv_rumah` 3,3 dtk dan `cctv_jalan` 8,4 dtk, keduanya JSON valid (diuji 26 Nov 2026 lewat `vercel dev` + Chrome). Pembacaan patok oleh AI cocok dengan sensor.
 - [x] Mode Langsung BMKG di Vercel menampilkan gempa terkini dengan "Sumber: BMKG".
 
 ## 22. Urutan kerja

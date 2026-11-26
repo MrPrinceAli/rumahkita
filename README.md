@@ -5,7 +5,7 @@
 ## Jalankan
 ```bash
 npm run static          # tanpa server: http://localhost:8080 (AI & BMKG mode Putar ulang)
-npm run dev            # vercel dev: http://localhost:3000 (butuh .env.local + login Vercel CLI)
+npm run server            # vercel dev: http://localhost:3000 (butuh .env.local + login Vercel CLI)
 npm test                # uji mesin + functions
 ```
 
