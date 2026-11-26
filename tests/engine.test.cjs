@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm');
 const dir=path.join(__dirname,'..','public','js');
 const ctx={console,Math,Date,JSON,Set,Object,Array,String,Number,Promise,setTimeout,clearTimeout,performance:{now:()=>Date.now()}};
 vm.createContext(ctx);
-['00_util.js','01_data.js','02_engine.js','03_scenarios_plus.js','05_bmkg.js'].forEach(f=>vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f}));
+['i18n.js','00_util.js','01_data.js','02_engine.js','03_scenarios_plus.js','05_bmkg.js'].forEach(f=>vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f}));
 const run=(code)=>vm.runInContext(code,ctx);
 let fail=0;const ok=(c,m)=>{if(!c){fail++;console.error('GAGAL:',m);}else console.log('ok  ',m);};
 function sim(sec,verifyOpt){

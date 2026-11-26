@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#1E40AF">
-<title>RumahKita — Pusat Komando Cluster (simulasi, data fiktif)</title>
-<meta name="description" content="Simulasi keamanan terpadu tingkat cluster perumahan: satu kejadian, satu cluster siaga. Semua data fiktif.">
+<title>RumahKita · Cluster Command Centre (simulation, fictional data)</title>
+<meta name="description" content="Neighbourhood-wide security simulation: one incident, one cluster on alert. All data is fictional.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231E40AF'/%3E%3Cpath d='M7 16l9-8 9 8M9.5 15v8h13v-8' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,28 +20,29 @@
   <header id="top">
     <a class="brand" href="./" title="Kembali ke halaman depan">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="9" fill="#1E40AF" stroke="#1E3A8A"/><path d="M8 17.5L17 9l9 8.5" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.5 16v8h13v-8" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linejoin="round"/><circle cx="17" cy="20.5" r="2.2" fill="#5EEAD4"/><path d="M5 7.5a14 14 0 0 1 6-4M29 7.5a14 14 0 0 0-6-4" fill="none" stroke="#93C5FD" stroke-width="1.6" stroke-linecap="round" opacity=".7"/></svg>
-      <div><b>RumahKita</b><span>Pusat Komando Cluster</span></div>
+      <div><b>RumahKita</b><span data-id="Pusat Komando Cluster">Cluster Command Centre</span></div>
     </a>
-    <div class="cl"><b id="clName"></b><span class="badge fiktif" title="Semua nama, alamat, angka, dan kejadian di halaman ini rekaan untuk simulasi.">DATA FIKTIF · SIMULASI</span></div>
+    <div class="cl"><b id="clName"></b><span class="badge fiktif" data-id-attr="title|Semua nama, alamat, angka, dan kejadian di halaman ini rekaan untuk simulasi." title="Every name, address, number and event on this page is invented for the simulation." data-id="DATA FIKTIF · SIMULASI">FICTIONAL DATA · SIMULATION</span></div>
     <div id="kpis"></div>
     <div class="roles">
-      <button class="btn sm" id="btnPresent" data-act="present" title="Memutar Cerita 1 lalu Cerita 2 dengan sorotan otomatis">Mode presentasi</button>
-      <div class="seg" id="roles" role="group" aria-label="Pilih peran">
-        <button data-r="satpam" aria-pressed="true">Satpam</button>
-        <button data-r="pengurus" aria-pressed="false">Pengurus</button>
-        <button data-r="pemilik" aria-pressed="false">Pemilik</button>
+      <button class="btn sm" id="btnPresent" data-act="present" data-id-attr="title|Memutar Cerita 1 lalu Cerita 2 dengan sorotan otomatis" title="Plays Story 1 then Story 2 with automatic highlighting" data-id="Mode presentasi">Presentation mode</button>
+      <div class="lang seg" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="id" aria-pressed="false">ID</button></div>
+      <div class="seg" id="roles" role="group" aria-label="Role">
+        <button data-r="satpam" aria-pressed="true" data-id="Satpam">Guard</button>
+        <button data-r="pengurus" aria-pressed="false" data-id="Pengurus">Committee</button>
+        <button data-r="pemilik" aria-pressed="false" data-id="Pemilik">Owner</button>
       </div>
-      <select id="ownerSel" aria-label="Rumah milik" style="display:none"></select>
+      <select id="ownerSel" aria-label="My house" style="display:none"></select>
     </div>
   </header>
 
   <aside id="left" class="side">
     <details class="sec" open>
-      <summary>Kontrol simulasi <span class="tag">bukan bagian aplikasi</span></summary>
-      <div class="note" style="margin-bottom:8px">Tombol di sini hanya untuk memainkan kejadian. Aplikasi sungguhan tidak punya tombol ini.</div>
-      <div class="lab" style="margin-bottom:5px">Rumah target</div>
-      <select id="tgtSel" style="width:100%;margin-bottom:10px" aria-label="Rumah target kejadian"></select>
-      <div class="lab" style="margin-bottom:5px">Kejadian</div>
+      <summary><span data-id="Kontrol simulasi">Simulation controls</span> <span class="tag" data-id="bukan bagian aplikasi">not part of the app</span></summary>
+      <div class="note" style="margin-bottom:8px" data-id="Tombol di sini hanya untuk memainkan kejadian. Aplikasi sungguhan tidak punya tombol ini.">These buttons exist only to stage an incident. The real app has none of them.</div>
+      <div class="lab" style="margin-bottom:5px" data-id="Rumah target">Target house</div>
+      <select id="tgtSel" style="width:100%;margin-bottom:10px" aria-label="Target house"></select>
+      <div class="lab" style="margin-bottom:5px" data-id="Kejadian">Incidents</div>
       <div class="grid2" id="scBtns">
         <button class="btn sc" data-sc="maling"></button>
         <button class="btn sc" data-sc="kebakaran"></button>
@@ -52,7 +53,7 @@
         <button class="btn sc" data-sc="palsu"></button>
       </div>
       <button class="btn full warn" id="btnMedOk" style="margin-top:8px;display:none"></button>
-      <div class="lab" style="margin:12px 0 5px">Gangguan sistem</div>
+      <div class="lab" style="margin:12px 0 5px" data-id="Gangguan sistem">System faults</div>
       <div class="grid2">
         <button class="btn" id="btnSensor"></button>
         <button class="btn" id="btnNet" aria-pressed="false"></button>
@@ -60,52 +61,52 @@
     </details>
 
     <details class="sec" open id="bmkgSec">
-      <summary>Cuaca &amp; gempa · BMKG</summary>
+      <summary data-id="Cuaca &amp; gempa · BMKG">Weather &amp; quakes · BMKG</summary>
       <div id="bmkgBox"></div>
     </details>
 
     <details class="sec" id="aiSec">
-      <summary>AI (Astra)</summary>
+      <summary data-id="AI (Astra)">AI (Astra)</summary>
       <div id="aiBox"></div>
     </details>
 
     <details class="sec" open>
-      <summary>Waktu</summary>
+      <summary data-id="Waktu">Time</summary>
       <div class="row" style="margin-bottom:8px">
-        <button class="btn sm" id="btnPlay" aria-label="Jeda atau lanjut"></button>
-        <div class="seg" id="spd" role="group" aria-label="Kecepatan">
+        <button class="btn sm" id="btnPlay"></button>
+        <div class="seg" id="spd" role="group" aria-label="Speed">
           <button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button><button data-s="4" aria-pressed="false">4×</button>
         </div>
-        <button class="btn sm" id="btnReset" aria-label="Atur ulang simulasi"></button>
+        <button class="btn sm" id="btnReset"></button>
       </div>
     </details>
 
     <details class="sec">
-      <summary>Asumsi simulasi <span class="tag asumsi">asumsi</span></summary>
-      <div class="note" style="margin-bottom:8px">Angka waktu di bawah ini tebakan untuk peragaan, bukan hasil ukur lapangan. Ubah untuk melihat dampaknya.</div>
-      <div class="sl"><div class="row sp"><span>Analisis AI per sinyal</span><b id="vAi"></b></div><input type="range" id="dAi" min="1" max="10" step="1"></div>
-      <div class="sl"><div class="row sp"><span>Batas waktu verifikasi</span><b id="vVerif"></b></div><input type="range" id="dVerif" min="10" max="60" step="5"></div>
-      <div class="sl"><div class="row sp"><span>Satpam ke lokasi (rata-rata)</span><b id="vTempuh"></b></div><input type="range" id="dTempuh" min="8" max="60" step="1"></div>
-      <div class="sl"><div class="row sp"><span>Kunci gerbang lepas otomatis</span><b id="vLepas"></b></div><input type="range" id="dLepas" min="30" max="300" step="10"></div>
-      <div class="sl"><div class="row sp"><span>Titik getar untuk konfirmasi gempa</span><b id="vGempa"></b></div><input type="range" id="dGempa" min="2" max="5" step="1"></div>
+      <summary><span data-id="Asumsi simulasi">Simulation assumptions</span> <span class="tag asumsi" data-id="asumsi">assumed</span></summary>
+      <div class="note" style="margin-bottom:8px" data-id="Angka waktu di bawah ini tebakan untuk peragaan, bukan hasil ukur lapangan. Ubah untuk melihat dampaknya.">The timings below are guesses for the demo, not field measurements. Change them and watch what happens.</div>
+      <div class="sl"><div class="row sp"><span data-id="Analisis AI per sinyal">AI analysis per signal</span><b id="vAi"></b></div><input type="range" id="dAi" min="1" max="10" step="1"></div>
+      <div class="sl"><div class="row sp"><span data-id="Batas waktu verifikasi">Verification time limit</span><b id="vVerif"></b></div><input type="range" id="dVerif" min="10" max="60" step="5"></div>
+      <div class="sl"><div class="row sp"><span data-id="Satpam ke lokasi (rata-rata)">Guard travel time (average)</span><b id="vTempuh"></b></div><input type="range" id="dTempuh" min="8" max="60" step="1"></div>
+      <div class="sl"><div class="row sp"><span data-id="Kunci gerbang lepas otomatis">Gate lock auto-release</span><b id="vLepas"></b></div><input type="range" id="dLepas" min="30" max="300" step="10"></div>
+      <div class="sl"><div class="row sp"><span data-id="Titik getar untuk konfirmasi gempa">Shake sensors to confirm a quake</span><b id="vGempa"></b></div><input type="range" id="dGempa" min="2" max="5" step="1"></div>
     </details>
 
     <details class="sec" open>
-      <summary>Cara baca</summary>
+      <summary data-id="Cara baca">How to read this</summary>
       <ul class="plain">
-        <li>Klik rumah di peta untuk membuka rincian. Yang tampil <b>tergantung peran</b>.</li>
-        <li>Seret = geser, roda mouse = zoom, <b>Shift + seret</b> atau klik kanan + seret = putar.</li>
-        <li>Skor dan aksi memakai <b>aturan</b>. Astra 6.2 membaca foto kamera dan menulis penjelasan (mode <b>Putar ulang</b> memakai hasil rekaman).</li>
-        <li>Angka metrik = hasil simulasi, <b>belum data lapangan</b>.</li>
+        <li data-id="Klik rumah di peta untuk membuka rincian. Yang tampil <b>tergantung peran</b>.">Click a house on the map to open its details. What you see <b>depends on your role</b>.</li>
+        <li data-id="Seret untuk menggeser, roda mouse untuk zoom, <b>Shift + seret</b> atau klik kanan + seret untuk memutar.">Drag to pan, scroll to zoom, <b>Shift + drag</b> or right-click + drag to rotate.</li>
+        <li data-id="Skor dan aksi memakai <b>aturan</b>. Astra membaca foto kamera lalu menulis penjelasannya. Mode <b>Putar ulang</b> memakai hasil yang sudah direkam.">Scores and actions come from <b>rules</b>. Astra reads the camera photo and writes the explanation. <b>Replay</b> mode uses pre-recorded results.</li>
+        <li data-id="Angka metrik adalah hasil simulasi, <b>belum data lapangan</b>.">The metrics are simulation output, <b>not field data</b>.</li>
       </ul>
     </details>
   </aside>
 
   <main id="center">
     <div id="mapwrap">
-      <canvas id="map" aria-label="Peta cluster isometrik. Klik rumah untuk rincian."></canvas>
-      <canvas id="map3d" style="display:none" aria-label="Peta cluster 3D. Seret untuk memutar, klik rumah untuk rincian."></canvas>
-      <div id="views" class="ov" role="group" aria-label="Sudut pandang peta">
+      <canvas id="map" aria-label="Isometric cluster map. Click a house for details."></canvas>
+      <canvas id="map3d" style="display:none" aria-label="3D cluster map. Drag to rotate, click a house for details."></canvas>
+      <div id="views" class="ov" role="group" aria-label="Map view">
         <button data-v="top" aria-pressed="false" id="vtop"></button>
         <button data-v="iso" aria-pressed="true" id="viso"></button>
         <button data-v="tour" aria-pressed="false" id="vtour"></button>
@@ -113,22 +114,22 @@
         <button data-v="walk" aria-pressed="false" id="vwalk"></button>
         <button data-v="hq" aria-pressed="true" id="vhq"></button>
         <span class="sep"></span>
-        <button data-v="rotl" aria-label="Putar kiri" id="vrotl"></button>
-        <button data-v="rotr" aria-label="Putar kanan" id="vrotr"></button>
-        <button data-v="zin" aria-label="Perbesar" id="vzin"></button>
-        <button data-v="zout" aria-label="Perkecil" id="vzout"></button>
+        <button data-v="rotl" id="vrotl"></button>
+        <button data-v="rotr" id="vrotr"></button>
+        <button data-v="zin" id="vzin"></button>
+        <button data-v="zout" id="vzout"></button>
         <span class="sep"></span>
         <span class="fps" id="fps3d" style="display:none"></span>
-        <label><input type="checkbox" id="follow" checked> Ikuti insiden</label>
-        <label><input type="checkbox" id="kontur" checked> Kontur</label>
+        <label><input type="checkbox" id="follow" checked> <span data-id="Ikuti insiden">Follow incident</span></label>
+        <label><input type="checkbox" id="kontur" checked> <span data-id="Kontur">Contours</span></label>
       </div>
       <div id="band" class="ov" role="status"></div>
       <div id="netband" class="ov" role="status"></div>
       <div id="gatebox" class="ov"></div>
       <div id="floodmeter" class="ov"></div>
       <div id="legend" class="ov">
-        <span><i style="background:#2dd4bf"></i>Aman</span><span><i style="background:#f5b83d"></i>Waspada</span><span><i style="background:#ff7a45"></i>Siaga</span><span><i style="background:#ff4d5e"></i>Darurat</span>
-        <span style="color:var(--dim)">Peta hanya menampilkan <b>status</b>, bukan video rumah.</span>
+        <span><i class="lv0"></i><span data-id="Aman">Safe</span></span><span><i class="lv1"></i><span data-id="Waspada">Watch</span></span><span><i class="lv2"></i><span data-id="Siaga">Alert</span></span><span><i class="lv3"></i><span data-id="Darurat">Emergency</span></span>
+        <span style="color:var(--dim)" data-id="Peta hanya menampilkan <b>status</b>, bukan video rumah.">The map shows <b>status</b> only, never house video.</span>
       </div>
       <div id="toast" class="ov" role="status"></div>
       <div id="present" class="ov" role="region" aria-label="Narasi mode presentasi"></div>
@@ -137,8 +138,8 @@
     <section id="bottom">
       <div id="stepper"></div>
       <div id="logw">
-        <div id="logh"><h4 style="margin:0;display:flex;gap:6px;align-items:center;font-size:10.5px;text-transform:uppercase;letter-spacing:1.3px;color:var(--dim)">Linimasa kejadian</h4>
-          <div class="seg" id="logf" role="group" aria-label="Filter linimasa"><button data-f="semua" aria-pressed="true">Semua</button><button data-f="terpilih" aria-pressed="false">Insiden terpilih</button></div></div>
+        <div id="logh"><h4 style="margin:0;display:flex;gap:6px;align-items:center;font-size:10.5px;text-transform:uppercase;letter-spacing:1.3px;color:var(--dim)"><span data-id="Linimasa kejadian">Event timeline</span></h4>
+          <div class="seg" id="logf" role="group" aria-label="Timeline filter"><button data-f="semua" aria-pressed="true" data-id="Semua">All</button><button data-f="terpilih" aria-pressed="false" data-id="Insiden terpilih">Selected incident</button></div></div>
         <div id="logs"></div>
       </div>
     </section>
@@ -147,17 +148,18 @@
   <aside id="right" class="side">
     <section id="alerts"></section>
     <nav id="tabs" role="tablist">
-      <button role="tab" data-t="ai" aria-selected="true">Alasan AI</button>
-      <button role="tab" data-t="hp" aria-selected="false">HP warga</button>
-      <button role="tab" data-t="sop" aria-selected="false">SOP</button>
-      <button role="tab" data-t="metrik" aria-selected="false">Metrik</button>
-      <button role="tab" data-t="log" aria-selected="false">Log akses</button>
+      <button role="tab" data-t="ai" aria-selected="true" data-id="Alasan AI">AI reasoning</button>
+      <button role="tab" data-t="hp" aria-selected="false" data-id="HP warga">Resident phone</button>
+      <button role="tab" data-t="sop" aria-selected="false" data-id="SOP">SOP</button>
+      <button role="tab" data-t="metrik" aria-selected="false" data-id="Metrik">Metrics</button>
+      <button role="tab" data-t="log" aria-selected="false" data-id="Log akses">Access log</button>
     </nav>
     <div id="tabbody" role="tabpanel"></div>
     <div id="drawer" aria-hidden="true"></div>
   </aside>
-  <nav id="mobnav" role="group" aria-label="Navigasi tampilan HP"></nav>
+  <nav id="mobnav" role="group" aria-label="Phone navigation"></nav>
 </div>
+<script src="js/i18n.js"></script>
 <script src="js/00_util.js"></script>
 <script src="js/01_data.js"></script>
 <script src="js/02_engine.js"></script>

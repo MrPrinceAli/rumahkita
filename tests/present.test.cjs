@@ -7,7 +7,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm');
 const dir=path.join(__dirname,'..','public','js');
 const ctx={console,Math,Date,JSON,Set,Object,Array,String,Number,Promise,setTimeout,clearTimeout,performance:{now:()=>Date.now()}};
 vm.createContext(ctx);
-['00_util.js','01_data.js','02_engine.js','03_scenarios_plus.js','05_bmkg.js']
+['i18n.js','00_util.js','01_data.js','02_engine.js','03_scenarios_plus.js','05_bmkg.js']
   .forEach(f=>vm.runInContext(fs.readFileSync(path.join(dir,f),'utf8'),ctx,{filename:f}));
 
 /* DOM & UI tiruan secukupnya: 10_present.js hanya boleh menyentuh ini. */

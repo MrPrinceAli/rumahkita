@@ -1,9 +1,9 @@
 
 const CL={nama:'Cluster Taman Fiktif Asri',W:120,H:132,cx:60,cy:66};
 const ROLE={
-  satpam:{label:'Satpam',short:'Satpam'},
-  pengurus:{label:'Pengurus',short:'Pengurus'},
-  pemilik:{label:'Pemilik',short:'Pemilik'}
+  satpam:{label:lbl('Satpam','Guard'),short:lbl('Satpam','Guard')},
+  pengurus:{label:lbl('Pengurus','Committee'),short:lbl('Pengurus','Committee')},
+  pemilik:{label:lbl('Pemilik','Owner'),short:lbl('Pemilik','Owner')}
 };
 const SENS={
   panic:{n:'Tombol darurat',i:'siren'},

@@ -18,10 +18,10 @@ function bmkgQuake(){return typeof BMKG!=='undefined'?BMKG.quake():{mag:'5,4',wi
    `roof` adalah warna atap rumah pada peta — sengaja pastel agar denah tetap
    terbaca dan statusnya tetap kelihatan. */
 const SC=[
- {n:'AMAN',c:'#0F766E',rgb:[15,118,110],roof:[153,214,205]},
- {n:'WASPADA',c:'#B45309',rgb:[180,83,9],roof:[250,214,150]},
- {n:'SIAGA',c:'#C2410C',rgb:[194,65,12],roof:[253,190,152]},
- {n:'DARURAT',c:'#B91C1C',rgb:[185,28,28],roof:[250,165,165]}
+ {n:lbl('AMAN','SAFE'),c:'#0F766E',rgb:[15,118,110],roof:[153,214,205]},
+ {n:lbl('WASPADA','WATCH'),c:'#B45309',rgb:[180,83,9],roof:[250,214,150]},
+ {n:lbl('SIAGA','ALERT'),c:'#C2410C',rgb:[194,65,12],roof:[253,190,152]},
+ {n:lbl('DARURAT','EMERGENCY'),c:'#B91C1C',rgb:[185,28,28],roof:[250,165,165]}
 ];
 
 function defaultSOP(){return {
@@ -29,7 +29,7 @@ function defaultSOP(){return {
  2:{ambang:0.70,aksi:{pos:true,lampu:true,tahan:true,kunci:false,tetangga:true,pengurus:true,pemilik:true,saranPolisi:false}},
  3:{ambang:null,aksi:{pos:true,lampu:true,tahan:true,kunci:true,tetangga:true,pengurus:true,pemilik:true,saranPolisi:true}}
 };}
-const SOPLAB={pos:'Alert ke pos satpam',lampu:'Lampu halaman & sirine rumah target',tahan:'Palang gerbang menahan kendaraan keluar',kunci:'Kunci gerbang perimeter cluster',tetangga:'Tetangga terdekat → waspada',pengurus:'Notifikasi ke pengurus',pemilik:'Notifikasi ke pemilik',saranPolisi:'Saran ke satpam: hubungi polisi'};
+const SOPLAB={pos:lbl('Alert ke pos satpam','Alert to the guard post'),lampu:lbl('Lampu halaman & sirine rumah target','Yard lights & siren at the target house'),tahan:lbl('Palang gerbang menahan kendaraan keluar','Gate barrier holds vehicles from leaving'),kunci:lbl('Kunci gerbang perimeter cluster','Lock the cluster perimeter gate'),tetangga:lbl('Tetangga terdekat → waspada','Nearest neighbours set to watch'),pengurus:lbl('Notifikasi ke pengurus','Notify the committee'),pemilik:lbl('Notifikasi ke pemilik','Notify the owner'),saranPolisi:lbl('Saran ke satpam: hubungi polisi','Suggest to the guard: call the police')};
 
 function buildHouses(){
   const r=rng(2026);H={};
@@ -69,24 +69,24 @@ function toast(msg){S.toast={msg:msg,until:S.t+4,real:performance.now()+3500};ma
 
 /* ---------- insiden ---------- */
 const TYPE={
- maling:{nama:'Dugaan pencurian',ikon:'user',verifyAt:1,thr:null,
-   opts:[['nyata','Ancaman nyata','danger'],['cek','Cek lapangan dulu',''],['palsu','Alarm palsu','ok']],
-   check:['Hubungi polisi (110). Keputusan menelepon tetap di tangan manusia','Beri tahu pemilik rumah & pengurus','Catat laporan kejadian untuk arsip'],close:'Selesai ditangani'},
- kebakaran:{nama:'Dugaan kebakaran',ikon:'flame',verifyAt:1,thr:{1:0.40,2:0.70},
-   opts:[['nyata','Api nyata → hubungi damkar','danger'],['palsu','Alarm palsu (mis. asap masak)','ok']],
-   check:['Hubungi damkar (113)','Hubungi ambulans (118/119) bila ada korban','Arahkan penghuni sekitar ke titik kumpul'],close:'Api padam / selesai'},
- banjir:{nama:'Potensi banjir',ikon:'water',verifyAt:2,
-   opts:[['kirim','Kirim peringatan evakuasi','danger'],['pantau','Tahan & pantau','']],
-   check:['Arahkan warga ke lantai atas / titik kumpul','Dahulukan rumah dengan penghuni butuh bantuan','Hubungi BPBD / damkar bila air terus naik'],close:'Air surut / selesai'},
- gempa:{nama:'Guncangan terdeteksi',ikon:'vib',verifyAt:2,
-   opts:[['nyata','Gempa nyata → titik kumpul','danger'],['palsu','Bukan gempa','ok']],
-   check:['Arahkan warga ke titik kumpul','Cek manual rumah yang belum menjawab','Periksa kerusakan sebelum warga masuk kembali'],close:'Selesai'},
- petir:{nama:'Cuaca ekstrem (badai petir)',ikon:'bolt',verifyAt:99,check:[],close:'Selesai'},
- sensor:{nama:'Perangkat offline',ikon:'alert',verifyAt:99,check:['Jadwalkan teknisi / cek baterai','Patroli manual di zona yang tidak terpantau'],close:'Sensor sudah dipulihkan'},
- palsu:{nama:'Alarm palsu (ditahan sistem)',ikon:'shield',verifyAt:1,thr:null,check:[],close:'Selesai'}
+ maling:{nama:lbl('Dugaan pencurian','Suspected burglary'),ikon:'user',verifyAt:1,thr:null,
+   opts:[['nyata',lbl('Ancaman nyata','Real threat'),'danger'],['cek',lbl('Cek lapangan dulu','Check on site first'),''],['palsu',lbl('Alarm palsu','False alarm'),'ok']],
+   check:[lbl('Hubungi polisi (110). Keputusan menelepon tetap di tangan manusia','Call the police (110). The decision to call stays with a person'),lbl('Beri tahu pemilik rumah & pengurus','Tell the homeowner and the committee'),lbl('Catat laporan kejadian untuk arsip','File the incident report')],close:lbl('Selesai ditangani','Handled')},
+ kebakaran:{nama:lbl('Dugaan kebakaran','Suspected fire'),ikon:'flame',verifyAt:1,thr:{1:0.40,2:0.70},
+   opts:[['nyata',lbl('Api nyata → hubungi damkar','Real fire → call the fire brigade'),'danger'],['palsu',lbl('Alarm palsu (mis. asap masak)','False alarm, e.g. cooking smoke'),'ok']],
+   check:[lbl('Hubungi damkar (113)','Call the fire brigade (113)'),lbl('Hubungi ambulans (118/119) bila ada korban','Call an ambulance (118/119) if anyone is hurt'),lbl('Arahkan penghuni sekitar ke titik kumpul','Direct nearby residents to the assembly point')],close:lbl('Api padam / selesai','Fire out / done')},
+ banjir:{nama:lbl('Potensi banjir','Possible flooding'),ikon:'water',verifyAt:2,
+   opts:[['kirim',lbl('Kirim peringatan evakuasi','Send the evacuation warning'),'danger'],['pantau',lbl('Tahan & pantau','Hold and monitor'),'']],
+   check:[lbl('Arahkan warga ke lantai atas / titik kumpul','Move residents upstairs or to the assembly point'),lbl('Dahulukan rumah dengan penghuni butuh bantuan','Prioritise houses with residents who need help'),lbl('Hubungi BPBD / damkar bila air terus naik','Call the disaster agency or fire brigade if the water keeps rising')],close:lbl('Air surut / selesai','Water receded / done')},
+ gempa:{nama:lbl('Guncangan terdeteksi','Shaking detected'),ikon:'vib',verifyAt:2,
+   opts:[['nyata',lbl('Gempa nyata → titik kumpul','Real quake → assembly point'),'danger'],['palsu',lbl('Bukan gempa','Not a quake'),'ok']],
+   check:[lbl('Arahkan warga ke titik kumpul','Direct residents to the assembly point'),lbl('Cek manual rumah yang belum menjawab','Check unanswered houses in person'),lbl('Periksa kerusakan sebelum warga masuk kembali','Inspect for damage before anyone goes back inside')],close:lbl('Selesai','Done')},
+ petir:{nama:lbl('Cuaca ekstrem (badai petir)','Severe weather (thunderstorm)'),ikon:'bolt',verifyAt:99,check:[],close:lbl('Selesai','Done')},
+ sensor:{nama:lbl('Perangkat offline','Device offline'),ikon:'alert',verifyAt:99,check:[lbl('Jadwalkan teknisi / cek baterai','Schedule a technician or check the battery'),lbl('Patroli manual di zona yang tidak terpantau','Patrol the unmonitored zone on foot')],close:lbl('Sensor sudah dipulihkan','Sensor restored')},
+ palsu:{nama:lbl('Alarm palsu (ditahan sistem)','False alarm (held by the system)'),ikon:'shield',verifyAt:1,thr:null,check:[],close:lbl('Selesai','Done')}
 };
-const STATE_LAB={analisis:'Dianalisis AI',menunggu:'Menunggu verifikasi',cek_lapangan:'Satpam cek lapangan',ditangani:'Sedang ditangani',dipantau:'Dipantau',tanpa_respon:'Tanpa respons manusia',menunggu_teknisi:'Menunggu teknisi',mereda:'Mereda'};
-const RES={selesai:'Ditutup: selesai ditangani',palsu:'Ditutup: alarm palsu',ditahan:'Ditutup otomatis: skor di bawah ambang, manusia tidak perlu diganggu',dicatat:'Ditutup: hanya dicatat (skor di bawah ambang)',tanpa_respon:'Ditutup: tidak ada respons manusia (status dipertahankan)',tidak_terdeteksi:'Ditutup: kejadian TIDAK terdeteksi sistem (titik buta)',reda:'Ditutup: kondisi mereda'};
+const STATE_LAB={analisis:lbl('Dianalisis AI','Being analysed by AI'),menunggu:lbl('Menunggu verifikasi','Waiting for verification'),cek_lapangan:lbl('Satpam cek lapangan','Guard checking on site'),ditangani:lbl('Sedang ditangani','Being handled'),dipantau:lbl('Dipantau','Monitoring'),tanpa_respon:lbl('Tanpa respons manusia','No human response'),menunggu_teknisi:lbl('Menunggu teknisi','Waiting for a technician'),mereda:lbl('Mereda','Subsiding')};
+const RES={selesai:lbl('Ditutup: selesai ditangani','Closed: handled'),palsu:lbl('Ditutup: alarm palsu','Closed: false alarm'),ditahan:lbl('Ditutup otomatis: skor di bawah ambang, manusia tidak perlu diganggu','Closed automatically: score below threshold, nobody needed to be disturbed'),dicatat:lbl('Ditutup: hanya dicatat (skor di bawah ambang)','Closed: logged only, score below threshold'),tanpa_respon:lbl('Ditutup: tidak ada respons manusia (status dipertahankan)','Closed: no human responded, status kept'),tidak_terdeteksi:lbl('Ditutup: kejadian TIDAK terdeteksi sistem (titik buta)','Closed: the system did NOT detect this event (blind spot)'),reda:lbl('Ditutup: kondisi mereda','Closed: conditions subsided')};
 
 function byId(id){return S.incs.find(function(i){return i.id===id;});}
 function active(){return S.incs.filter(function(i){return !i.closed;});}

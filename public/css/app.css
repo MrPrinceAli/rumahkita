@@ -133,6 +133,12 @@ body.v3d #views label:last-of-type{display:none}
   display:flex;gap:14px;flex-wrap:wrap;max-width:60%}
 #legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
 #legend i{width:9px;height:9px;border-radius:3px;display:inline-block}
+#legend i.lv0{background:var(--aman)}#legend i.lv1{background:var(--waspada)}
+#legend i.lv2{background:var(--siaga)}#legend i.lv3{background:var(--darurat)}
+/* pemilih bahasa di header dashboard */
+.roles .lang{flex:none}
+.roles .lang button{padding:5px 9px;font-weight:700;font-size:12px;letter-spacing:.3px}
+@media (max-width:1240px){.roles .lang{display:none}}
 #legend b{color:var(--ink-2)}
 #gatebox{right:12px;top:12px;padding:10px 13px;min-width:234px}
 #gatebox .gs{font-weight:800;letter-spacing:.2px;font-size:15px;margin:1px 0 2px}
