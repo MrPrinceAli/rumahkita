@@ -18,7 +18,12 @@
 const V3={on:false,ready:false,failed:false,userView:false,mode:'orbit',
   scene:null,cam:null,ren:null,raycaster:null,
   houses:{},aabb:{},npc:null,sp:null,intr:null,water:null,rain:null,fireLight:null,gate:null,
-  orbit:{th:Math.PI*0.27,ph:0.42,r:132,rt:132,tx:0,ty:0,tz:0},
+  /* th/ph/tx/ty/tz = nilai yang sedang digambar, *t = sasarannya. Menyeret
+     mouse mengisi keduanya sekaligus supaya terasa 1:1, sedangkan perpindahan
+     yang dipicu program (mengikuti insiden) hanya mengisi sasaran, jadi
+     kameranya meluncur, bukan melompat. */
+  orbit:{th:Math.PI*0.27,tht:Math.PI*0.27,ph:0.42,pht:0.42,r:132,rt:132,
+         tx:0,txt:0,ty:0,tyt:0,tz:0,tzt:0},
   walk:{x:0,y:0,z:0,yaw:0,pitch:0,keys:{}},
   sun:null,sky:null,post:null,gtao:null,hq:true,fps:{t:0,n:0,v:60}};
 
@@ -1256,13 +1261,20 @@ function applyCam(){
     const dir=new THREE.Vector3(Math.sin(W.yaw)*Math.cos(W.pitch),Math.sin(W.pitch),Math.cos(W.yaw)*Math.cos(W.pitch));
     c.lookAt(c.position.clone().add(dir));
   }else{
-    const O=V3.orbit;
+    const O=V3.orbit,dt=Math.min(0.05,V3._dt||0.016);
+    O.pht=Math.max(0.12,Math.min(Math.PI/2-0.04,O.pht));
     O.ph=Math.max(0.12,Math.min(Math.PI/2-0.04,O.ph));
     O.rt=Math.max(18,Math.min(380,O.rt));
-    /* zoom dilicinkan ke jarak tujuan, bukan melompat tiap kejadian scroll */
-    const k=1-Math.pow(0.0015,Math.min(0.05,V3._dt||0.016));
-    O.r+=(O.rt-O.r)*k;
-    if(Math.abs(O.rt-O.r)<0.01)O.r=O.rt;
+    /* Dua kecepatan. Zoom dan putaran mengejar sasaran dalam 0,16 dtk supaya
+       terasa langsung, sedangkan titik pusat kamera 0,42 dtk supaya saat
+       mengikuti insiden kameranya meluncur dan penonton sempat mengikuti. */
+    const kz=1-Math.exp(-dt/0.16), kp=1-Math.exp(-dt/0.42);
+    O.r+=(O.rt-O.r)*kz;  if(Math.abs(O.rt-O.r)<0.01)O.r=O.rt;
+    O.th+=(O.tht-O.th)*kz;O.ph+=(O.pht-O.ph)*kz;
+    O.tx+=(O.txt-O.tx)*kp;O.ty+=(O.tyt-O.ty)*kp;O.tz+=(O.tzt-O.tz)*kp;
+    if(Math.abs(O.txt-O.tx)<0.01)O.tx=O.txt;
+    if(Math.abs(O.tyt-O.ty)<0.01)O.ty=O.tyt;
+    if(Math.abs(O.tzt-O.tz)<0.01)O.tz=O.tzt;
     c.position.set(O.tx+O.r*Math.cos(O.ph)*Math.sin(O.th),O.ty+O.r*Math.sin(O.ph),O.tz+O.r*Math.cos(O.ph)*Math.cos(O.th));
     c.lookAt(O.tx,O.ty+2,O.tz);
   }
@@ -1284,7 +1296,7 @@ function focusHouse3(h){
   const f=document.getElementById('follow');
   if(f&&!f.checked)return;
   if(V3.mode==='walk')return;
-  V3.orbit.tx=h.cx-CL.cx;V3.orbit.tz=h.cy-CL.cy;V3.orbit.ty=elevAt(h.cx,h.cy);
+  V3.orbit.txt=h.cx-CL.cx;V3.orbit.tzt=h.cy-CL.cy;V3.orbit.tyt=elevAt(h.cx,h.cy);
   V3.orbit.rt=Math.min(V3.orbit.rt,72);
 }
 /* Rantai pasca-proses. Tiga lapis, berurutan dari yang paling berpengaruh:
@@ -1362,7 +1374,7 @@ function three3DFit(){
      memakainya apa adanya menyisakan ruang kosong dan tepi bidang tanah ikut terlihat. */
   const d=Math.max(rad/Math.tan(fovV/2), rad/Math.tan(fovH/2))*0.82;
   V3.orbit.rt=V3.orbit.r=Math.max(60,Math.min(360,d));
-  V3.orbit.tx=V3.orbit.ty=V3.orbit.tz=0;
+  V3.orbit.tx=V3.orbit.txt=V3.orbit.ty=V3.orbit.tyt=V3.orbit.tz=V3.orbit.tzt=0;
 }
 function three3DEnter(){
   if(!V3.ready)return;
@@ -1399,25 +1411,48 @@ function render3D(now){
   V3.fps.n++;V3.fps.t+=dt;
   if(V3.fps.t>1){V3.fps.v=Math.round(V3.fps.n/V3.fps.t);V3.fps.n=0;V3.fps.t=0;mark('views');}
 }
+/* Besar putaran dan geseran dihitung dari TINGGI kanvas, bukan dari jumlah
+   piksel. Dulu nilainya tetap per piksel (0,006 rad), jadi begitu peta menjadi
+   selebar jendela, satu seretan yang sama memutar hampir dua kali lebih jauh
+   dan sumbu tegaknya langsung mentok. Pembaginya tinggi kanvas untuk kedua
+   sumbu, seperti OrbitControls, supaya rasanya sama di layar mana pun. */
+function canvasH(){const e=document.getElementById('map3d');return Math.max(240,e?e.clientHeight:700);}
+function rotBy(dx,dy){
+  const O=V3.orbit,H=canvasH();
+  O.tht-=(dx/H)*3.2; O.pht+=(dy/H)*2.6;
+  O.pht=Math.max(0.12,Math.min(Math.PI/2-0.04,O.pht));
+  O.th=O.tht;O.ph=O.pht;          /* seretan terasa 1:1, tanpa jeda */
+}
+/* Satu piksel layar = berapa meter di tanah, pada jarak kamera saat ini.
+   Dengan ini tanah tetap menempel di bawah kursor selama digeser. */
+function panBy(dx,dy){
+  const O=V3.orbit,H=canvasH();
+  const m=2*O.r*Math.tan((V3.cam?V3.cam.fov:55)*Math.PI/360)/H;
+  const c=Math.cos(O.th),s=Math.sin(O.th);
+  O.txt-=(dx*c-dy*s)*m; O.tzt+=(dx*s+dy*c)*m;
+  O.tx=O.txt;O.tz=O.tzt;
+}
 function bindCanvas3(){
   const cv=document.getElementById('map3d');
   let drag=null;
   cv.addEventListener('contextmenu',function(e){e.preventDefault();});
   cv.addEventListener('pointerdown',function(e){
     cv.setPointerCapture(e.pointerId);
-    drag={x:e.clientX,y:e.clientY,moved:0,pan:e.shiftKey||e.button===2};
+    /* Kebiasaan peta, bukan kebiasaan aplikasi 3D: seret biasa menggeser dan
+       tanah tetap menempel di bawah kursor, memutar perlu klik kanan, Ctrl,
+       atau Shift. Juri lebih terbiasa dengan cara Google Maps. */
+    drag={x:e.clientX,y:e.clientY,moved:0,rot:e.shiftKey||e.ctrlKey||e.button===2};
   });
   cv.addEventListener('pointermove',function(e){
     if(!drag)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
+    if(drag.moved>4)cv.style.cursor=drag.rot?'move':'grabbing';
     if(V3.mode==='walk'){V3.walk.yaw-=dx*0.004;V3.walk.pitch=Math.max(-1.2,Math.min(1.2,V3.walk.pitch-dy*0.004));}
-    else if(drag.pan){
-      const O=V3.orbit,c=Math.cos(O.th),s=Math.sin(O.th),k=O.r*0.0016;
-      O.tx-=(dx*c-dy*s)*k;O.tz+=(dx*s+dy*c)*k;
-    }else{V3.orbit.th-=dx*0.006;V3.orbit.ph+=dy*0.004;}
+    else if(drag.rot)rotBy(dx,dy);
+    else panBy(dx,dy);
   });
-  cv.addEventListener('pointerup',function(e){if(drag&&drag.moved<5)pick3(e);drag=null;});
+  cv.addEventListener('pointerup',function(e){if(drag&&drag.moved<5)pick3(e);drag=null;cv.style.cursor='';});
   cv.addEventListener('pointerleave',function(){drag=null;});
   /* Zoom roda & cubit trackpad.
      Versi lama hanya membaca ARAH deltaY lalu melompat 10% tiap kejadian.
@@ -1432,10 +1467,8 @@ function bindCanvas3(){
     d=Math.max(-90,Math.min(90,d));
     /* geser mendatar dua jari = geser peta, bukan zoom */
     if(!e.ctrlKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)*1.6){
-      const O=V3.orbit,c=Math.cos(O.th),sn=Math.sin(O.th),kk=O.r*0.0016;
-      let dx=e.deltaX;if(e.deltaMode===1)dx*=16;
-      dx=Math.max(-90,Math.min(90,dx));
-      O.tx-=dx*c*kk;O.tz+=dx*sn*kk;
+      let dx=e.deltaX;if(e.deltaMode===1)dx*=16;else if(e.deltaMode===2)dx*=100;
+      panBy(Math.max(-90,Math.min(90,dx)),0);
       return;
     }
     if(V3.mode==='walk'){
@@ -1447,7 +1480,10 @@ function bindCanvas3(){
     }
     /* cubit (ctrlKey di macOS/Windows) mengirim delta kecil tapi sangat sering */
     const O=V3.orbit;
-    O.rt*=Math.exp(d*(e.ctrlKey?0.0034:0.0022));
+    /* roda mouse: satu klik ~15%. Dulu 0,0022 yang berarti ~25% sekali klik,
+       dan itu terasa meloncat. Cubitan trackpad tetap 0,0034 karena deltanya
+       kecil-kecil tapi datang puluhan kali per gerakan. */
+    O.rt*=Math.exp(d*(e.ctrlKey?0.0034:0.0014));
     /* dibatasi di sini juga, bukan hanya saat menggambar: tanpa ini satu
        gerakan cepat bisa menembus batas sebelum frame berikutnya jalan */
     O.rt=Math.max(18,Math.min(380,O.rt));
