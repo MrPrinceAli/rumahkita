@@ -547,7 +547,10 @@ function resetBags(){
        parabola:[],kain:[],tiangPLN:[],wBaju:[],wKulit:[],wGelap:[],
        /* decal tanah & benda kecil berulang: masing-masing satu draw call */
        bercak:[],tambal:[],cahaya:[],kursi:[],sepeda:[],antena:[],cctv:[],rambu:[],
-       hidran:[],meteran:[],potB:[],potBDaun:[]};
+       hidran:[],meteran:[],potB:[],potBDaun:[],
+       /* kelengkapan cluster: drainase, perabot taman, rambu blok */
+       tutupGot:[],payung:[],lounge:[],cermin:[],papanBlok:[],jungkat:[],
+       lampuTaman:[],lampuTamanKepala:[],pohonKecil:[],pohonKecilDaun:[]};
 }
 const WBAG=['w0','w1','w2','w3','w4','w5'];
 /* Lantai carport mengikuti kontur, jadi tidak bisa jadi InstancedMesh — tapi
@@ -635,6 +638,47 @@ function rambuGeo(){                    /* rambu lalu lintas kecil */
     put(boxG(0.44,0.44,0.022),0,1.95,0.03);
   });
 }
+function payungGeo(){                   /* payung kolam */
+  return propGeo('payung',function(put){
+    put(cylG(0.035,0.045,2.3,6),0,1.15,0);
+    put(new THREE.ConeGeometry(1.3,0.5,8),0,2.42,0);
+    put(new THREE.SphereGeometry(0.06,6,5),0,2.7,0);
+  });
+}
+function loungeGeo(){                   /* kursi santai tepi kolam */
+  return propGeo('lounge',function(put){
+    put(boxG(0.62,0.07,1.45),0,0.4,0.1);
+    put(boxG(0.62,0.07,0.62),0,0.62,-0.78,-0.85);
+    [[-0.26,-0.55],[0.26,-0.55],[-0.26,0.72],[0.26,0.72]].forEach(function(q){
+      put(boxG(0.05,0.36,0.05),q[0],0.19,q[1]);
+    });
+  });
+}
+function cerminGeo(){                   /* cermin tikungan, menghadap +Z */
+  return propGeo('cermin',function(put){
+    put(cylG(0.04,0.055,2.4,6),0,1.2,0);
+    put(cylG(0.44,0.44,0.07,14),0,2.45,0,Math.PI/2);
+    put(new THREE.SphereGeometry(0.42,12,8,0,Math.PI*2,0,Math.PI*0.42),0,2.45,0.06,Math.PI/2);
+  });
+}
+function papanBlokGeo(){                /* papan penunjuk blok di mulut lorong */
+  return propGeo('papanBlok',function(put){
+    put(cylG(0.05,0.065,1.85,6),-0.58,0.92,0);
+    put(cylG(0.05,0.065,1.85,6), 0.58,0.92,0);
+    put(boxG(1.65,0.52,0.06),0,1.72,0);
+    put(boxG(1.75,0.07,0.1),0,2.0,0);
+  });
+}
+function jungkatGeo(){                  /* jungkat-jungkit taman bermain */
+  return propGeo('jungkat',function(put){
+    put(cylG(0.1,0.12,0.6,8),0,0.3,0);
+    put(boxG(0.24,0.08,3.1),0,0.62,0,0.1);
+    put(boxG(0.34,0.3,0.06),0,0.86,-1.4);
+    put(boxG(0.34,0.3,0.06),0,0.55,1.4);
+    put(boxG(0.1,0.1,0.5),0,0.78,-1.2);
+    put(boxG(0.1,0.1,0.5),0,0.47,1.2);
+  });
+}
 function hidranGeo(){                   /* hidran: tema kebakaran, bukan hiasan */
   return propGeo('hidran',function(put){
     put(cylG(0.1,0.12,0.72,10),0,0.36,0);
@@ -687,6 +731,18 @@ function flushDet(S3){
   mk(boxG(0.24,0.3,0.15),M3.plastikGelap,DET.meteran,false);
   mk(cylG(0.52,0.42,0.72,12),M3.bata,DET.potB,true);
   mk(new THREE.SphereGeometry(0.46,9,7),M3.semak,DET.potBDaun,true);
+  mk(boxG(1.0,0.1,0.62),M3.trotoar,DET.tutupGot,false);
+  mk(payungGeo(),M3.tenda,DET.payung,true);
+  mk(loungeGeo(),M3.plastik,DET.lounge,true);
+  mk(cerminGeo(),M3.rambu,DET.cermin,true);
+  mk(papanBlokGeo(),M3.papan,DET.papanBlok,true);
+  mk(jungkatGeo(),M3.logam,DET.jungkat,true);
+  /* lampu taman rendah: batangnya satu instance, kepalanya instance lain
+     karena hanya kepala yang boleh memancar saat mode malam */
+  mk(cylG(0.075,0.095,0.95,8),M3.besi,DET.lampuTaman,true);
+  mk(new THREE.SphereGeometry(0.11,8,7),M3.lampuKepala,DET.lampuTamanKepala,false);
+  mk(cylG(0.08,0.12,1.6,6),M3.batang,DET.pohonKecil,true);
+  mk(new THREE.SphereGeometry(0.95,9,7),M3.daun,DET.pohonKecilDaun,true);
   /* decal: tidak menerima bayangan dan tidak menulis kedalaman */
   const bc=mk(flatG(),M3.bercak,DET.bercak,false);if(bc)bc.renderOrder=2;
   const tb=mk(flatG(),M3.tambal,DET.tambal,false);if(tb)tb.renderOrder=2;
@@ -1039,6 +1095,25 @@ function fac3(S3,f){
     for(let x=f.x0;x<=f.x1;x+=3.2){
       det(DET.bolder,x,f.y0-0.8,b+1.1,1,2.2,1,0);det(DET.bolder,x,f.y1+0.8,b+1.1,1,2.2,1,0);
     }
+    /* Marka lapangan. Lapangan tanpa garis terbaca sebagai pelataran aspal
+       berwarna, bukan lapangan basket. */
+    const mk2=function(w,d,x,y){add3(BAG.lis,boxG(w,0.02,d),x,y,elevAt(x,y)+0.09,0);};
+    mk2(f.x1-f.x0-0.8,0.1,cx,f.y0+0.4);mk2(f.x1-f.x0-0.8,0.1,cx,f.y1-0.4);
+    mk2(0.1,f.y1-f.y0-0.8,f.x0+0.4,cy);mk2(0.1,f.y1-f.y0-0.8,f.x1-0.4,cy);
+    mk2(0.1,f.y1-f.y0-0.8,cx,cy);                       /* garis tengah */
+    for(let i=0;i<24;i++){                              /* lingkaran tengah */
+      const a=i/24*Math.PI*2;
+      add3(BAG.lis,boxG(0.4,0.02,0.1),cx+Math.cos(a)*1.8,cy+Math.sin(a)*1.8,b+0.09,-a);
+    }
+    [f.x0+1.0,f.x1-1.0].forEach(function(x){           /* kotak tembakan bebas */
+      const sg=x<cx?1:-1;
+      mk2(0.1,3.6,x+sg*4.9,cy);
+      mk2(4.9,0.1,x+sg*2.45,cy-1.8);mk2(4.9,0.1,x+sg*2.45,cy+1.8);
+    });
+    [[f.x0+2.2,f.y1+1.9],[f.x1-2.2,f.y1+1.9]].forEach(function(q){
+      det(DET.bangku,q[0],q[1],elevAt(q[0],q[1])+0.45,1,1,1,0);
+      [-0.6,0.6].forEach(function(o){det(DET.bangkuKaki,q[0]+o,q[1],elevAt(q[0],q[1])+0.21,1,1,1,0);});
+    });
   }else if(f.t==='main'){
     S3.add(patch3(f.x0,f.y0,f.x1,f.y1,M3.bermain,0.07,4));
     const sl=add3(BAG.lis,boxG(1.6,0.16,2.8),f.x0+3.4,f.y0+3.4,b+1.45,0);
@@ -1050,16 +1125,85 @@ function fac3(S3,f){
       add3(BAG.logam,boxG(0.06,1.5,0.06),f.x1-4+s,cy,b+1.75,0);
       add3(BAG.bingkai,boxG(0.5,0.08,0.3),f.x1-4+s,cy,b+1.0,0);
     });
+    det(DET.jungkat,f.x0+8.2,f.y1-2.6,elevAt(f.x0+8.2,f.y1-2.6),1,1,1,0.5);
+    /* bak pasir bertepi kayu */
+    const bp=[f.x0+2.4,f.y1-2.4];
+    S3.add(patch3(bp[0]-1.8,bp[1]-1.8,bp[0]+1.8,bp[1]+1.8,M3.pasir,0.08,2));
+    [[0,-1.9,3.8,0.25],[0,1.9,3.8,0.25],[-1.9,0,0.25,3.8],[1.9,0,0.25,3.8]].forEach(function(q){
+      add3(BAG.batang,boxG(q[2],0.22,q[3]),bp[0]+q[0],bp[1]+q[1],elevAt(bp[0],bp[1])+0.15,0);
+    });
+    /* pagar rendah mengelilingi area bermain: ada di hampir semua cluster,
+       dan di sini sekaligus menjelaskan batas area anak */
+    for(let x=f.x0;x<=f.x1;x+=1.4){
+      det(DET.bolder,x,f.y0-0.7,elevAt(x,f.y0)+0.45,0.7,0.9,0.7,0);
+      det(DET.bolder,x,f.y1+0.7,elevAt(x,f.y1)+0.45,0.7,0.9,0.7,0);
+    }
+    add3(BAG.logam,boxG(f.x1-f.x0,0.05,0.05),cx,f.y0-0.7,b+0.85,0);
+    add3(BAG.logam,boxG(f.x1-f.x0,0.05,0.05),cx,f.y1+0.7,b+0.85,0);
   }else if(f.t==='kolam'){
     S3.add(patch3(f.x0-1.4,f.y0-1.4,f.x1+1.4,f.y1+1.4,M3.trotoar,0.07,4));
     S3.add(patch3(f.x0+1,f.y0+1,f.x1-1,f.y1-1,M3.air,-0.25,4));
     add3(BAG.lis,boxG(f.x1-f.x0-1.7,0.2,0.15),cx,f.y0+1,b+0.12,0);
     add3(BAG.lis,boxG(f.x1-f.x0-1.7,0.2,0.15),cx,f.y1-1,b+0.12,0);
     [-1,1].forEach(function(s){add3(BAG.logam,cylG(0.05,0.05,1.2,6),cx+s*1.2,f.y0+1.3,b+0.6,0);});
+    /* kursi santai berpasangan di bawah payung, dua sisi kolam */
+    [[f.x0-0.4,1],[f.x1+0.4,-1]].forEach(function(q){
+      for(let k=0;k<3;k++){
+        const yy=f.y0+4+k*5.4;
+        det(DET.lounge,q[0],yy,elevAt(q[0],yy),1,1,1,q[1]>0?Math.PI/2:-Math.PI/2);
+        if(k!==1)det(DET.payung,q[0]+q[1]*0.9,yy+1.3,elevAt(q[0],yy),1,1,1,0);
+      }
+    });
+    /* pagar keliling kolam: aturan keselamatan paling dasar di cluster */
+    for(let x=f.x0-1.4;x<=f.x1+1.4;x+=1.5){
+      det(DET.bolder,x,f.y0-1.4,elevAt(x,f.y0)+0.5,0.75,1,0.75,0);
+      det(DET.bolder,x,f.y1+1.4,elevAt(x,f.y1)+0.5,0.75,1,0.75,0);
+    }
+    [f.y0-1.4,f.y1+1.4].forEach(function(yy){
+      add3(BAG.logam,boxG(f.x1-f.x0+2.8,0.05,0.05),cx,yy,elevAt(cx,yy)+0.95,0);
+      add3(BAG.logam,boxG(f.x1-f.x0+2.8,0.04,0.04),cx,yy,elevAt(cx,yy)+0.58,0);
+    });
+    det(DET.lampuTaman,f.x0-1.0,f.y0-1.0,elevAt(f.x0,f.y0),1,1,1,0);
+    det(DET.lampuTamanKepala,f.x0-1.0,f.y0-1.0,elevAt(f.x0,f.y0)+1.02,1,1,1,0);
   }else if(f.t==='taman'){
     S3.add(patchVC(patch3(f.x0,f.y0,f.x1,f.y1,M3.rumputVC,0.06,10)));
     for(let x=f.x0+1.5;x<f.x1-1;x+=3)for(let y=f.y0+1.5;y<f.y1-1;y+=3.5)
-      if((Math.round(x)+Math.round(y))%2===0)det(DET.semak,x,y,b+0.35,1,1,1,0);
+      if((Math.round(x)+Math.round(y))%2===0)det(DET.semak,x,y,elevAt(x,y)+0.35,1,1,1,0);
+    /* Jalur setapak conblock membelah taman, dengan lampu taman rendah di
+       tepinya. Taman tanpa jalur terbaca sebagai petak rumput kosong. */
+    S3.add(patch3(cx-0.9,f.y0,cx+0.9,f.y1,M3.paving,0.07,8));
+    for(let y=f.y0+2.5;y<f.y1-1;y+=5.5){
+      const sg=((y/5.5)|0)%2?1:-1;
+      det(DET.lampuTaman,cx+sg*1.6,y,elevAt(cx,y),1,1,1,0);
+      det(DET.lampuTamanKepala,cx+sg*1.6,y,elevAt(cx,y)+1.02,1,1,1,0);
+      det(DET.bercak,cx,y,elevAt(cx,y)+0.05,2.2,1,2.0,0);
+    }
+    /* Gazebo di taman yang cukup lebar: titik kumpul warga yang paling
+       sering muncul di cluster sungguhan, dan siluetnya memecah hamparan. */
+    if(f.x1-f.x0>7&&f.y1-f.y0>9){
+      const gx=f.x0+2.6,gy=(f.y0+f.y1)/2,gb=elevAt(gx,gy);
+      S3.add(patch3(gx-1.9,gy-1.9,gx+1.9,gy+1.9,M3.paving,0.08,2));
+      [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(function(q){
+        add3(BAG.kolom,cylG(0.1,0.13,2.4,8),gx+q[0]*1.5,gy+q[1]*1.5,gb+1.2,0);
+      });
+      add3(BAG.lis,boxG(3.8,0.16,3.8),gx,gy,gb+2.48,0);
+      const gr=new THREE.Mesh(hipRoofGeo(4.2,4.2,1.15,2.1),M3.atap);
+      gr.position.copy(w3(gx,gy,gb+2.56));gr.castShadow=true;S3.add(gr);
+      ridgeBars(BAG.bubungan,gx,gy,gb+2.6,4.2,4.2,1.15,2.1);
+      add3(BAG.batang,boxG(3.0,0.1,0.42),gx,gy+1.3,gb+0.46,0);
+      add3(BAG.batang,boxG(3.0,0.1,0.42),gx,gy-1.3,gb+0.46,0);
+      orangAt(gx+0.6,gy-0.5,gb,Math.PI*0.4);
+    }
+    /* pohon kecil berselang di tepi taman */
+    const rt=rnd3(hash3('taman'+f.x0+'_'+f.y0));
+    for(let k=0;k<5;k++){
+      const tx=f.x0+0.9+rt()*(f.x1-f.x0-1.8), ty=f.y0+1.4+rt()*(f.y1-f.y0-2.8);
+      if(Math.abs(tx-cx)<2.2)continue;
+      const tb=elevAt(tx,ty),sk=0.8+rt()*0.5;
+      det(DET.pohonKecil,tx,ty,tb+0.8*sk,sk,sk,sk,0);
+      det(DET.pohonKecilDaun,tx,ty,tb+2.0*sk,sk,sk,sk,0);
+      det(DET.bercak,tx,ty,tb+0.04,2.4,1,2.4,0);
+    }
   }else if(f.t==='balai'){
     const bw=f.x1-f.x0,bd=f.y1-f.y0,rhh=Math.min(bw,bd)*0.3,iin=(bd+1.1)*0.34;
     add3(BAG.w0,boxG(bw,4,bd),cx,cy,b+2,0);
@@ -1068,6 +1212,15 @@ function fac3(S3,f){
     r.position.copy(w3(cx,cy,b+4.34));r.castShadow=true;S3.add(r);
     ridgeBars(BAG.bubungan,cx,cy,b+4.38,bw+1.1,bd+1.1,rhh,iin);
     for(let x=-bw/2+1;x<=bw/2-0.9;x+=2.6)add3(BAG.kolom,cylG(0.2,0.23,4,12),cx+x,f.y0-0.5,b+2,0);
+    /* teras balai: papan pengumuman RT dan deretan kursi plastik */
+    S3.add(patch3(f.x0-2.6,f.y0,f.x1,f.y0+1.2,M3.paving,0.07,2));
+    add3(BAG.logam,cylG(0.05,0.06,1.9,6),f.x0-1.9,f.y0-1.2,b+0.95,0);
+    add3(BAG.logam,cylG(0.05,0.06,1.9,6),f.x0-0.3,f.y0-1.2,b+0.95,0);
+    add3(BAG.papan,boxG(2.0,1.2,0.07),f.x0-1.1,f.y0-1.2,b+1.7,0);
+    for(let x=f.x0+1.4;x<f.x1-1;x+=0.75)
+      det(DET.kursi,x,f.y0-0.1,elevAt(x,f.y0)+0.4,1,1,1,Math.PI);
+    det(DET.lampuTaman,f.x0-2.2,f.y0-2.0,elevAt(f.x0,f.y0),1,1,1,0);
+    det(DET.lampuTamanKepala,f.x0-2.2,f.y0-2.0,elevAt(f.x0,f.y0)+1.02,1,1,1,0);
   }else if(f.t==='musala'){
     add3(BAG.w2,boxG(f.x1-f.x0-2,3.8,f.y1-f.y0-4),cx,cy,b+1.9,0);
     add3(BAG.lis,boxG(f.x1-f.x0-1.4,0.24,f.y1-f.y0-3.4),cx,cy,b+3.9,0);
@@ -1076,6 +1229,30 @@ function fac3(S3,f){
     add3(BAG.w2,cylG(0.6,0.7,6.5,12),f.x0+1.4,f.y0+1.6,b+3.25,0);
     const mk=new THREE.Mesh(new THREE.ConeGeometry(0.95,1.5,12),M3.kubah);
     mk.position.copy(w3(f.x0+1.4,f.y0+1.6,b+7.2));mk.castShadow=true;S3.add(mk);
+    /* pengeras suara di menara: satu benda kecil yang langsung membuat
+       bangunan ini terbaca sebagai musala, bukan paviliun berkubah */
+    [0,Math.PI/2,Math.PI,-Math.PI/2].forEach(function(a){
+      const sx=f.x0+1.4+Math.cos(a)*0.75, sy=f.y0+1.6+Math.sin(a)*0.75;
+      const c3=add3(BAG.logam,new THREE.ConeGeometry(0.22,0.5,8),sx,sy,b+6.1,0);
+      c3.m.multiply(m4().makeRotationZ(Math.PI/2));
+    });
+    /* tempat wudu: bak panjang berkeran, menghadap sisi timur */
+    const wx2=f.x1-1.0,wy2=cy;
+    S3.add(patch3(wx2-1.3,wy2-3.2,wx2+1.0,wy2+3.2,M3.paving,0.07,2));
+    add3(BAG.w2,boxG(0.5,0.95,6.0),wx2,wy2,b+0.48,0);
+    add3(BAG.lis,boxG(0.66,0.1,6.2),wx2,wy2,b+0.98,0);
+    for(let k=-2;k<=2;k++){
+      add3(BAG.logam,cylG(0.035,0.035,0.3,6),wx2,wy2+k*1.2,b+1.25,0);
+      const kr=add3(BAG.logam,cylG(0.03,0.03,0.18,6),wx2-0.14,wy2+k*1.2,b+1.36,0);
+      kr.m.multiply(m4().makeRotationZ(Math.PI/2));
+      det(DET.bolder,wx2-0.95,wy2+k*1.2,b+0.22,1.6,0.44,1.6,0);  /* undakan injak */
+    }
+    /* rak sandal di depan pintu */
+    add3(BAG.batang,boxG(2.2,0.08,0.5),cx,f.y0+1.6,b+0.5,0);
+    add3(BAG.batang,boxG(2.2,0.08,0.5),cx,f.y0+1.6,b+0.22,0);
+    [-1.05,1.05].forEach(function(o){add3(BAG.batang,boxG(0.08,0.6,0.5),cx+o,f.y0+1.6,b+0.3,0);});
+    det(DET.lampuTaman,cx-2.6,f.y0+1.2,elevAt(cx,f.y0)+0.02,1,1,1,0);
+    det(DET.lampuTamanKepala,cx-2.6,f.y0+1.2,elevAt(cx,f.y0)+1.04,1,1,1,0);
   }
 }
 function wall3(x0,y0,x1,y1,hh,t){
@@ -1083,6 +1260,129 @@ function wall3(x0,y0,x1,y1,hh,t){
   const ry=-Math.atan2(y1-y0,x1-x0),b=elevAt(cx,cy);
   add3(BAG.tembok,boxG(len,hh,t),cx,cy,b+hh/2,ry);
   add3(BAG.lis,boxG(len,0.16,t+0.16),cx,cy,b+hh+0.08,ry);
+  /* Pagar besi di atas tembok. Tembok polos setinggi 2,3 m terbaca sebagai
+     tanggul; begitu ada tiang dan dua kawat mendatar di atasnya, barulah
+     terbaca sebagai batas cluster berpagar. */
+  const ux=(x1-x0)/len, uy=(y1-y0)/len;
+  for(let d=0;d<=len;d+=3.2){
+    const px=x0+ux*d, py=y0+uy*d;
+    add3(BAG.logam,boxG(0.07,0.95,0.07),px,py,elevAt(px,py)+hh+0.6,ry);
+  }
+  [0.42,0.86].forEach(function(dz){
+    add3(BAG.logam,boxG(len,0.045,0.045),cx,cy,b+hh+dz,ry);
+  });
+}
+/* ============================================================
+   7b. KELENGKAPAN CLUSTER
+   Hal-hal yang selalu ada di perumahan sungguhan dan paling cepat
+   dirindukan mata kalau tidak ada: saluran air bertutup di tepi jalan,
+   cermin tikungan, papan blok, gardu listrik, tempat sampah bersama,
+   mobil parkir di pinggir jalan, dan penghijauan sepanjang trotoar.
+   Semuanya hiasan — tidak satu pun membaca atau mengubah keadaan simulasi.
+   ============================================================ */
+function extra3(S3){
+  const r=rnd3(hash3('kelengkapan'));
+
+  /* --- saluran air bertutup di kedua sisi jalan + boulevard.
+         Tutupnya instance, bibirnya geometri gabungan. --- */
+  ROADS.forEach(function(y){
+    [-1,1].forEach(function(sg){
+      const gy=y+sg*5.7;
+      for(let x=0.6;x<120;x+=1.25)det(DET.tutupGot,x,gy,elevAt(x,gy)+0.13,1,1,1,0);
+      for(let x=0;x<120;x+=10){
+        add3(BAG.lis,boxG(10,0.18,0.1),x+5,gy-0.36,elevAt(x+5,gy)+0.13,0);
+        add3(BAG.lis,boxG(10,0.18,0.1),x+5,gy+0.36,elevAt(x+5,gy)+0.13,0);
+      }
+    });
+  });
+  [55.7,64.3].forEach(function(x){
+    for(let y=1;y<ROADS[1]-6;y+=1.25)det(DET.tutupGot,x,y,elevAt(x,y)+0.13,1,1,1,Math.PI/2);
+  });
+
+  /* --- cermin tikungan di empat mulut boulevard --- */
+  [[53.2,36.2,0],[66.8,36.2,0],[53.2,47.8,Math.PI],[66.8,47.8,Math.PI]]
+    .forEach(function(q){det(DET.cermin,q[0],q[1],elevAt(q[0],q[1]),1,1,1,q[2]);});
+
+  /* --- papan penunjuk blok di mulut tiap deret --- */
+  ROWS.forEach(function(R){
+    const y=R.face==='S'?R.cy+10.5:R.cy-11;
+    [[51.0,Math.PI/2],[69.0,-Math.PI/2]].forEach(function(q){
+      det(DET.papanBlok,q[0],y,elevAt(q[0],y),1,1,1,q[1]);
+    });
+  });
+
+  /* --- gardu listrik: kotak beton berpagar di sisi jalan --- */
+  const gx=46.5,gy=48.6,gb=elevAt(gx,gy);
+  S3.add(patch3(gx-2.0,gy-1.6,gx+2.0,gy+1.6,M3.paving,0.07,2));
+  add3(BAG.w5,boxG(2.4,2.5,1.8),gx,gy,gb+1.3,0);
+  add3(BAG.lis,boxG(2.9,0.2,2.3),gx,gy,gb+2.65,0);
+  add3(BAG.bingkai,boxG(1.1,1.5,0.08),gx,gy-0.92,gb+1.1,0);
+  add3(BAG.merah,boxG(0.4,0.5,0.04),gx+0.8,gy-0.93,gb+2.0,0);   /* plakat bahaya */
+  for(let x=-2.0;x<=2.0;x+=0.8)det(DET.bolder,gx+x,gy+1.7,gb+0.5,0.7,1,0.7,0);
+  add3(BAG.logam,boxG(4.0,0.05,0.05),gx,gy+1.7,gb+0.95,0);
+
+  /* --- tempat sampah bersama berkanopi, dekat gerbang --- */
+  const tx=71.5,ty=8.5,tb=elevAt(tx,ty);
+  S3.add(patch3(tx-1.8,ty-1.5,tx+1.8,ty+1.5,M3.paving,0.07,2));
+  [[-1.5,-1.1],[1.5,-1.1],[-1.5,1.1],[1.5,1.1]].forEach(function(q){
+    add3(BAG.logam,cylG(0.06,0.07,2.1,6),tx+q[0],ty+q[1],tb+1.05,0);
+  });
+  const kan=add3(BAG.tenda,new THREE.PlaneGeometry(3.6,2.8),tx,ty,tb+2.2,0);
+  kan.m.multiply(m4().makeRotationX(-Math.PI/2));
+  [-1.0,0,1.0].forEach(function(o){det(DET.tong,tx+o,ty,tb+0.4,1.15,1.15,1.15,0);});
+  add3(BAG.w1,boxG(3.4,0.9,0.15),tx,ty+1.35,tb+0.45,0);
+
+  /* --- mobil parkir di pinggir jalan: jalan kosong melompong terbaca
+         sebagai denah, bukan perumahan yang dihuni --- */
+  [[18,42-3.4,0],[44,42+3.4,Math.PI],[86,42-3.4,0],[30,102+3.4,Math.PI],
+   [74,102-3.4,0],[100,102+3.4,Math.PI]].forEach(function(q){
+    det(DET.mobil,q[0],q[1],elevAt(q[0],q[1])+0.56,1,1,1,q[2]+Math.PI/2);
+    det(DET.tambal,q[0],q[1],elevAt(q[0],q[1])+0.08,3.2,1,2.0,0);
+  });
+  [[62,20,0],[58,56,Math.PI],[62,80,0]].forEach(function(q){
+    motorAt(q[0],q[1],elevAt(q[0],q[1]),q[2]);
+  });
+
+  /* --- penghijauan sepanjang trotoar: semak berselang dan pohon kecil,
+         rapat di dekat fasilitas dan renggang di tengah deret --- */
+  ROADS.forEach(function(y){
+    [-1,1].forEach(function(sg){
+      const py=y+sg*6.9;
+      for(let x=4;x<118;x+=4.4){
+        if(x>50&&x<70)continue;                       /* mulut boulevard dibiarkan lapang */
+        const b2=elevAt(x,py);
+        if(r()<0.62)det(DET.semak,x+r()*1.2,py,b2+0.35,0.8+r()*0.4,0.9,0.8+r()*0.4,0);
+        else{
+          const sk=0.75+r()*0.5;
+          det(DET.pohonKecil,x,py,b2+0.8*sk,sk,sk,sk,0);
+          det(DET.pohonKecilDaun,x,py,b2+2.0*sk,sk,sk,sk,0);
+        }
+      }
+    });
+  });
+  /* pot besar berselang di trotoar boulevard */
+  for(let y=6;y<92;y+=9){
+    [54.0,66.0].forEach(function(x){
+      const b2=elevAt(x,y);
+      det(DET.potB,x,y,b2+0.4,0.85,0.85,0.85,0);
+      det(DET.potBDaun,x,y,b2+0.9,0.85,0.85,0.85,0);
+    });
+  }
+
+  /* --- warga di jalur jogging & taman: cluster hidup, bukan maket --- */
+  [[101.5,54],[101.5,72],[110,94],[117.4,66],[117.4,84],[106,96]].forEach(function(q){
+    orangAt(q[0],q[1],elevAt(q[0],q[1]),Math.atan2(CL.cx-q[0],CL.cy-q[1]));
+  });
+  [[105,48.9],[113,95.1]].forEach(function(q){
+    det(DET.sepeda,q[0],q[1],elevAt(q[0],q[1]),1,1,1,Math.PI/2);
+  });
+  /* lampu taman menyusuri jalur jogging */
+  for(let y=52;y<95;y+=10){
+    [JOG[0][0]-1.2,JOG[1][0]+1.2].forEach(function(x){
+      det(DET.lampuTaman,x,y,elevAt(x,y),1,1,1,0);
+      det(DET.lampuTamanKepala,x,y,elevAt(x,y)+1.02,1,1,1,0);
+    });
+  }
 }
 /* ===================== GERBANG CLUSTER =====================
    Gerbang adalah pusat cerita produk ini: palang MENAHAN kendaraan keluar
@@ -1283,7 +1583,13 @@ function lamps3(){
     /* Kamera area umum menempel di tiang lampu, tidak di rumah: produk ini
        memang hanya memasang kamera di ruang bersama. Dipasang berselang
        supaya tidak ada tiang yang terlihat seperti menara pengawas. */
-    if(i%4===1)det(DET.cctv,l[0]+0.2,l[1],b+4.1,1,1,1,l[1]>CL.cy?0:Math.PI);
+    if(i%4===1){
+      const ry=l[1]>CL.cy?0:Math.PI;
+      det(DET.cctv,l[0]+0.2,l[1],b+4.1,1,1,1,ry);
+      /* dicatat supaya 13_hud3.js bisa menggambar jangkauannya tanpa
+         menebak ulang letak kamera */
+      (V3.cams||(V3.cams=[])).push([l[0]+0.2,l[1],ry]);
+    }
   });
 }
 /* Sosok orang. Kapsul berkepala bola terlihat seperti mainan di tengah scene
@@ -1676,6 +1982,7 @@ function build3(){
   [[0,0,55,0],[65,0,120,0],[120,0,120,CL.H],[0,CL.H,120,CL.H],[0,0,0,CL.H]]
     .forEach(function(q){wall3(q[0],q[1],q[2],q[3],2.3,0.45);});
   FAC.forEach(function(f){fac3(S3,f);});
+  extra3(S3);
   S3.add(patch3(JOG[0][0],JOG[0][1]-0.7,JOG[1][0],JOG[1][1]+0.7,M3.jogging,0.07,10));
   S3.add(patch3(JOG[3][0]-0.7,JOG[0][1],JOG[3][0]+0.7,JOG[2][1],M3.jogging,0.07,10));
 
@@ -1686,6 +1993,13 @@ function build3(){
   V3.gate=gate3(S3);
   trees3(S3);lamps3();
   life3().forEach(function(o){S3.add(o);});
+
+  /* Setiap lampu taman mendapat genangan cahayanya sendiri. Dikerjakan di
+     sini, bukan di tiap tempat pemasangan, supaya menambah lampu di mana pun
+     otomatis ikut menyala saat mode malam dan tidak ada yang terlupa. */
+  DET.lampuTaman.forEach(function(a){
+    DET.cahaya.push([a[0],a[1]+0.06,a[2],4.6,1,4.6,0]);
+  });
 
   flushBags(S3);flushDet(S3);
 
@@ -1836,6 +2150,7 @@ function three3DNight(on){
   M3.cahaya.opacity=P.genangan;
   (V3.titik||[]).forEach(function(l){l.intensity=P.titik*280;});
   if(V3.gate&&V3.gate.loket)V3.gate.loket.visible=V3.night;
+  if(typeof hud3Skin==='function')hud3Skin(V3.night);
   mark('views');
 }
 
@@ -1942,6 +2257,7 @@ function three3DBoot(){
     V3.raycaster=new THREE.Raycaster();
     bindCanvas3();
     V3.post=buildPost();
+    if(typeof hud3Build==='function')hud3Build(V3.scene);
     V3.ready=true;mark('views');
     /* Tampilan awal pusat komando adalah peta 3D penuh layar. Dipasang di sini,
        bukan di awal, karena sebelum Three.js selesai dimuat belum ada yang bisa
@@ -1994,7 +2310,9 @@ function render3D(now){
   const dt=Math.min(0.1,(now-_last3)/1000)||0.016;_last3=now;V3._dt=dt;
   three3DResize();
   if(V3.mode==='walk')walkStep(dt);
-  sync3(now,dt);applyCam();
+  sync3(now,dt);
+  if(typeof hud3Tick==='function')hud3Tick(now,dt);
+  applyCam();
   if(V3.hq&&V3.post)V3.post.render();
   else V3.ren.render(V3.scene,V3.cam);
   V3.fps.n++;V3.fps.t+=dt;
@@ -2063,10 +2381,12 @@ function bindCanvas3(){
     /* Kebiasaan peta, bukan kebiasaan aplikasi 3D: seret biasa menggeser dan
        tanah tetap menempel di bawah kursor, memutar perlu klik kanan, Ctrl,
        atau Shift. Juri lebih terbiasa dengan cara Google Maps. */
+    V3.lastInput=performance.now();
     drag={x:e.clientX,y:e.clientY,moved:0,rot:e.shiftKey||e.ctrlKey||e.button===2};
   });
   cv.addEventListener('pointermove',function(e){
     if(!drag)return;
+    V3.lastInput=performance.now();
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
     if(drag.moved>4)cv.style.cursor=drag.rot?'move':'grabbing';
@@ -2087,6 +2407,7 @@ function bindCanvas3(){
      supaya satu lonjakan tidak meloncat, lalu dilicinkan di applyCam(). */
   cv.addEventListener('wheel',function(e){
     e.preventDefault();
+    V3.lastInput=performance.now();
     let d=e.deltaY;
     if(e.deltaMode===1)d*=16; else if(e.deltaMode===2)d*=100;
     d=Math.max(-90,Math.min(90,d));

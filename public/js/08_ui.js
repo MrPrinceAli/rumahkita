@@ -38,6 +38,7 @@ function renderStatic(){
   $('vwalk').innerHTML=ic('walk')+'<span>'+lbl('Keliling','Walk')+'</span>';$('vwalk').title=lbl('Berjalan dari ketinggian mata (WASD / panah, seret untuk melihat sekeliling)','Walk at eye level: WASD or arrows to move, drag to look around');
   $('vhq').innerHTML=ic('eye')+'<span>'+lbl('Grafis','Graphics')+'</span>';
   $('vnight').innerHTML=ic('moon')+'<span>'+lbl('Malam','Night')+'</span>';
+  $('vhud').innerHTML=ic('scan')+'<span>'+lbl('Pantau','Overwatch')+'</span>';
   const ts=$('tgtSel');ts.innerHTML='<option value="acak">'+lbl('Acak','Random')+'</option>'+HL.map(function(h){return '<option value="'+h.id+'">'+esc(hl(h))+'</option>';}).join('');ts.value=S.target;
   $('ownerSel').innerHTML=HL.map(function(h){return '<option value="'+h.id+'">'+lbl('Rumah ','House ')+h.id+'</option>';}).join('');$('ownerSel').value=S.ownerHouse;
   [['dAi','ai'],['dVerif','verif'],['dTempuh','tempuh'],['dLepas','lepas'],['dGempa','gempa']].forEach(function(p){$(p[0]).value=S.delay[p[1]];});
@@ -80,6 +81,15 @@ function renderViews(){
   bq.setAttribute('aria-pressed',String(V3.hq));
   /* Siang/malam hanya masuk akal di peta 3D: peta 2D tidak punya langit,
      dan tombolnya ikut hilang supaya bilah tampilan tidak makin padat. */
+  const bh=$('vhud');
+  if(bh){
+    const siap=typeof HUD3!=='undefined'&&HUD3.ready;
+    bh.style.display=(V3.on&&siap)?'':'none';
+    bh.setAttribute('aria-pressed',String(siap&&HUD3.on));
+    bh.title=(siap&&HUD3.on)
+      ?lbl('Lapisan pantau menyala: kisi, sapuan radar, jangkauan kamera area umum, penanda rumah. Klik untuk mematikan.','Overwatch layer on: grid, radar sweep, public-camera coverage, house markers. Click to turn it off.')
+      :lbl('Lapisan pantau: kisi tanah, sapuan radar, jangkauan kamera area umum, dan penanda rumah bermasalah.','Overwatch layer: ground grid, radar sweep, public-camera coverage, and markers on the houses that need attention.');
+  }
   const bn=$('vnight');
   if(bn){
     bn.style.display=V3.on?'':'none';

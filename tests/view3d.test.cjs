@@ -87,7 +87,32 @@ ok(/V3\.night=/.test(src),'status malam disimpan di modul 3D, bukan di state sim
 ok(/SKY3\s*=\s*\{[\s\S]*siang:[\s\S]*malam:/.test(src),'parameter siang & malam di satu tempat');
 ok(!/S\.night|S\.malam|S\.jam3d/.test(src),'tidak menambah keadaan waktu ke mesin simulasi');
 
-/* 8. Tidak ada rahasia yang bocor ke berkas publik ini. */
+/* 8. Lapisan pengawasan (13_hud3.js) terikat aturan yang sama.
+   Modul ini menggambar penanda di atas rumah, jadi dua hal harus dijaga:
+   ia tidak boleh mengubah simulasi, dan tidak boleh menampilkan apa pun
+   yang tidak sudah terlihat di peta 2D — tidak ada nama penghuni, tidak ada
+   gambar kamera rumah. */
+const hud=fs.readFileSync(path.join(__dirname,'..','public','js','13_hud3.js'),'utf8');
+const hudTulis=hud.match(/\bS\.[A-Za-z_$][\w$]*\s*(=[^=]|\+\+|--|\+=|-=)/g)||[];
+ok(hudTulis.length===0,'lapisan pengawasan tidak menulis ke state simulasi'+
+  (hudTulis.length?' ('+hudTulis.join(', ')+')':''));
+ok(!/\.owner|\.mem\b|\bdarurat\.n\b|aiCam|cctv[A-Z]/.test(hud),
+   'penanda tidak menyentuh data penghuni atau gambar kamera');
+ok(/SC\[h\.lvl\]/.test(hud),'warna penanda diambil dari SC[], bukan warna sendiri');
+ok(/function hud3Toggle\(/.test(hud),'lapisan pengawasan bisa dimatikan');
+/* Mode presentasi tidak boleh punya jalur khusus: ia harus memanggil
+   fungsi yang sama dengan tombol operator. */
+const pres=fs.readFileSync(path.join(__dirname,'..','public','js','10_present.js'),'utf8');
+ok(!/HUD3\.(on|grp)\s*=/.test(pres),'mode presentasi tidak mengutak-atik isi HUD3 langsung');
+ok(/hud3Toggle\(/.test(pres),'mode presentasi memakai fungsi yang sama dengan tombolnya');
+/* Seperti 12_three.js, modul ini dimuat sebagai skrip klasik sebelum
+   window.THREE terisi, jadi tidak boleh ada konstruktor Three di tingkat
+   berkas. Pelanggarannya senyap: deklarasi fungsi tetap terangkat, jadi
+   halaman berjalan tapi lapisannya mati tanpa pesan. */
+const hudAtas=hud.split(/\nfunction /)[0];
+ok(!/new THREE\./.test(hudAtas),'tidak ada konstruktor Three di tingkat berkas 13_hud3.js');
+
+/* 9. Tidak ada rahasia yang bocor ke berkas publik ini. */
 ok(!/(AI_API_KEY|DEMO_PASSCODE|lcf-)/.test(src),'tidak memuat rahasia');
 
 console.log(fail?`\n${fail} uji GAGAL`:'\nSemua uji lulus');process.exit(fail?1:0);

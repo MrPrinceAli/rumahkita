@@ -121,6 +121,12 @@ const STORY=[
 function presentStart(){
   PRESENT.on=true;PRESENT.fin=false;PRESENT.story=-1;
   document.body.classList.add('present');
+  /* Lapisan pantau dinyalakan lewat fungsi yang sama dengan tombolnya, bukan
+     lewat jalur khusus: naskah presentasi tidak boleh bisa melakukan apa pun
+     yang tidak bisa dilakukan operator manusia. Dimatikan lagi saat keluar. */
+  if(typeof hud3Toggle==='function'&&typeof HUD3!=='undefined'&&HUD3.ready&&!HUD3.on){
+    PRESENT.hudSendiri=true;hud3Toggle(true);
+  }
   presentAdvance();
 }
 function presentAdvance(){
@@ -142,6 +148,11 @@ function presentAdvance(){
 function presentStop(){
   PRESENT.on=false;PRESENT.fin=false;PRESENT.head='';PRESENT.cap='';
   document.body.classList.remove('present');
+  /* hanya dimatikan kalau memang presentasi yang menyalakannya; kalau
+     operator sudah menyalakannya sendiri sebelum presentasi, dibiarkan */
+  if(PRESENT.hudSendiri&&typeof hud3Toggle==='function'){
+    PRESENT.hudSendiri=false;hud3Toggle(false);
+  }
   mark('present');
 }
 /* Lompat ke babak berikutnya tanpa menunggu waktu simulasi. */
