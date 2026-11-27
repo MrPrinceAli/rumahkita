@@ -37,6 +37,7 @@ function renderStatic(){
   $('v3d').innerHTML=ic('view3d')+'<span>3D</span>';$('v3d').title=lbl('Peta 3D (bisa diputar 360°)','3D map, rotates a full 360 degrees');
   $('vwalk').innerHTML=ic('walk')+'<span>'+lbl('Keliling','Walk')+'</span>';$('vwalk').title=lbl('Berjalan dari ketinggian mata (WASD / panah, seret untuk melihat sekeliling)','Walk at eye level: WASD or arrows to move, drag to look around');
   $('vhq').innerHTML=ic('eye')+'<span>'+lbl('Grafis','Graphics')+'</span>';
+  $('vnight').innerHTML=ic('moon')+'<span>'+lbl('Malam','Night')+'</span>';
   const ts=$('tgtSel');ts.innerHTML='<option value="acak">'+lbl('Acak','Random')+'</option>'+HL.map(function(h){return '<option value="'+h.id+'">'+esc(hl(h))+'</option>';}).join('');ts.value=S.target;
   $('ownerSel').innerHTML=HL.map(function(h){return '<option value="'+h.id+'">'+lbl('Rumah ','House ')+h.id+'</option>';}).join('');$('ownerSel').value=S.ownerHouse;
   [['dAi','ai'],['dVerif','verif'],['dTempuh','tempuh'],['dLepas','lepas'],['dGempa','gempa']].forEach(function(p){$(p[0]).value=S.delay[p[1]];});
@@ -77,6 +78,15 @@ function renderViews(){
   const bq=$('vhq');
   bq.style.display=V3.on?'':'none';
   bq.setAttribute('aria-pressed',String(V3.hq));
+  /* Siang/malam hanya masuk akal di peta 3D: peta 2D tidak punya langit,
+     dan tombolnya ikut hilang supaya bilah tampilan tidak makin padat. */
+  const bn=$('vnight');
+  if(bn){
+    bn.style.display=V3.on?'':'none';
+    bn.setAttribute('aria-pressed',String(V3.night));
+    bn.title=V3.night?lbl('Mode malam: lampu rumah dan lampu jalan menyala. Klik untuk siang.','Night mode: house and street lights are on. Click for daytime.')
+                     :lbl('Ganti ke malam: lampu rumah dan lampu jalan menyala.','Switch to night: house and street lights come on.');
+  }
   bq.title=V3.hq?lbl('Grafis tinggi (bayangan halus + efek). Klik untuk mode ringan kalau fps turun.','High graphics: soft shadows and effects. Click for light mode if the fps drops.')
                 :lbl('Grafis ringan. Klik untuk menyalakan bayangan halus dan efeknya lagi.','Light graphics. Click to turn soft shadows and effects back on.');
   /* fps ditampilkan saat 3D aktif supaya presenter tahu kalau laptopnya berat */

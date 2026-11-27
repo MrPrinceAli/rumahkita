@@ -36,6 +36,7 @@
         if(v==='3d'){V3.on?three3DExit():three3DEnter();break;}
         if(v==='walk'){three3DMode(V3.mode==='walk'?'orbit':'walk');break;}
         if(v==='hq'){three3DQuality(!V3.hq);break;}
+        if(v==='night'){three3DNight(!V3.night);break;}
         if(v==='rotl'){CAM.ta-=Math.PI/4;}else if(v==='rotr'){CAM.ta+=Math.PI/4;}else if(v==='zin'){CAM.tk=Math.min(CAM.fitK*4,CAM.tk*1.25);}else if(v==='zout'){CAM.tk=Math.max(CAM.fitK*0.6,CAM.tk/1.25);}else setView(v);break;}
       case 'gateopen':gateManualOpen();break;
       case 'gaterelock':gateRelock();break;

@@ -42,7 +42,52 @@ ok(html.indexOf('three3DBoot()')>html.indexOf('addons/postprocessing'),
    'three3DBoot dipanggil setelah addon selesai dicoba');
 ok(!/three@latest|three@\^|three@~/.test(html),'versi Three.js tidak memakai rentang yang bisa berubah sendiri');
 
-/* 5. Tidak ada rahasia yang bocor ke berkas publik ini. */
+/* 5. Anggaran gambar. Detail boleh bertambah, draw call tidak.
+   Benda yang berulang WAJIB lewat det() → InstancedMesh, dan geometri statis
+   lewat add3() → kantong gabungan. Yang boleh berdiri sendiri hanya yang
+   berubah saat insiden (atap, kaca, cincin status) dan beberapa benda
+   tunggal. Batas 40 di bawah bukan angka keramat, melainkan pagar: kalau
+   tersenggol, artinya ada benda berulang yang dibuat sebagai mesh sendiri. */
+const meshSendiri=(src.match(/new THREE\.Mesh\(/g)||[]).length;
+ok(meshSendiri<=40,'mesh berdiri sendiri masih di bawah pagar anggaran ('+meshSendiri+' ≤ 40)');
+ok(/function flushDet\(/.test(src)&&/InstancedMesh/.test(src),'benda berulang dibuat sebagai InstancedMesh');
+['kursi','sepeda','antena','cctv','rambu','hidran','bercak','tambal','cahaya'].forEach(function(k){
+  ok(new RegExp('DET\\.'+k+'\\b').test(src),'benda berulang lewat kantong instance: '+k);
+});
+
+/* 6. Variasi rumah harus deterministik dan dipakai bersama.
+   Kalau house3() dan life3() masing-masing mengacak sendiri, jemuran bisa
+   berdiri di dalam dinding; kalau pakai Math.random(), cluster tampil beda
+   tiap kali halaman dibuka dan gladi bersih jadi tidak ada artinya. */
+ok(/function houseVars\(/.test(src),'ada pembangkit varian rumah');
+ok(/rnd3\(hash3\('rk3d-'\+h\.id\)\)/.test(src),'varian dibibit dari id rumah, bukan dari waktu');
+/* Math.random() boleh dipakai untuk tekstur, butiran hujan, dan jeda
+   kendaraan di gerbang — semuanya tidak menentukan BENTUK cluster. Yang
+   tidak boleh adalah tata letak: begitu letak benda diacak saat memuat,
+   dua kali membuka halaman memberi dua cluster yang berbeda. */
+function badan(nama){
+  const i=src.indexOf('function '+nama+'(');
+  if(i<0)return null;
+  const j=src.indexOf('\n}',i);
+  return src.slice(i,j<0?src.length:j);
+}
+['house3','life3','street3','lamps3','houseVars','trees3'].forEach(function(f){
+  const b=badan(f);
+  ok(b!==null&&!/Math\.random\(\)/.test(b),'tata letak '+f+'() tidak diacak saat memuat');
+});
+ok(/const V=hv\(h\)/.test(src),'life3 membaca varian yang sama dengan house3');
+
+/* 7. Mode malam hanya menyentuh gambar.
+   Jam simulasi, skor, dan aturan tidak boleh ikut berubah hanya karena
+   operator menekan tombol bulan. Larangan menulis ke S di bagian 1 sudah
+   mencakupnya; di sini dipastikan sakelarnya memang ada dan memakai
+   penanda milik modul 3D sendiri. */
+ok(/function three3DNight\(/.test(src),'ada sakelar siang/malam');
+ok(/V3\.night=/.test(src),'status malam disimpan di modul 3D, bukan di state simulasi');
+ok(/SKY3\s*=\s*\{[\s\S]*siang:[\s\S]*malam:/.test(src),'parameter siang & malam di satu tempat');
+ok(!/S\.night|S\.malam|S\.jam3d/.test(src),'tidak menambah keadaan waktu ke mesin simulasi');
+
+/* 8. Tidak ada rahasia yang bocor ke berkas publik ini. */
 ok(!/(AI_API_KEY|DEMO_PASSCODE|lcf-)/.test(src),'tidak memuat rahasia');
 
 console.log(fail?`\n${fail} uji GAGAL`:'\nSemua uji lulus');process.exit(fail?1:0);

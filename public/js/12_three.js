@@ -25,11 +25,97 @@ const V3={on:false,ready:false,failed:false,userView:false,mode:'orbit',
   orbit:{th:Math.PI*0.27,tht:Math.PI*0.27,ph:0.42,pht:0.42,r:132,rt:132,
          tx:0,txt:0,ty:0,tyt:0,tz:0,tzt:0},
   walk:{x:0,y:0,z:0,yaw:0,pitch:0,keys:{}},
-  sun:null,sky:null,post:null,gtao:null,hq:true,fps:{t:0,n:0,v:60}};
+  sun:null,sky:null,post:null,gtao:null,hq:true,night:false,
+  hemi:null,fill:null,lampuPool:null,env:{},lightDir:[82,58,96],
+  fps:{t:0,n:0,v:60}};
 
 /* dunia simulasi (x:0..120, y:0..132, tinggi meter) → ruang Three (Y ke atas) */
 function w3(x,y,h){return new THREE.Vector3(x-CL.cx,h||0,y-CL.cy);}
 function elevAt(x,y){return elev(Math.max(-10,Math.min(130,x)),Math.max(-10,Math.min(142,y)));}
+
+/* ============================================================
+   0b. KEACAKAN YANG SELALU SAMA
+   Variasi rumah, bercak tanah, dan jitter marka jalan diambil dari sini.
+   Bibitnya dari id rumah atau dari koordinat, bukan Math.random(), supaya
+   cluster tampil persis sama di setiap demo — kalau tidak, satu rumah bisa
+   terlihat bagus saat gladi dan janggal saat dinilai.
+   ============================================================ */
+function hash3(str){
+  let h=2166136261;
+  for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
+  return h>>>0;
+}
+function rnd3(seed){                        /* xorshift32: cukup untuk hiasan */
+  let x=seed||1;
+  return function(){x^=x<<13;x>>>=0;x^=x>>>17;x^=x<<5;x>>>=0;return x/4294967296;};
+}
+/* Derau nilai 2D yang mulus. Dipakai untuk warna rumput per simpul: satu
+   tekstur yang diulang 26 kali selalu terlihat berulang, dan mata menangkap
+   pengulangan itu lebih cepat daripada kekurangan detail. */
+function vnoise(x,y){
+  const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+  /* Pencampurnya harus benar-benar mengaduk. Versi pertama memakai satu
+     putaran saja dan seluruh keluarannya menumpuk di bawah 0,3 — petak
+     rumputnya ada, tapi bedanya tidak sampai dua persen dan tidak terlihat
+     sama sekali. Tiga putaran dengan geseran tak bertanda memberi sebaran
+     penuh 0..1, dan itu baru terbaca di layar. */
+  const h=function(a,b){
+    let n=Math.imul(a|0,0x27d4eb2d)^Math.imul(b|0,0x165667b1);
+    n=Math.imul(n^(n>>>15),0x2c1b3c6d);
+    n=Math.imul(n^(n>>>12),0x297a2d39);
+    n^=n>>>15;
+    return (n>>>0)/4294967296;
+  };
+  const u=xf*xf*(3-2*xf),v=yf*yf*(3-2*yf);
+  return (h(xi,yi)*(1-u)+h(xi+1,yi)*u)*(1-v)+(h(xi,yi+1)*(1-u)+h(xi+1,yi+1)*u)*v;
+}
+
+/* Varian per rumah. Dihitung sekali sebelum rumah dibangun, lalu dibaca oleh
+   house3() DAN life3(): dua tempat yang harus sepakat soal ukuran bangunan,
+   kalau tidak jemuran berdiri di dalam dinding.
+
+   Yang divariasikan hanya bangunan dan isi halaman. Garis sempadan (pagar
+   depan) justru dibuat SERAGAM di 9,4 m dari tengah, seperti cluster
+   sungguhan: kavlingnya sama, rumahnya yang beda. Lebar rumah tidak ikut
+   diacak karena jarak antar kavling cuma 14 m dan pagar samping sudah
+   hampir bersentuhan. */
+const SEMPADAN=9.4;
+let HV={};
+function houseVars(){
+  HV={};
+  HL.forEach(function(h){
+    const r=rnd3(hash3('rk3d-'+h.id)),dua=h.lantai===2;
+    const v={};
+    v.H1=3.35+r()*0.5;            /* tinggi lantai 1 (m) */
+    v.H2=3.05+r()*0.4;            /* tinggi lantai 2 */
+    v.d=8.6+r()*1.3;              /* kedalaman bangunan */
+    v.pitch=0.23+r()*0.1;         /* kemiringan atap limas */
+    v.ins=0.30+r()*0.09;          /* panjang punggungan */
+    v.ov=0.42+r()*0.2;            /* tritisan */
+    v.wall=Math.floor(r()*6);     /* warna plester */
+    v.roof=Math.floor(r()*5);     /* warna genteng */
+    v.kaca=Math.floor(r()*3);     /* suhu warna lampu dalam rumah */
+    v.cpw=3.9+r()*1.0;            /* lebar carport */
+    v.teras=0.9+r()*0.5;          /* kedalaman teras */
+    v.pagar=r();                  /* gaya pagar depan */
+    v.menara=dua&&r()<0.45;
+    v.pediment=r()<0.55;          /* sosoran berpelana di atas teras */
+    v.tenda=r()<0.3;
+    v.parabola=r()<0.3;
+    v.antena=r()<0.45;
+    v.mobil=r()<0.72;
+    v.motor=r()<0.62;
+    v.jemur=r()<0.72;
+    v.tong=r()<0.5;
+    v.kursi=r()<0.55;
+    v.sepeda=r()<0.34;
+    v.renov=r()<0.12;             /* tumpukan material: satu-dua rumah saja */
+    v.tandon=r()<0.85;
+    v.ac2=r()<0.4;                /* AC unit kedua */
+    HV[h.id]=v;
+    });
+}
+function hv(h){return HV[h.id]||HV[(h&&h.id)]||{};}
 
 /* ============================================================
    1. TEKSTUR PROSEDURAL
@@ -90,15 +176,80 @@ function texPaving(){                        /* conblock halaman & carport */
   noise(x,128,128,12);
   return c;
 }
+/* Rumput. Tekstur ini diulang 26 kali, jadi yang boleh ada di dalamnya hanya
+   detail kecil: helai, bercak tanah seukuran telapak, dan daun lebar yang
+   sesekali muncul. Variasi besar (petak terang-gelap) TIDAK ditaruh di sini,
+   melainkan jadi warna per simpul lewat patchVC() — kalau dipaksa masuk ke
+   tekstur, polanya langsung terbaca berulang dari kamera atas. */
 function texRumput(){
   const c=cvs(256,256),x=c.getContext('2d');
   x.fillStyle='#ffffff';x.fillRect(0,0,256,256);
-  for(let i=0;i<2600;i++){
+  /* bercak tanah kecil: rumput perumahan tidak pernah rapat sempurna */
+  for(let i=0;i<22;i++){
+    const px=Math.random()*256,py=Math.random()*256,rr=5+Math.random()*13;
+    const g=x.createRadialGradient(px,py,1,px,py,rr);
+    g.addColorStop(0,'rgba(120,96,64,.26)');g.addColorStop(1,'rgba(120,96,64,0)');
+    x.fillStyle=g;x.beginPath();x.arc(px,py,rr,0,Math.PI*2);x.fill();
+  }
+  for(let i=0;i<3000;i++){
     x.strokeStyle='rgba(0,0,0,'+(0.04+Math.random()*0.10)+')';x.lineWidth=1;
     const px=Math.random()*256,py=Math.random()*256;
     x.beginPath();x.moveTo(px,py);x.lineTo(px+(Math.random()-0.5)*3,py-2-Math.random()*3);x.stroke();
   }
-  noise(x,256,256,14);
+  /* daun lebar: pecahan terang yang memutus keseragaman helai */
+  for(let i=0;i<140;i++){
+    x.fillStyle='rgba(255,255,255,'+(0.10+Math.random()*0.16)+')';
+    const px=Math.random()*256,py=Math.random()*256;
+    x.save();x.translate(px,py);x.rotate(Math.random()*Math.PI);
+    x.beginPath();x.ellipse(0,0,1.6+Math.random()*2.2,0.7,0,0,Math.PI*2);x.fill();x.restore();
+  }
+  noise(x,256,256,16);
+  return c;
+}
+/* Bercak aus: cakram cokelat bertepi kabur, ditempel rata di tanah sebagai
+   decal. Dipasang di jalur yang sering dilewati orang (potong kompas menuju
+   taman bermain), di bawah pohon, dan di tepi lapangan. Tanpa ini halaman
+   rumput terlihat seperti karpet yang baru digelar. */
+function texBercak(){
+  const c=cvs(128,128),x=c.getContext('2d');
+  for(let i=0;i<7;i++){
+    const px=44+Math.random()*40,py=44+Math.random()*40,rr=22+Math.random()*34;
+    const g=x.createRadialGradient(px,py,2,px,py,rr);
+    g.addColorStop(0,'rgba(146,118,82,.82)');
+    g.addColorStop(0.55,'rgba(150,124,90,.42)');
+    g.addColorStop(1,'rgba(150,124,90,0)');
+    x.fillStyle=g;x.beginPath();x.arc(px,py,rr,0,Math.PI*2);x.fill();
+  }
+  return c;
+}
+/* Tambalan aspal: bidang lebih gelap bertepi tidak rata. Jalan perumahan
+   selalu punya bekas galian kabel atau pipa, dan justru ketidakrapian itu
+   yang membuat aspal berhenti terlihat seperti bidang hasil render. */
+function texTambal(){
+  const c=cvs(128,128),x=c.getContext('2d');
+  x.fillStyle='rgba(28,30,34,.55)';
+  x.beginPath();
+  for(let i=0;i<=14;i++){
+    const a=i/14*Math.PI*2,rr=44+Math.random()*14;
+    const px=64+Math.cos(a)*rr,py=64+Math.sin(a)*rr*0.74;
+    i?x.lineTo(px,py):x.moveTo(px,py);
+  }
+  x.closePath();x.fill();
+  x.strokeStyle='rgba(18,19,22,.5)';x.lineWidth=2.5;x.stroke();
+  noise(x,128,128,22);
+  return c;
+}
+/* Genangan cahaya lampu jalan. Ditempel di tanah dengan pencampuran aditif,
+   jadi hanya terlihat saat mode malam. Jauh lebih murah daripada 40
+   PointLight, dan hasilnya justru lebih rapi karena tidak ikut membuat
+   bayangan ganda di dinding. */
+function texCahaya(){
+  const c=cvs(128,128),x=c.getContext('2d');
+  const g=x.createRadialGradient(64,64,2,64,64,62);
+  g.addColorStop(0,'rgba(255,214,140,.88)');
+  g.addColorStop(0.38,'rgba(255,198,118,.34)');
+  g.addColorStop(1,'rgba(255,190,110,0)');
+  x.fillStyle=g;x.fillRect(0,0,128,128);
   return c;
 }
 function texBata(){                          /* pilar pagar bata ekspos */
@@ -300,23 +451,44 @@ function makeMats(){
   };
   M3={
     rumput:new THREE.MeshStandardMaterial({color:0x9FBE86,roughness:1,map:tex(rumput,26,28)}),
+    /* Kembaran berwarna-simpul untuk bidang rumput besar: petak terang dan
+       gelap seluas belasan meter yang mematahkan pengulangan tekstur. Materi
+       terpisah karena vertexColors pada geometri tanpa atribut `color` akan
+       menggambar hitam, dan materi `rumput` di atas masih dipakai petak kecil. */
+    rumputVC:new THREE.MeshStandardMaterial({color:0x9FBE86,roughness:1,map:tex(rumput,26,28),vertexColors:true}),
     tanahLuar:new THREE.MeshStandardMaterial({color:0xAEBB99,roughness:1,map:tex(rumput,40,44)}),
+    tanahVC:new THREE.MeshStandardMaterial({color:0xAEBB99,roughness:1,map:tex(rumput,40,44),vertexColors:true}),
     /* aspal dibuat agak basah: roughness rendah + sedikit metalness membuat
        jalan memantul langit, seperti pada render arsitektur sehabis hujan */
     aspal:new THREE.MeshStandardMaterial({color:0x5F666E,roughness:0.38,metalness:0.14,
       map:tex(aspal,16,18),roughnessMap:texGrey(aspal,16,18),bumpMap:texGrey(aspal,16,18),bumpScale:0.2}),
     trotoar:new THREE.MeshStandardMaterial({color:0xBFC5CC,roughness:0.68,map:tex(paving,10,2),roughnessMap:texGrey(paving,10,2)}),
     paving:new THREE.MeshStandardMaterial({color:0xD3CEC4,roughness:0.7,map:tex(paving,2.2,2.2),roughnessMap:texGrey(paving,2.2,2.2)}),
-    dinding:[dindingMat(0xFFFDF8),dindingMat(0xFFFFFF),dindingMat(0xF9F5EE)],
+    /* Enam warna plester, semuanya terang: cluster ini bertema putih, jadi
+       keragamannya bermain di suhu warna (krem, gading, abu hangat), bukan di
+       gelap-terang. Dari kamera atas yang terbaca justru perbedaan halus itu. */
+    dinding:[dindingMat(0xFFFDF8),dindingMat(0xFFFFFF),dindingMat(0xF9F5EE),
+             dindingMat(0xF4F1EA),dindingMat(0xFBF6EC),dindingMat(0xEFEDE6)],
     lis:mat3(0xFFFFFF,0.78),
     atap:atapMat(0x2E3C5C),
-    atapV:[atapMat(0x2B3A5C),atapMat(0x33425F),atapMat(0x26334E)],
+    /* Lima warna genteng. Tiga biru tua (genteng beton), satu arang, satu
+       cokelat tua (genteng tanah) — pilihan yang benar-benar ada di cluster
+       Indonesia, dan semuanya tetap jauh lebih gelap daripada dindingnya
+       supaya siluet atap tegas dari ketinggian. */
+    atapV:[atapMat(0x2B3A5C),atapMat(0x33425F),atapMat(0x26334E),
+           atapMat(0x3A3E46),atapMat(0x4A372C)],
     bubungan:mat3(0x1E2940,0.6),
     bingkai:mat3(0x1C2230,0.5,{metalness:0.25}),
     kolom:mat3(0xFBF9F5,0.82),
     bata:new THREE.MeshStandardMaterial({color:0xC0A089,roughness:0.95,map:tex(bata,1,1),bumpMap:texGrey(bata,1,1),bumpScale:0.3}),
     kaca:new THREE.MeshStandardMaterial({color:0x27313F,roughness:0.05,metalness:0.55}),
     kacaNyala:new THREE.MeshStandardMaterial({color:0xF6D79B,emissive:0xFFB347,emissiveIntensity:0.45,roughness:0.35}),
+    /* Tiga suhu lampu dalam rumah. Satu nilai untuk 20 rumah membuat malam
+       terlihat seperti papan LED; rumah sungguhan memakai lampu yang beda. */
+    kacaNyalaV:[
+      new THREE.MeshStandardMaterial({color:0xF8DCA6,emissive:0xFFB347,emissiveIntensity:1.5,roughness:0.35}),
+      new THREE.MeshStandardMaterial({color:0xFFF0D2,emissive:0xFFD089,emissiveIntensity:1.25,roughness:0.35}),
+      new THREE.MeshStandardMaterial({color:0xEAF0FF,emissive:0xBFD4FF,emissiveIntensity:1.1,roughness:0.35})],
     tandon:mat3(0xD9742F,0.7),
     ac:mat3(0xE3E6EA,0.6,{metalness:0.3}),
     batang:mat3(0x8B6F5C,0.95),
@@ -342,7 +514,20 @@ function makeMats(){
     motor:mat3(0xffffff,0.35,{metalness:0.5}),
     karet:mat3(0x1A1C1F,0.85),
     papan:mat3(0xF3F1EC,0.8),
-    palang:new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.45,metalness:0.2,map:tex(texPalang(),1,1)})
+    palang:new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.45,metalness:0.2,map:tex(texPalang(),1,1)}),
+    /* decal tanah: ditempel, tidak menulis kedalaman, supaya tidak berebut
+       dengan bidang rumput/aspal di bawahnya */
+    bercak:new THREE.MeshBasicMaterial({map:tex(texBercak(),1,1),transparent:true,opacity:0.8,depthWrite:false}),
+    tambal:new THREE.MeshBasicMaterial({map:tex(texTambal(),1,1),transparent:true,opacity:0.72,depthWrite:false}),
+    cahaya:new THREE.MeshBasicMaterial({map:tex(texCahaya(),1,1),transparent:true,opacity:0,
+      depthWrite:false,blending:THREE.AdditiveBlending}),
+    plastik:mat3(0xE8E4DA,0.55),
+    plastikGelap:mat3(0x4C5560,0.55),
+    besi:mat3(0x5A6068,0.5,{metalness:0.5}),
+    merah:mat3(0xB5342C,0.6),
+    rambu:mat3(0xF2F3F4,0.7),
+    pasir:mat3(0xCBB58E,1),
+    bendera:mat3(0xffffff,0.9,{side:THREE.DoubleSide})
   };
 }
 function sc(i){return new THREE.Color('rgb('+SC[i].rgb.join(',')+')');}
@@ -352,16 +537,28 @@ function sc(i){return new THREE.Color('rgb('+SC[i].rgb.join(',')+')');}
    ============================================================ */
 let BAG=null,DET=null;
 function resetBags(){
-  BAG={w0:[],w1:[],w2:[],lis:[],bingkai:[],kolom:[],bata:[],bubungan:[],
-       logam:[],tembok:[],ao:[],tandon:[],ac:[],tenda:[],kabel:[],papan:[],batang:[]};
+  PAV=[];
+  BAG={w0:[],w1:[],w2:[],w3:[],w4:[],w5:[],lis:[],bingkai:[],kolom:[],bata:[],bubungan:[],
+       logam:[],tembok:[],ao:[],tandon:[],ac:[],tenda:[],kabel:[],papan:[],batang:[],
+       merah:[],pasir:[],plastik:[]};
   DET={balus:[],pagar:[],cemara:[],semak:[],mobil:[],bolder:[],manhole:[],
        lampuTiang:[],lampuLengan:[],lampuKepala:[],palmTrunk:[],palmDaun:[],tong:[],
        motorBadan:[],motorRoda:[],motorStang:[],pot:[],potDaun:[],bangku:[],bangkuKaki:[],
-       parabola:[],kain:[],tiangPLN:[],wBaju:[],wKulit:[],wGelap:[]};
+       parabola:[],kain:[],tiangPLN:[],wBaju:[],wKulit:[],wGelap:[],
+       /* decal tanah & benda kecil berulang: masing-masing satu draw call */
+       bercak:[],tambal:[],cahaya:[],kursi:[],sepeda:[],antena:[],cctv:[],rambu:[],
+       hidran:[],meteran:[],potB:[],potBDaun:[]};
 }
+const WBAG=['w0','w1','w2','w3','w4','w5'];
+/* Lantai carport mengikuti kontur, jadi tidak bisa jadi InstancedMesh — tapi
+   dua puluh petak dengan bahan yang sama tidak perlu dua puluh draw call.
+   Geometrinya dikumpulkan di sini lalu digabung sekali di build3(). */
+let PAV=[];
 function det(list,x,y,h,sx,sy,sz,ry){list.push([x-CL.cx,h,y-CL.cy,sx==null?1:sx,sy==null?1:sy,sz==null?1:sz,ry||0]);}
 function flushBags(S3){
   [['w0',M3.dinding[0]],['w1',M3.dinding[1]],['w2',M3.dinding[2]],
+   ['w3',M3.dinding[3]],['w4',M3.dinding[4]],['w5',M3.dinding[5]],
+   ['merah',M3.merah],['pasir',M3.pasir],['plastik',M3.plastik],
    ['lis',M3.lis],['bingkai',M3.bingkai],['kolom',M3.kolom],['bata',M3.bata],
    ['bubungan',M3.bubungan],['logam',M3.logam],['tembok',M3.tembok],
    ['tandon',M3.tandon],['ac',M3.ac],['tenda',M3.tenda],['kabel',M3.kabel],
@@ -371,6 +568,81 @@ function flushBags(S3){
   });
   const ao=mergeGeos(BAG.ao);
   if(ao){const m=new THREE.Mesh(ao,M3.ao);m.renderOrder=1;S3.add(m);}
+}
+/* Bidang mendatar 1x1 m untuk decal tanah. Dibuat sekali dan diputar di
+   dalam geometrinya, karena det() hanya bisa memutar pada sumbu tegak. */
+function flatG(){
+  if(!GEOC._flat){const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);GEOC._flat=g;}
+  return GEOC._flat;
+}
+/* Benda kecil yang berulang di seluruh cluster. Masing-masing dirakit dari
+   beberapa balok lalu DIGABUNG jadi satu geometri, supaya satu jenis = satu
+   InstancedMesh = satu draw call. Kalau dibuat sebagai Group per benda,
+   dua puluh kursi teras saja sudah 120 draw call. */
+function propGeo(key,build){
+  const k='_p_'+key;
+  if(!GEOC[k]){
+    const arr=[];
+    build(function(geo,x,y,z,rx,rz){
+      const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(rx||0,0,rz||0));
+      arr.push({g:geo,m:m4().compose(new THREE.Vector3(x,y,z),q,new THREE.Vector3(1,1,1))});
+    });
+    GEOC[k]=mergeGeos(arr);
+  }
+  return GEOC[k];
+}
+function kursiGeo(){                   /* kursi plastik teras */
+  return propGeo('kursi',function(put){
+    put(boxG(0.44,0.05,0.42),0,0.44,0);
+    put(boxG(0.42,0.46,0.05),0,0.67,-0.19);
+    [[-0.19,-0.18],[0.19,-0.18],[-0.19,0.18],[0.19,0.18]].forEach(function(q){
+      put(boxG(0.04,0.44,0.04),q[0],0.22,q[1]);
+    });
+  });
+}
+function sepedaGeo(){                   /* sepeda, membujur pada sumbu X */
+  return propGeo('sepeda',function(put){
+    const wheel=new THREE.TorusGeometry(0.3,0.028,5,16);
+    put(wheel,-0.5,0.3,0);put(wheel,0.5,0.3,0);
+    put(boxG(0.96,0.04,0.04),0,0.46,0);
+    put(boxG(0.04,0.04,0.04),0.5,0.46,0);
+    put(boxG(0.05,0.34,0.05),-0.12,0.6,0, 0,0.18);   /* tiang sadel */
+    put(boxG(0.05,0.3,0.05), 0.46,0.6,0, 0,-0.1);    /* tiang stang */
+    put(boxG(0.22,0.04,0.1),-0.16,0.77,0);           /* sadel */
+    put(boxG(0.04,0.04,0.42),0.47,0.76,0);           /* stang */
+  });
+}
+function antenaGeo(){                   /* antena UHF di atas atap */
+  return propGeo('antena',function(put){
+    put(cylG(0.025,0.03,2.0,5),0,1.0,0);
+    put(boxG(0.035,0.035,0.9),0,2.05,0.1);
+    [-0.3,-0.06,0.18,0.42].forEach(function(z,i){
+      put(boxG(0.52-i*0.05,0.02,0.02),0,2.05,z);
+    });
+  });
+}
+function cctvGeo(){                     /* kamera area umum, menghadap +Z */
+  return propGeo('cctv',function(put){
+    put(boxG(0.05,0.05,0.24),0,0,0.12);
+    put(boxG(0.11,0.11,0.3),0,-0.02,0.34);
+    put(cylG(0.052,0.052,0.05,10),0,-0.02,0.51,Math.PI/2);
+    put(boxG(0.14,0.03,0.12),0,0.06,0.3);            /* pelindung hujan */
+  });
+}
+function rambuGeo(){                    /* rambu lalu lintas kecil */
+  return propGeo('rambu',function(put){
+    put(cylG(0.032,0.038,2.1,6),0,1.05,0);
+    put(boxG(0.44,0.44,0.022),0,1.95,0.03);
+  });
+}
+function hidranGeo(){                   /* hidran: tema kebakaran, bukan hiasan */
+  return propGeo('hidran',function(put){
+    put(cylG(0.1,0.12,0.72,10),0,0.36,0);
+    put(new THREE.SphereGeometry(0.1,9,7),0,0.74,0);
+    put(cylG(0.038,0.038,0.16,7),0.12,0.5,0,0,Math.PI/2);
+    put(cylG(0.038,0.038,0.16,7),-0.12,0.5,0,0,Math.PI/2);
+    put(cylG(0.16,0.17,0.08,10),0,0.04,0);
+  });
 }
 function flushDet(S3){
   const o=new THREE.Object3D();
@@ -405,6 +677,24 @@ function flushDet(S3){
   mk(boxG(1.5,0.08,0.42),M3.batang,DET.bangku,true);
   mk(boxG(0.09,0.42,0.38),M3.logam,DET.bangkuKaki,false);
   mk(new THREE.SphereGeometry(0.42,10,6,0,Math.PI*2,0,Math.PI/2),M3.lis,DET.parabola,true);
+  /* --- benda kecil berulang & decal tanah --- */
+  mk(kursiGeo(),M3.plastik,DET.kursi,true);
+  mk(sepedaGeo(),M3.besi,DET.sepeda,true);
+  mk(antenaGeo(),M3.besi,DET.antena,false);
+  mk(cctvGeo(),M3.papan,DET.cctv,false);
+  mk(rambuGeo(),M3.rambu,DET.rambu,true);
+  mk(hidranGeo(),M3.merah,DET.hidran,true);
+  mk(boxG(0.24,0.3,0.15),M3.plastikGelap,DET.meteran,false);
+  mk(cylG(0.52,0.42,0.72,12),M3.bata,DET.potB,true);
+  mk(new THREE.SphereGeometry(0.46,9,7),M3.semak,DET.potBDaun,true);
+  /* decal: tidak menerima bayangan dan tidak menulis kedalaman */
+  const bc=mk(flatG(),M3.bercak,DET.bercak,false);if(bc)bc.renderOrder=2;
+  const tb=mk(flatG(),M3.tambal,DET.tambal,false);if(tb)tb.renderOrder=2;
+  /* genangan lampu jalan: ada sejak awal tapi opacity 0, dinyalakan oleh
+     three3DNight(). Membuatnya di sini supaya tidak ada geometri baru yang
+     dirakit saat tombol malam ditekan di tengah presentasi. */
+  const ch=mk(flatG(),M3.cahaya,DET.cahaya,false);
+  if(ch){ch.renderOrder=3;V3.lampuPool=ch;}
   /* warga latar: sosok diam di tempat-tempat wajar. Mereka BUKAN bagian
      simulasi (tidak ikut aturan evakuasi), jadi disembunyikan begitu ada
      insiden tingkat cluster — lihat sync3(). */
@@ -455,16 +745,47 @@ function patch3(x0,y0,x1,y1,mat,off,seg){
   m.position.set(cx-CL.cx,0,cy-CL.cy);m.receiveShadow=true;
   return m;
 }
+/* Warna per simpul untuk bidang rumput besar. Inilah yang mematahkan
+   pengulangan tekstur: petak terang dan gelap seluas belasan meter, ditambah
+   goyangan kecil, persis seperti rumput yang penyiramannya tidak merata.
+   Bahannya harus yang vertexColors (M3.rumputVC / M3.tanahVC), dan petaknya
+   perlu cukup banyak segmen supaya petaknya mulus, bukan kotak-kotak. */
+function patchVC(m){
+  const g=m.geometry,p=g.attributes.position,n=p.count;
+  const cx=m.position.x+CL.cx,cy=m.position.z+CL.cy;
+  const col=new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    const wx=cx+p.getX(i),wy=cy+p.getZ(i);
+    /* tiga lapis: petak besar (penyiraman), petak sedang (naungan pohon),
+       dan goyangan halus supaya batas antar petak tidak terlihat sebagai
+       segitiga geometri */
+    const a=vnoise(wx/21,wy/23),b=vnoise(wx/8+11,wy/8.6+7),c2=vnoise(wx/3.1+31,wy/3.4+19);
+    const t=0.62+0.46*a+0.2*b+0.08*c2;
+    /* yang kering condong ke kuning, yang subur ke hijau dingin */
+    const k=(t-0.9)*0.1;
+    col[i*3]=t*(1.03-k);col[i*3+1]=t;col[i*3+2]=t*(0.86+k*2);
+  }
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));
+  return m;
+}
 
 /* ============================================================
    6. RUMAH
    ============================================================ */
+/* Satu rumah. Semua ukuran penting diambil dari HV[h.id] (lihat houseVars),
+   jadi tidak ada dua rumah yang persis sama: tinggi lantai, kedalaman
+   bangunan, kemiringan atap, warna plester dan genteng, lebar carport,
+   kedalaman teras, gaya pagar, sampai ada-tidaknya menara.
+
+   Yang TIDAK divariasikan: lebar rumah dan garis sempadan. Keduanya dibuat
+   seragam seperti cluster sungguhan — kavlingnya sama, bangunannya beda. */
 function house3(h){
   const g=new THREE.Group();
-  const base=elevAt(h.cx,h.cy),w=h.w*2,d=9.6;
+  const V=hv(h);
+  const base=elevAt(h.cx,h.cy),w=h.w*2,d=V.d;
   const front=h.face==='S'?-1:1;
-  const W=BAG[['w0','w1','w2'][(h.no+h.blok.charCodeAt(0))%3]];
-  const H1=3.6,H2=3.3,lantai2=h.lantai===2,topZ=lantai2?H1+H2:H1;
+  const W=BAG[WBAG[V.wall]];
+  const H1=V.H1,H2=V.H2,lantai2=h.lantai===2,topZ=lantai2?H1+H2:H1;
   const z0=base+0.45;
 
   /* bayangan kontak di tanah */
@@ -490,19 +811,21 @@ function house3(h){
   }
   const zTop=z0+topZ+0.14;
 
-  /* atap limas + lisplang + talang + bubungan */
-  const ov=0.5,rw=topW+ov*2,rd=topD+ov*2,rh=Math.min(rw,rd)*0.27,ins=rd*0.34;
+  /* atap limas + lisplang + talang + bubungan. Kemiringan dan panjang
+     punggungan per rumah: dua atap bersebelahan dengan sudut berbeda itu
+     yang paling cepat menghapus kesan "satu model disalin dua puluh kali". */
+  const ov=V.ov,rw=topW+ov*2,rd=topD+ov*2,rh=Math.min(rw,rd)*V.pitch,ins=rd*V.ins;
   add3(BAG.lis,boxG(rw,0.22,rd),h.cx,topCy,zTop+0.11,0);
   add3(BAG.logam,boxG(rw,0.14,0.14),h.cx,topCy+front*(rd/2-0.07),zTop+0.02,0);
   const roof=new THREE.Mesh(hipRoofGeo(rw,rd,rh,ins),M3.atap);
   roof.position.copy(w3(h.cx,topCy,zTop+0.22));roof.castShadow=roof.receiveShadow=true;g.add(roof);
   ridgeBars(BAG.bubungan,h.cx,topCy,zTop+0.26,rw,rd,rh,ins);
   g.userData.roof=roof;
-  g.userData.atapAsli=M3.atapV[(h.no*2+h.blok.charCodeAt(0))%3];
+  g.userData.atapAsli=M3.atapV[V.roof];
   roof.material=g.userData.atapAsli;
 
-  /* menara piramida di rumah 2 lantai bernomor genap */
-  if(lantai2&&h.no%2===0){
+  /* menara piramida: sebagian rumah dua lantai saja */
+  if(V.menara){
     const tw=Math.min(3.4,topW*0.42);
     add3(W,boxG(tw,1.5,tw),h.cx,topCy,zTop+0.9,0);
     const tr=new THREE.Mesh(hipRoofGeo(tw+0.45,tw+0.45,1.7,(tw+0.45)/2),g.userData.atapAsli);
@@ -510,34 +833,56 @@ function house3(h){
     g.userData.menara=tr;
   }
 
-  /* tandon air + AC: dua benda yang membuat atap terasa Indonesia */
-  add3(BAG.lis,boxG(1.5,0.6,1.5),h.cx+(w/2-1.4),topCy-front*(topD/2-1.3),zTop+0.5,0);
-  add3(BAG.tandon,cylG(0.62,0.62,1.1,12),h.cx+(w/2-1.4),topCy-front*(topD/2-1.3),zTop+1.3,0);
+  /* tandon air, AC, antena: benda atap yang membuat rumah terasa dihuni.
+     Tidak semua rumah memasang semuanya, dan justru itu bedanya. */
+  if(V.tandon){
+    add3(BAG.lis,boxG(1.5,0.6,1.5),h.cx+(w/2-1.4),topCy-front*(topD/2-1.3),zTop+0.5,0);
+    add3(BAG.tandon,cylG(0.62,0.62,1.1,12),h.cx+(w/2-1.4),topCy-front*(topD/2-1.3),zTop+1.3,0);
+  }
   add3(BAG.ac,boxG(0.85,0.6,0.32),h.cx-(w/2-0.9),h.cy+front*(d/2-2.2),z0+2.3,0);
+  if(V.ac2)add3(BAG.ac,boxG(0.85,0.6,0.32),h.cx-(w/2-0.9),h.cy+front*(d/2-3.4),z0+2.3,0);
+  if(V.antena)det(DET.antena,h.cx-w*0.3,topCy-front*0.6,zTop+rh*0.5,1,1,1,front<0?0.3:Math.PI+0.3);
 
   /* ---- fasad ---- */
   const glass=[];
   const fy1=h.cy+front*(d/2+0.07),rotY=front<0?0:Math.PI;
-  const gw=0.95,gh=2.3;
-  [-0.34,-0.20,0.20,0.34].forEach(function(f){
-    const dx=f*w;
+  /* Dua tata jendela: empat jendela sempit (rumah tipe kecil) atau dua
+     jendela lebar berpanel (tipe besar). Pilihannya ikut varian rumah. */
+  const lebar=V.teras>1.2;
+  const jend=lebar?[[-0.27,1.55],[0.27,1.55]]:[[-0.34,0.95],[-0.20,0.95],[0.20,0.95],[0.34,0.95]];
+  const gh=2.3;
+  jend.forEach(function(j){
+    const dx=j[0]*w,gw=j[1];
     add3(BAG.bingkai,boxG(gw+0.24,gh+0.24,0.1),h.cx+dx,fy1,z0+1.55,0);
     add3(BAG.lis,boxG(gw+0.5,0.14,0.26),h.cx+dx,fy1+front*0.08,z0+0.38,0);
     add3(BAG.lis,boxG(gw+0.5,0.16,0.3),h.cx+dx,fy1+front*0.1,z0+2.82,0);
+    if(lebar)add3(BAG.bingkai,boxG(0.08,gh,0.12),h.cx+dx,fy1+front*0.02,z0+1.55,0);  /* kusen tengah */
     glass.push({g:boxG(gw,gh,0.13),m:m4().makeTranslation(h.cx+dx-CL.cx,z0+1.55,fy1+front*0.02-CL.cy)});
   });
-  /* pintu, undakan, kanopi berkolom + pediment */
-  const dw=1.25;
+  /* pintu, undakan, kanopi berkolom. Kedalaman teras ikut varian, jadi ada
+     rumah berteras dalam dan ada yang pintunya nyaris rata dengan dinding. */
+  const dw=1.25,tp=1.55+V.teras;
   add3(BAG.bingkai,boxG(dw,2.4,0.14),h.cx,fy1,z0+1.2,0);
   add3(BAG.lis,boxG(dw+1.6,0.18,0.9),h.cx,fy1+front*0.45,base+0.3,0);
   add3(BAG.lis,boxG(dw+2.2,0.18,0.6),h.cx,fy1+front*0.72,base+0.12,0);
-  add3(BAG.lis,boxG(dw+2.9,0.26,2.4),h.cx,fy1+front*1.05,z0+3.05,0);
-  add3(BAG.lis,cylG(0.9,0.9,0.5,3),h.cx,fy1+front*0.9,z0+3.35,0,1.6,1,0.7);
+  add3(BAG.lis,boxG(dw+2.9,0.26,tp+0.5),h.cx,fy1+front*(tp*0.55),z0+3.05,0);
+  if(V.pediment)
+    add3(BAG.lis,cylG(0.9,0.9,0.5,3),h.cx,fy1+front*0.9,z0+3.35,0,1.6,1,0.7);
   [-1.6,1.6].forEach(function(dx){
-    add3(BAG.kolom,cylG(0.17,0.2,2.9,12),h.cx+dx,fy1+front*1.9,z0+1.45,0);
-    add3(BAG.lis,boxG(0.46,0.14,0.46),h.cx+dx,fy1+front*1.9,z0+2.95,0);
-    add3(BAG.lis,boxG(0.5,0.16,0.5),h.cx+dx,fy1+front*1.9,z0+0.08,0);
+    add3(BAG.kolom,cylG(0.17,0.2,2.9,12),h.cx+dx,fy1+front*tp,z0+1.45,0);
+    add3(BAG.lis,boxG(0.46,0.14,0.46),h.cx+dx,fy1+front*tp,z0+2.95,0);
+    add3(BAG.lis,boxG(0.5,0.16,0.5),h.cx+dx,fy1+front*tp,z0+0.08,0);
   });
+  /* lampu teras: kotak kecil di samping pintu. Ikut menyala di mode malam
+     lewat bahan kaca rumah, jadi tidak perlu lampu tambahan. */
+  [-1,1].forEach(function(sg){
+    add3(BAG.bingkai,boxG(0.14,0.3,0.12),h.cx+sg*(dw/2+0.28),fy1+front*0.1,z0+2.25,0);
+  });
+  /* kursi teras pada sebagian rumah */
+  if(V.kursi){
+    det(DET.kursi,h.cx-1.05,fy1+front*(tp-0.5),base+0.4,1,1,1,front<0?0.25:Math.PI+0.25);
+    det(DET.kursi,h.cx+1.05,fy1+front*(tp-0.5),base+0.4,1,1,1,front<0?-0.3:Math.PI-0.3);
+  }
 
   if(lantai2){
     const aw=1.0,ah=2.3,fy2=topCy+front*(topD/2+0.07);
@@ -560,26 +905,55 @@ function house3(h){
   }
 
   /* ---- halaman ---- */
+  /* Carport berdiri di dalam kavling, di antara muka bangunan dan pagar.
+     Lebarnya ikut varian; letaknya dihitung dari sempadan yang seragam,
+     bukan dari kedalaman bangunan, supaya atapnya tidak pernah menembus
+     pagar pada rumah yang kebetulan dibuat lebih dalam. */
   const sisi=h.no%2?-1:1;
-  const cpx=h.cx+sisi*(h.w-2.2),cpy=h.cy+front*(d/2+2.2);
-  add3(BAG.lis,boxG(4.4,0.18,4.6),cpx,cpy,base+3.0,0);
-  [[-2.0,-2.1],[2.0,-2.1],[-2.0,2.1],[2.0,2.1]].forEach(function(q){
-    add3(BAG.kolom,cylG(0.14,0.17,2.95,10),cpx+q[0],cpy+q[1],base+1.5,0);
+  const cpw=V.cpw,cpd=4.1;
+  const cpx=h.cx+sisi*(h.w-cpw/2+0.1),cpy=h.cy+front*(SEMPADAN-cpd/2-0.25);
+  add3(BAG.lis,boxG(cpw,0.18,cpd+0.4),cpx,cpy,base+3.0,0);
+  [[-1,-1],[1,-1],[-1,1],[1,1]].forEach(function(q){
+    add3(BAG.kolom,cylG(0.14,0.17,2.95,10),cpx+q[0]*(cpw/2-0.2),cpy+q[1]*(cpd/2-0.1),base+1.5,0);
   });
-  g.add(patch3(cpx-2.3,cpy-2.4,cpx+2.3,cpy+2.4,M3.paving,0.05,2));
-  if(h.no%3!==0)det(DET.mobil,cpx,cpy,base+0.56,1,1,1,Math.PI/2);
+  const pav=patch3(cpx-cpw/2,cpy-cpd/2,cpx+cpw/2,cpy+cpd/2,M3.paving,0.05,2);
+  PAV.push({g:pav.geometry,m:m4().makeTranslation(pav.position.x,0,pav.position.z)});
+  if(V.mobil)det(DET.mobil,cpx,cpy,base+0.56,1,1,1,Math.PI/2);
 
-  /* pagar: pilar bata + bidang rendah + daun gerbang besi */
-  const fx0=h.cx-h.w-0.8,fx1=h.cx+h.w+0.8,pyf=h.cy+front*(d/2+4.6);
-  add3(BAG.lis,boxG(fx1-fx0,0.5,0.2),(fx0+fx1)/2,pyf,base+0.28,0);
-  for(let x=fx0;x<=fx1+0.01;x+=2.3)det(DET.pagar,x,pyf,base+0.58,1,1,1,0);
-  [-1,1].forEach(function(sg){add3(BAG.logam,boxG(1.46,0.95,0.05),h.cx+sg*0.76,pyf,base+0.58,0);});
+  /* Pagar depan. Tiga gaya: tembok rendah, tembok rendah + balustrade besi,
+     atau tembok agak tinggi berpucuk lis. Bidang temboknya dipecah per ruas
+     dan tiap ruas membaca elevasi tanahnya sendiri, karena cluster ini
+     miring ke barat: satu balok panjang akan melayang di salah satu ujung. */
+  const fx0=h.cx-h.w-0.8,fx1=h.cx+h.w+0.8,pyf=h.cy+front*SEMPADAN;
+  const gaya=V.pagar<0.34?0:(V.pagar<0.68?1:2);
+  const hTembok=gaya===2?0.78:(gaya===1?0.38:0.5);
+  for(let x=fx0;x<fx1-0.01;x+=2.3){
+    const seg=Math.min(2.3,fx1-x),mx=x+seg/2,mb=elevAt(mx,pyf);
+    add3(BAG.lis,boxG(seg,hTembok,0.2),mx,pyf,mb+hTembok/2+0.03,0);
+    if(gaya===2)add3(BAG.lis,boxG(seg,0.1,0.3),mx,pyf,mb+hTembok+0.08,0);
+    if(gaya===1)
+      for(let bx=x+0.16;bx<x+seg-0.1;bx+=0.2)
+        det(DET.balus,bx,pyf,elevAt(bx,pyf)+0.42+0.3,1,1.25,1,0);
+  }
+  for(let x=fx0;x<=fx1+0.01;x+=2.3)det(DET.pagar,x,pyf,elevAt(x,pyf)+0.58,1,gaya===2?1.35:1,1,0);
+  [-1,1].forEach(function(sg){
+    add3(BAG.logam,boxG(1.46,gaya===2?1.2:0.95,0.05),h.cx+sg*0.76,pyf,elevAt(h.cx,pyf)+0.58,0);
+  });
+  /* plat nomor rumah + kotak meteran air di pilar pagar: dua benda kecil
+     yang selalu ada di depan rumah, dan yang membuat pagar terbaca sebagai
+     pintu masuk alamat, bukan sekat. */
+  add3(BAG.papan,boxG(0.4,0.26,0.05),h.cx-1.6,pyf+front*0.14,elevAt(h.cx-1.6,pyf)+1.0,0);
+  det(DET.meteran,h.cx+1.75,pyf-front*0.2,elevAt(h.cx+1.75,pyf)+0.75,1,1,1,0);
 
   /* taman depan */
   [-1,1].forEach(function(sg){det(DET.cemara,h.cx+sg*(dw/2+1.7),fy1+front*2.7,base+2.2,1,4.4,1,0);});
   for(let x=fx0+1.4;x<fx1-1;x+=2.3)
-    if(Math.abs(x-h.cx)>2.2&&Math.abs(x-cpx)>2.6)det(DET.semak,x,pyf-front*1.1,base+0.35,0.9,1,0.9,0);
-  if(h.no%4===1)det(DET.tong,h.cx+h.w+0.3,pyf-front*0.9,base+0.4,1,1,1,0);
+    if(Math.abs(x-h.cx)>2.2&&Math.abs(x-cpx)>cpw/2+0.4)
+      det(DET.semak,x,pyf-front*1.1,elevAt(x,pyf)+0.35,0.9,1,0.9,0);
+  if(V.tong)det(DET.tong,h.cx+h.w+0.3,pyf-front*0.9,base+0.4,1,1,1,0);
+  if(V.sepeda)det(DET.sepeda,h.cx-h.w*0.45,fy1+front*2.1,base,1,1,1,front<0?1.4:1.4+Math.PI);
+  /* bercak aus di jalur masuk ke pintu: rumput tidak pernah selamat di situ */
+  det(DET.bercak,h.cx,pyf-front*2.0,base+0.04,3.0,1,2.6,0);
 
   /* cincin status */
   const ring=new THREE.Mesh(new THREE.RingGeometry(h.w+2.6,h.w+3.4,40),
@@ -590,6 +964,8 @@ function house3(h){
   /* kaca digabung per rumah supaya bisa dinyalakan sekaligus */
   const gg=mergeGeos(glass);
   if(gg){const gm=new THREE.Mesh(gg,M3.kaca);g.add(gm);g.userData.glass=gm;}
+  /* suhu lampu dalam rumah dipilih per rumah; dipakai sync3() saat menyala */
+  g.userData.nyala=M3.kacaNyalaV[V.kaca]||M3.kacaNyala;
 
   /* kotak pilih untuk klik (lihat pick3) */
   V3.aabb[h.id]=new THREE.Box3(
@@ -609,8 +985,34 @@ function street3(S3){
       S3.add(patch3(0,y+s*5,120,y+s*6.4,M3.trotoar,0.17,26));
       for(let x=0;x<120;x+=10)add3(BAG.lis,boxG(10,0.2,0.18),x+5,y+s*5.05,elevAt(x+5,y)+0.14,0);
     });
-    for(let x=2;x<120;x+=6)add3(BAG.lis,boxG(2.4,0.03,0.16),x,y,elevAt(x,y)+0.12,0);
+    /* Marka tengah. Dulu panjang dan jaraknya persis sama, dan keseragaman
+       itulah yang membuat jalan terbaca sebagai gambar vektor. Sekarang
+       panjang, pergeseran, dan ketebalannya digoyang sedikit, sebagian
+       dilewati seperti marka yang sudah terkikis — tetap dari bibit tetap,
+       jadi bentuknya sama di setiap demo. */
+    const r=rnd3(hash3('marka'+y));
+    for(let x=2;x<120;x+=6){
+      if(r()<0.08)continue;                       /* marka yang sudah hilang */
+      const pj=1.9+r()*0.9, gs=(r()-0.5)*0.3, tb=0.13+r()*0.06;
+      add3(BAG.lis,boxG(Math.round(pj*20)/20,0.03,Math.round(tb*100)/100),x,y+gs,elevAt(x,y)+0.12,(r()-0.5)*0.02);
+    }
     for(let x=14;x<120;x+=34)det(DET.manhole,x,y-2.6,elevAt(x,y)+0.1,1,1,1,0);
+    /* Tambalan galian & retak rambut. Aspal yang mulus sempurna sepanjang
+       120 m tidak pernah ada, dan ketidakrataan inilah yang paling murah
+       menaikkan kesan "ini tempat sungguhan". */
+    for(let k=0;k<5;k++){
+      const tx=8+r()*104, ty=y+(r()-0.5)*7;
+      det(DET.tambal,tx,ty,elevAt(tx,ty)+0.08,2.2+r()*2.6,1,1.6+r()*1.8,r()*Math.PI);
+    }
+    for(let k=0;k<7;k++){
+      const cxx=6+r()*108, cyy=y+(r()-0.5)*8.4, pj=1.4+r()*2.4;
+      add3(BAG.kabel,boxG(pj,0.02,0.045),cxx,cyy,elevAt(cxx,cyy)+0.1,(r()-0.5)*2.2);
+    }
+    /* kanstin dicat hitam-putih berselang di dekat mulut gerbang */
+    [-1,1].forEach(function(sg){
+      for(let x=46;x<76;x+=1.6)
+        if(((x*10)|0)%32<16)add3(BAG.kabel,boxG(1.6,0.21,0.19),x+0.8,y+sg*5.05,elevAt(x+0.8,y)+0.15,0);
+    });
   });
   S3.add(patch3(55,0,65,ROADS[ROADS.length-1]-5,M3.aspal,0.06,22));
   [55,65].forEach(function(x){
@@ -655,7 +1057,7 @@ function fac3(S3,f){
     add3(BAG.lis,boxG(f.x1-f.x0-1.7,0.2,0.15),cx,f.y1-1,b+0.12,0);
     [-1,1].forEach(function(s){add3(BAG.logam,cylG(0.05,0.05,1.2,6),cx+s*1.2,f.y0+1.3,b+0.6,0);});
   }else if(f.t==='taman'){
-    S3.add(patch3(f.x0,f.y0,f.x1,f.y1,M3.rumput,0.06,6));
+    S3.add(patchVC(patch3(f.x0,f.y0,f.x1,f.y1,M3.rumputVC,0.06,10)));
     for(let x=f.x0+1.5;x<f.x1-1;x+=3)for(let y=f.y0+1.5;y<f.y1-1;y+=3.5)
       if((Math.round(x)+Math.round(y))%2===0)det(DET.semak,x,y,b+0.35,1,1,1,0);
   }else if(f.t==='balai'){
@@ -773,6 +1175,12 @@ function gate3(S3){
   atapPos.position.copy(w3(px,py,pb+3.27));atapPos.castShadow=true;S3.add(atapPos);
   ridgeBars(BAG.bubungan,px,py,pb+3.31,4.6,5.2,1.4,1.8);
   add3(BAG.papan,boxG(1.6,0.4,0.08),px-1.76,py,pb+2.95,0);       /* papan "POS SATPAM" */
+  /* Kaca loket yang menyala. Pos satpam adalah satu-satunya bangunan yang
+     pasti terang sepanjang malam, dan di mode malam itulah yang memberi
+     tahu penonton bahwa ada orang yang berjaga. */
+  const loket=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.1),M3.kacaNyalaV[1]);
+  loket.position.copy(w3(px-1.78,py,pb+2.05));
+  loket.rotation.y=-Math.PI/2;loket.visible=false;S3.add(loket);
 
   /* --- bolder & lampu gerbang --- */
   [56.0,58.4,61.6,64.0].forEach(function(x){det(DET.bolder,x,-6.4,b+0.5,1,1,1,0);});
@@ -792,7 +1200,7 @@ function gate3(S3){
       {p:pMasuk,mobil:mIn, x:57.3, dir: 1, stop:-3.9, y:-26, spd:6.5, fase:'jalan', jeda:0},
       {p:pKeluar,mobil:mOut,x:62.7, dir:-1, stop: 3.9, y: 30, spd:6.0, fase:'jalan', jeda:4}
     ],
-    satpam:guard, sx:px-2.6, sy:py, gerak:0, b:b
+    satpam:guard, sx:px-2.6, sy:py, gerak:0, b:b, loket:loket
   };
 }
 /* Satu langkah animasi gerbang. Dipanggil dari sync3(). */
@@ -865,11 +1273,17 @@ function gateTick(dt){
   });
 }
 function lamps3(){
-  LAMPS.forEach(function(l){
+  LAMPS.forEach(function(l,i){
     const b=elevAt(l[0],l[1]);
     det(DET.lampuTiang,l[0],l[1],b+2.4,1,4.8,1,0);
     det(DET.lampuLengan,l[0]+0.5,l[1],b+4.7,1,1,1,0);
     det(DET.lampuKepala,l[0]+1.0,l[1],b+4.62,1,1,1,0);
+    /* genangan cahaya di aspal, tak terlihat sampai mode malam dinyalakan */
+    det(DET.cahaya,l[0]+1.0,l[1],b+0.09,13,1,13,0);
+    /* Kamera area umum menempel di tiang lampu, tidak di rumah: produk ini
+       memang hanya memasang kamera di ruang bersama. Dipasang berselang
+       supaya tidak ada tiang yang terlihat seperti menara pengawas. */
+    if(i%4===1)det(DET.cctv,l[0]+0.2,l[1],b+4.1,1,1,1,l[1]>CL.cy?0:Math.PI);
   });
 }
 /* Sosok orang. Kapsul berkepala bola terlihat seperti mainan di tengah scene
@@ -948,12 +1362,14 @@ function life3(){
     }
   });
 
-  /* --- per rumah: motor, pot, jemuran, parabola, tenda teras --- */
-  HL.forEach(function(h,i){
-    const base=elevAt(h.cx,h.cy),front=h.face==='S'?-1:1,d=9.6;
+  /* --- per rumah: motor, pot, jemuran, parabola, tenda teras, material
+         bangunan. Semuanya membaca HV[h.id] yang sama dengan house3(), jadi
+         ukuran bangunan dan letak barang tidak pernah berselisih. --- */
+  HL.forEach(function(h){
+    const V=hv(h),base=elevAt(h.cx,h.cy),front=h.face==='S'?-1:1,d=V.d;
     const fy=h.cy+front*(d/2+0.07);
     /* motor parkir di halaman */
-    if(i%2===0)motorAt(h.cx-h.w*0.55,fy+front*2.9,base,front<0?0.25:Math.PI+0.25);
+    if(V.motor)motorAt(h.cx-h.w*0.55,fy+front*2.9,base,front<0?0.25:Math.PI+0.25);
     /* pot tanaman mengapit teras */
     [-1,1].forEach(function(sg){
       const px=h.cx+sg*2.35,py=fy+front*1.5;
@@ -961,17 +1377,29 @@ function life3(){
       det(DET.potDaun,px,py,base+0.95,1,1,1,0);
     });
     /* jemuran di halaman belakang */
-    if(i%3!==2){
+    if(V.jemur){
       const by=h.cy-front*(d/2+2.6);
       [-2.2,2.2].forEach(function(o){add3(BAG.logam,cylG(0.05,0.06,2.1,6),h.cx+o,by,base+1.05,0);});
       add3(BAG.kabel,boxG(4.4,0.035,0.035),h.cx,by,base+2.0,0);
       for(let k=-1;k<=1;k++)det(DET.kain,h.cx+k*1.25,by,base+1.65,1,1,1,0);
+      det(DET.bercak,h.cx,by,base+0.04,4.6,1,2.2,0);
     }
     /* parabola & tenda teras pada sebagian rumah */
-    if(i%4===1)det(DET.parabola,h.cx+h.w*0.6,h.cy-front*2.0,base+(h.lantai===2?7.6:4.3),1,1,1,0);
-    if(i%5===3){
+    if(V.parabola)det(DET.parabola,h.cx+h.w*0.6,h.cy-front*2.0,base+(h.lantai===2?7.6:4.3),1,1,1,0);
+    if(V.tenda){
       const t=add3(BAG.tenda,new THREE.PlaneGeometry(4.4,1.7),h.cx,fy+front*1.0,base+3.0,0);
       t.m.multiply(m4().makeRotationX(front<0?-1.32:1.32));
+    }
+    /* Satu-dua rumah sedang direnovasi: timbunan pasir dan tumpukan bata di
+       halaman. Detail kecil yang paling cepat meyakinkan mata, karena tidak
+       ada cluster sungguhan yang seluruh rumahnya selesai pada hari yang sama. */
+    if(V.renov){
+      const rx=h.cx+h.w*0.45,ry=h.cy+front*(SEMPADAN-1.9),rb=elevAt(rx,ry);
+      add3(BAG.pasir,new THREE.ConeGeometry(1.25,0.78,11),rx,ry,rb+0.39,0);
+      det(DET.bercak,rx,ry,rb+0.05,3.4,1,3.0,0);
+      for(let k=0;k<3;k++)
+        add3(BAG.bata,boxG(1.05,0.22,0.5),rx-2.5,ry+0.2,rb+0.11+k*0.22,0.12);
+      add3(BAG.papan,boxG(1.9,0.05,0.26),rx-1.2,ry-front*1.4,rb+0.2,0.5);  /* papan jalur gerobak */
     }
   });
 
@@ -983,6 +1411,55 @@ function life3(){
       det(DET.bangkuKaki,q[0]+Math.cos(q[2])*o,q[1]+Math.sin(q[2])*o,b+0.21,1,1,1,q[2]);
     });
   });
+
+  /* --- rambu, hidran, pot median: perabot jalan yang membuat aspal
+         berhenti terlihat seperti bidang kosong --- */
+  [[50,36.6,0],[70,47.4,Math.PI],[50,96.6,0],[70,107.4,Math.PI],[60.6,20,Math.PI/2],[60.6,78,Math.PI/2]]
+    .forEach(function(q){det(DET.rambu,q[0],q[1],elevAt(q[0],q[1]),1,1,1,q[2]);});
+  /* Hidran ditaruh di empat titik: dekat gerbang, di dua ujung jalan, dan di
+     sisi barat yang paling rendah. Letaknya memang mengikuti cerita produk —
+     kebakaran dan banjir adalah dua skenario utamanya. */
+  [[47.6,36.4],[47.6,96.4],[113,36.4],[6.4,96.4]].forEach(function(q){
+    det(DET.hidran,q[0],q[1],elevAt(q[0],q[1])+0.02,1,1,1,0);
+  });
+  for(let y=20;y<96;y+=12.5){
+    const pb=elevAt(60,y);
+    det(DET.potB,60,y,pb+0.4,1,1,1,0);
+    det(DET.potBDaun,60,y,pb+0.95,1,1,1,0);
+  }
+
+  /* --- jalur potong kompas: bercak aus di rumput. Orang tidak pernah
+         berjalan memutar kalau ada jalan lurus, dan rumput di jalur itu
+         selalu mati. Letaknya mengikuti arah fasilitas. --- */
+  [[99,58,2.6],[99,71,2.6],[99.6,86,2.4],[67.6,86,2.2],[67.6,90,2.2],
+   [54,56,2.4],[54,60,2.4],[49,110,2.6],[49,114,2.6],[101,110,2.4]]
+    .forEach(function(q){det(DET.bercak,q[0],q[1],elevAt(q[0],q[1])+0.04,q[2],1,q[2]*0.8,0);});
+  /* bercak di bawah pohon: rumput kalah oleh naungan */
+  TREES.forEach(function(t,i){
+    if(i%3)return;
+    det(DET.bercak,t[0],t[1],elevAt(t[0],t[1])+0.04,3.2,1,3.2,0);
+  });
+
+  /* --- gerobak jualan di tepi taman: satu benda, tapi yang paling sering
+         ditanyakan penonton karena membuat cluster terasa hidup --- */
+  const wx=55.2,wy=63.6,wb=elevAt(wx,wy);
+  add3(BAG.papan,boxG(1.9,0.75,0.95),wx,wy,wb+0.95,0);
+  add3(BAG.plastik,boxG(1.7,0.5,0.8),wx,wy,wb+1.6,0);   /* kotak kaca gerobak */
+  add3(BAG.logam,boxG(0.06,0.9,0.06),wx-0.8,wy,wb+2.2,0);
+  add3(BAG.logam,boxG(0.06,0.9,0.06),wx+0.8,wy,wb+2.2,0);
+  const kanopi=add3(BAG.tenda,new THREE.PlaneGeometry(2.4,1.6),wx,wy,wb+2.62,0);
+  kanopi.m.multiply(m4().makeRotationX(-Math.PI/2));
+  [-0.75,0.75].forEach(function(o){det(DET.motorRoda,wx+o,wy-0.5,wb+0.26,1,1.6,1,0);});
+  orangAt(wx,wy-1.1,wb,Math.PI);
+  det(DET.kursi,wx-1.9,wy-0.4,wb+0.4,1,1,1,1.3);
+  det(DET.bercak,wx,wy-0.6,wb+0.05,4.4,1,3.4,0);
+
+  /* --- tiang bendera di balai warga --- */
+  const bx=104.6,by2=82.4,bb=elevAt(bx,by2);
+  add3(BAG.logam,cylG(0.055,0.07,7.4,8),bx,by2,bb+3.7,0);
+  add3(BAG.merah,boxG(0.02,0.42,0.64),bx+0.33,by2,bb+7.05,0);
+  add3(BAG.lis,boxG(0.02,0.42,0.64),bx+0.33,by2,bb+6.63,0);
+  add3(BAG.lis,cylG(0.28,0.3,0.22,10),bx,by2,bb+0.11,0);
 
   /* --- pos ronda + papan nama cluster di gerbang --- */
   const gb=elevAt(52,8);
@@ -1058,6 +1535,22 @@ function people3(S3,n){
   return {baju:baju,kulit:kulit,gelap:gelap,o:new THREE.Object3D(),count:0,
     instanceMatrix:baju.instanceMatrix,userData:{o:new THREE.Object3D()}};
 }
+/* Bintang. Satu Points dengan 700 titik pada kubah jauh: satu draw call,
+   tak terlihat sampai mode malam dinyalakan. Tanpa ini langit malam adalah
+   bidang warna rata, dan bidang warna rata terbaca sebagai layar mati. */
+function stars3(S3){
+  const n=700,pos=new Float32Array(n*3),r=rnd3(99173);
+  for(let i=0;i<n;i++){
+    const u=r()*Math.PI*2, v=Math.acos(1-r()*0.92), R=620;
+    pos[i*3]=Math.sin(v)*Math.cos(u)*R;
+    pos[i*3+1]=Math.cos(v)*R;
+    pos[i*3+2]=Math.sin(v)*Math.sin(u)*R;
+  }
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+  const p=new THREE.Points(g,new THREE.PointsMaterial({color:0xDCE6FF,size:2.1,
+    sizeAttenuation:false,transparent:true,opacity:0.85,fog:false,depthWrite:false}));
+  p.visible=false;S3.add(p);return p;
+}
 function rain3(S3){
   const n=2200,pos=new Float32Array(n*3);
   for(let i=0;i<n;i++){pos[i*3]=(Math.random()-0.5)*220;pos[i*3+1]=Math.random()*60;pos[i*3+2]=(Math.random()-0.5)*240;}
@@ -1069,46 +1562,87 @@ function rain3(S3){
 /* ============================================================
    8. SCENE
    ============================================================ */
+/* ===================== SIANG & MALAM =====================
+   Dua set parameter pencahayaan, bukan dua scene. Peta malam memakai
+   geometri, bahan, dan bayangan yang sama; yang berubah hanya arah dan warna
+   cahaya, kepekatan kabut, pajanan kamera, serta satu hal yang membuat
+   seluruh gambar berubah watak: lampu rumah dan lampu jalan menyala.
+
+   Dua jebakan yang sudah tercatat di CLAUDE.md tetap berlaku di sini.
+   (1) environmentIntensity harus kecil saat siang, karena langit fisik
+   memancarkan radiansi jauh di atas 1 dan nilai besar mengisi bayangan
+   sampai hilang. Saat malam radiansi langit justru runtuh, jadi angkanya
+   boleh jauh lebih besar tanpa membuat bayangan hilang.
+   (2) matahari harus RENDAH (±25°) supaya bayangan jatuh memanjang, bukan
+   bersembunyi di balik bangunannya sendiri. Bulan boleh lebih tinggi karena
+   bayangannya memang tipis dan tidak jadi tumpuan bentuk.
+
+   `dir` = arah matahari untuk shader langit (malam: di BAWAH cakrawala, itu
+   yang membuat langit gelap). `lightDir` = arah lampu berarah yang membuat
+   bayangan — malam hari keduanya memang berbeda, karena yang menerangi
+   adalah bulan, bukan matahari yang sudah terbenam.
+   ========================================================== */
+const SKY3={
+  siang:{dir:[82,58,96],lightDir:[82,58,96],turb:4.0,ray:1.5,mie:0.004,env:0.075,
+         kabut:0xCFE0F0,kDekat:280,kJauh:650,bg:0x9FC6E8,
+         warna:0xFFE9C4,kuat:3.4,isi:0.22,langit:0.12,pajan:0.78,
+         lampu:0.6,genangan:0,titik:0},
+  /* Angka malam ini hasil dua putaran penyetelan, bukan tebakan. Yang
+     pertama (env 0,62 · kuat 0,5 · pajan 1,22) menghasilkan senja, bukan
+     malam: rumput masih hijau terang dan dinding masih krem. Matahari
+     diturunkan lebih dalam ke bawah cakrawala dan ketiga angka itu
+     dipangkas, sampai yang menerangi gambar benar-benar lampu jalan dan
+     jendela rumah — bukan sisa cahaya langit. */
+  malam:{dir:[-64,-34,-52],lightDir:[-58,66,-46],turb:1.4,ray:0.4,mie:0.002,env:0.34,
+         kabut:0x0A111C,kDekat:140,kJauh:520,bg:0x080E17,
+         warna:0xA6BEE4,kuat:0.34,isi:0.04,langit:0.045,pajan:1.08,
+         lampu:3.2,genangan:0.95,titik:1}
+};
+function skyUni(sky,P){
+  const u=sky.material.uniforms;
+  u.turbidity.value=P.turb;u.rayleigh.value=P.ray;
+  u.mieCoefficient.value=P.mie;u.mieDirectionalG.value=0.8;
+  u.sunPosition.value.set(P.dir[0],P.dir[1],P.dir[2]).normalize();
+}
+/* Peta lingkungan dibuat dari langit yang sama, lalu DISIMPAN. Membuatnya
+   memakan puluhan milidetik, dan itu tidak boleh terjadi saat tombol malam
+   ditekan di tengah presentasi — jadi yang siang dibuat saat boot, yang
+   malam sekali saja pada penekanan pertama lalu dipakai ulang. */
+function env3(nama){
+  if(V3.env[nama])return V3.env[nama];
+  if(!(window.THREEX&&THREEX.Sky))return null;
+  const P=SKY3[nama],pm=new THREE.PMREMGenerator(V3.ren);
+  const sc2=new THREE.Scene(),sk=new THREEX.Sky();
+  sk.scale.setScalar(20000);skyUni(sk,P);sc2.add(sk);
+  V3.env[nama]=pm.fromScene(sc2).texture;
+  pm.dispose();
+  return V3.env[nama];
+}
 function build3(){
   const S3=new THREE.Scene();
-  const sunDir=new THREE.Vector3(82,58,96).normalize();
-  const pm=new THREE.PMREMGenerator(V3.ren);
+  const P=SKY3.siang;
   if(THREEX&&THREEX.Sky){
     /* Langit fisik (hamburan Rayleigh + Mie) dengan piringan matahari. Inilah
        sumber cahaya lingkungan sebenarnya: pantulan di kaca, mobil, dan aspal
        basah berasal dari sini, bukan dari warna tebakan. */
     const sky=new THREEX.Sky();sky.scale.setScalar(20000);
-    const u=sky.material.uniforms;
-    u.turbidity.value=4.0;u.rayleigh.value=1.5;
-    u.mieCoefficient.value=0.004;u.mieDirectionalG.value=0.8;
-    u.sunPosition.value.copy(sunDir);
-    S3.add(sky);V3.sky=sky;
-    const envScene=new THREE.Scene();
-    const sky2=new THREEX.Sky();sky2.scale.setScalar(20000);
-    sky2.material.uniforms.turbidity.value=4.0;
-    sky2.material.uniforms.rayleigh.value=1.5;
-    sky2.material.uniforms.mieCoefficient.value=0.004;
-    sky2.material.uniforms.mieDirectionalG.value=0.8;
-    sky2.material.uniforms.sunPosition.value.copy(sunDir);
-    envScene.add(sky2);
-    S3.environment=pm.fromScene(envScene).texture;
-    /* Langit fisik memancarkan nilai radiansi jauh di atas 1. Pada 0.26,
-       cahaya lingkungannya setara matahari dan setiap bayangan langsung
-       terisi penuh sampai tak terlihat. Nilai kecil ini yang benar. */
-    S3.environmentIntensity=0.075;
+    skyUni(sky,P);S3.add(sky);V3.sky=sky;
+    S3.environment=env3('siang');
+    S3.environmentIntensity=P.env;
   }else{
+    const pm=new THREE.PMREMGenerator(V3.ren);
     const skyT=tex(skyCanvas(),1,1);
     skyT.mapping=THREE.EquirectangularReflectionMapping;
     S3.background=skyT;
     S3.environment=pm.fromEquirectangular(skyT).texture;
+    pm.dispose();
   }
-  pm.dispose();
-  S3.fog=new THREE.Fog(0xCFE0F0,280,650);
+  S3.fog=new THREE.Fog(P.kabut,P.kDekat,P.kJauh);
 
   /* langit sudah menyumbang cahaya ambient lewat environment, jadi lampu
      hemisfer tinggal jadi pengisi tipis saja */
-  S3.add(new THREE.HemisphereLight(0xD8EAFF,0xC9CDB8,0.12));
-  const sun=new THREE.DirectionalLight(0xFFE9C4,3.4);
+  V3.hemi=new THREE.HemisphereLight(0xD8EAFF,0xC9CDB8,P.langit);S3.add(V3.hemi);
+  const sun=new THREE.DirectionalLight(P.warna,P.kuat);
   sun.position.set(82,58,96);sun.castShadow=true;
   sun.shadow.mapSize.set(2048,2048);
   const dd=102;Object.assign(sun.shadow.camera,{left:-dd,right:dd,top:dd,bottom:-dd,near:1,far:360});
@@ -1118,11 +1652,22 @@ function build3(){
   S3.add(sun);S3.add(sun.target);V3.sun=sun;
   /* cahaya isi tanpa bayangan: blok A/C menghadap utara, B/D ke selatan */
   const fill=new THREE.DirectionalLight(0xDCE8FF,0.22);fill.position.set(-60,45,70);S3.add(fill);
+  V3.fill=fill;
+  /* Dua lampu titik saja untuk malam: mulut gerbang dan balai warga — dua
+     tempat yang memang terang di cluster sungguhan. Sisanya ditangani
+     genangan cahaya di aspal, yang tidak menambah perhitungan cahaya
+     sama sekali. Empat puluh PointLight bercahaya akan menghabiskan fps
+     tanpa menambah apa pun yang terlihat dari kamera atas. */
+  const lampGerbang=new THREE.PointLight(0xFFD79A,0,46,2);
+  lampGerbang.position.copy(w3(60,-2,elevAt(60,0)+7.5));S3.add(lampGerbang);
+  const lampBalai=new THREE.PointLight(0xFFE2B4,0,38,2);
+  lampBalai.position.copy(w3(109,86,elevAt(109,86)+6.5));S3.add(lampBalai);
+  V3.titik=[lampGerbang,lampBalai];
 
-  resetBags();V3.aabb={};V3.houses={};
+  resetBags();houseVars();V3.aabb={};V3.houses={};
 
-  S3.add(patch3(-60,-60,180,200,M3.tanahLuar,-0.02,26));
-  S3.add(patch3(0,0,120,CL.H,M3.rumput,0.01,44));
+  S3.add(patchVC(patch3(-60,-60,180,200,M3.tanahVC,-0.02,40)));
+  S3.add(patchVC(patch3(0,0,120,CL.H,M3.rumputVC,0.01,52)));
   street3(S3);
   S3.add(patch3(SALURAN.x0,-4,SALURAN.x1,CL.H+4,M3.air,-0.55,26));
   const tkMat=new THREE.MeshStandardMaterial({color:0x2DBFA8,roughness:.9,transparent:true,opacity:.42});
@@ -1135,6 +1680,8 @@ function build3(){
   S3.add(patch3(JOG[3][0]-0.7,JOG[0][1],JOG[3][0]+0.7,JOG[2][1],M3.jogging,0.07,10));
 
   HL.forEach(function(h){const g=house3(h);S3.add(g);V3.houses[h.id]=g;});
+  const pavAll=mergeGeos(PAV);
+  if(pavAll){const pm2=new THREE.Mesh(pavAll,M3.paving);pm2.receiveShadow=true;S3.add(pm2);}
 
   V3.gate=gate3(S3);
   trees3(S3);lamps3();
@@ -1146,6 +1693,7 @@ function build3(){
   const water=new THREE.Mesh(wg,M3.banjir);water.position.set(0,0,6);water.visible=false;
   S3.add(water);V3.water=water;
   V3.rain=rain3(S3);
+  V3.stars=stars3(S3);
   V3.npc=people3(S3,24);
   V3.sp=person3(S3,0x1D4ED8,true);
   V3.intr=person3(S3,0x3A3F4A);V3.intr.visible=false;
@@ -1187,8 +1735,12 @@ function sync3(now,dt3){
     ring.visible=h.lvl>0;
     if(h.lvl>0){ring.material.color.copy(sc(h.lvl));ring.material.opacity=0.35+0.45*pulse;}
     if(g.userData.glass){
-      const lit=h.fire||(h.power&&(h.lamp||h.lampN||!h.kosong));
-      g.userData.glass.material=lit?M3.kacaNyala:M3.kaca;
+      /* Siang kaca tetap kaca: gelap dan memantul langit. Malam, rumah yang
+         berlistrik dan berpenghuni menyala dengan suhu warnanya sendiri
+         (kacaNyalaV) — satu nilai untuk dua puluh rumah membuat cluster
+         terlihat seperti papan LED. Kebakaran selalu menyala, kapan pun. */
+      const lit=h.fire||(h.power&&(h.lamp||h.lampN||(V3.night&&!h.kosong)));
+      g.userData.glass.material=lit?(g.userData.nyala||M3.kacaNyala):M3.kaca;
     }
   });
   const fire=HL.find(function(h){return h.fire;});
@@ -1247,7 +1799,44 @@ function sync3(now,dt3){
     v.g.position.copy(w3(wx,wy,elevAt(wx,wy)));
     v.g.rotation.y=maju?Math.PI/2:-Math.PI/2;
   });
-  V3.sun.position.set(82+Math.sin(t*0.05)*5,58,96);
+  /* Arah cahaya ikut siang/malam, dengan hanyutan halus supaya bayangan
+     tidak terlihat seperti dipaku. */
+  const L=V3.lightDir;
+  V3.sun.position.set(L[0]+Math.sin(t*0.05)*5,L[1],L[2]);
+}
+/* Sakelar siang/malam. Hanya menyentuh pencahayaan dan bahan — tidak ada
+   keadaan simulasi yang berubah, jadi jam di linimasa, skor, dan aturan
+   tetap apa adanya. Yang berpindah: langit, peta lingkungan, kabut, pajanan
+   kamera, lampu jalan, lampu rumah, dan kaca loket pos satpam. */
+function three3DNight(on){
+  V3.night=!!on;
+  if(!V3.ready)return;
+  const P=V3.night?SKY3.malam:SKY3.siang;
+  /* Shader langit fisik tidak dirancang untuk matahari di bawah cakrawala:
+     yang keluar bukan biru malam melainkan cokelat keabuan, dan setelah
+     tone mapping warnanya makin keruh. Jadi malam hari kubahnya
+     disembunyikan dan diganti latar gelap rata plus bintang — lebih
+     terkendali, dan satu draw call lebih murah. */
+  if(V3.sky){
+    skyUni(V3.sky,P);
+    V3.sky.visible=!V3.night;
+    V3.scene.background=V3.night?new THREE.Color(P.bg):null;
+  }
+  if(V3.stars)V3.stars.visible=V3.night;
+  const e=env3(V3.night?'malam':'siang');
+  if(e){V3.scene.environment=e;V3.scene.environmentIntensity=P.env;}
+  if(V3.scene.fog){V3.scene.fog.color.setHex(P.kabut);
+    V3.scene.fog.near=P.kDekat;V3.scene.fog.far=P.kJauh;}
+  if(V3.hemi)V3.hemi.intensity=P.langit;
+  if(V3.sun){V3.sun.color.setHex(P.warna);V3.sun.intensity=P.kuat;}
+  if(V3.fill)V3.fill.intensity=P.isi;
+  V3.lightDir=P.lightDir;
+  V3.ren.toneMappingExposure=P.pajan;
+  M3.lampuKepala.emissiveIntensity=P.lampu;
+  M3.cahaya.opacity=P.genangan;
+  (V3.titik||[]).forEach(function(l){l.intensity=P.titik*280;});
+  if(V3.gate&&V3.gate.loket)V3.gate.loket.visible=V3.night;
+  mark('views');
 }
 
 /* ============================================================
