@@ -183,10 +183,27 @@ function drawWalls(){
   const gp=P(60,-3,3);MG.fillStyle=gc;MG.font='700 '+Math.max(9,CAM.k*1.4|0)+'px system-ui';MG.textAlign='center';MG.fillText(lbl('GERBANG · ','GATE · ')+gateLab(g).toUpperCase(),gp[0],gp[1]);
   // pos satpam
   box3(66.5,4.5,70,8.5,2.8,MAPC.pos,MAPC.posTepi);
-  // CCTV jalan (area umum)
-  const rc=P(ROADCAM.x,ROADCAM.y,4.5);const rb=P(ROADCAM.x,ROADCAM.y,0);
-  MG.strokeStyle=MAPC.cctv;MG.lineWidth=1.5;MG.beginPath();MG.moveTo(rb[0],rb[1]);MG.lineTo(rc[0],rc[1]);MG.stroke();
-  MG.fillStyle=S.roadFrame?MAPC.cctvAktif:MAPC.cctv;MG.beginPath();MG.arc(rc[0],rc[1],Math.max(3,CAM.k*0.7),0,7);MG.fill();
+  /* CCTV area umum. Semuanya dari daftar CAMS yang sama dengan peta 3D, jadi
+     tidak ada kamera yang muncul di satu peta saja. Kamera titik banjir
+     digambar lebih besar dan menyala saat AI sedang membaca patoknya. */
+  CAMS.forEach(function(c){
+    const tinggi=c.t==='banjir'?5.2:4.2;
+    const rc=P(c.x,c.y,tinggi),rb=P(c.x,c.y,0);
+    MG.strokeStyle=MAPC.cctv;MG.lineWidth=1.5;
+    MG.beginPath();MG.moveTo(rb[0],rb[1]);MG.lineTo(rc[0],rc[1]);MG.stroke();
+    const aktif=c.t==='banjir'&&S.roadFrame;
+    MG.fillStyle=aktif?MAPC.cctvAktif:MAPC.cctv;
+    MG.beginPath();MG.arc(rc[0],rc[1],Math.max(2.5,CAM.k*(c.t==='banjir'?0.7:0.5)),0,7);MG.fill();
+    /* patok warna: tiga pita pada ambang yang sama dengan mesin banjir */
+    if(c.t!=='banjir')return;
+    const px=c.x-0.9;
+    [[0,PATOK_AMBANG[0],SC[0].c],[PATOK_AMBANG[0],PATOK_AMBANG[1],SC[1].c],[PATOK_AMBANG[1],1.2,SC[3].c]]
+      .forEach(function(seg){
+        const a=P(px,c.y,seg[0]),b=P(px,c.y,seg[1]);
+        MG.strokeStyle=seg[2];MG.lineWidth=Math.max(2,CAM.k*0.5);
+        MG.beginPath();MG.moveTo(a[0],a[1]);MG.lineTo(b[0],b[1]);MG.stroke();
+      });
+  });
 }
 function box3(x0,y0,x1,y1,hz,col,edge){
   const c=[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],n=[[0,-1],[1,0],[0,1],[-1,0]];

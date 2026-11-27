@@ -168,7 +168,9 @@ function hud3Build(S3){
     if(cams.length){
       const bag=[];
       cams.forEach(function(c){
-        const sek=new THREE.CircleGeometry(12,16,-0.62,1.24);
+        /* jari-jari per kamera: kamera banjir mengamati badan jalan yang
+           panjang, kamera simpang cukup satu mulut persimpangan */
+        const sek=new THREE.CircleGeometry(c[3]||12,16,-0.62,1.24);
         sek.rotateX(-Math.PI/2);
         const q=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,c[2]+Math.PI/2,0));
         bag.push({g:sek,m:new THREE.Matrix4().compose(

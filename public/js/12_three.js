@@ -528,7 +528,11 @@ function makeMats(){
     merah:mat3(0xB5342C,0.6),
     rambu:mat3(0xF2F3F4,0.7),
     pasir:mat3(0xCBB58E,1),
-    bendera:mat3(0xffffff,0.9,{side:THREE.DoubleSide})
+    bendera:mat3(0xffffff,0.9,{side:THREE.DoubleSide}),
+    /* Pita patok banjir memakai warna status yang sama dengan UI dan peta
+       2D (SC[]), bukan hijau-kuning-merah karangan sendiri: yang dibaca AI
+       lewat kamera harus warna yang sama dengan yang dibaca penonton. */
+    patok:[mat3(SC[0].c,0.75),mat3(SC[1].c,0.75),mat3(SC[3].c,0.75)]
   };
 }
 function sc(i){return new THREE.Color('rgb('+SC[i].rgb.join(',')+')');}
@@ -541,7 +545,7 @@ function resetBags(){
   PAV=[];
   BAG={w0:[],w1:[],w2:[],w3:[],w4:[],w5:[],lis:[],bingkai:[],kolom:[],bata:[],bubungan:[],
        logam:[],tembok:[],ao:[],tandon:[],ac:[],tenda:[],kabel:[],papan:[],batang:[],
-       merah:[],pasir:[],plastik:[]};
+       merah:[],pasir:[],plastik:[],patok0:[],patok1:[],patok2:[]};
   DET={balus:[],pagar:[],cemara:[],semak:[],mobil:[],bolder:[],manhole:[],
        lampuTiang:[],lampuLengan:[],lampuKepala:[],palmTrunk:[],palmDaun:[],tong:[],
        motorBadan:[],motorRoda:[],motorStang:[],pot:[],potDaun:[],bangku:[],bangkuKaki:[],
@@ -563,6 +567,7 @@ function flushBags(S3){
   [['w0',M3.dinding[0]],['w1',M3.dinding[1]],['w2',M3.dinding[2]],
    ['w3',M3.dinding[3]],['w4',M3.dinding[4]],['w5',M3.dinding[5]],
    ['merah',M3.merah],['pasir',M3.pasir],['plastik',M3.plastik],
+   ['patok0',M3.patok[0]],['patok1',M3.patok[1]],['patok2',M3.patok[2]],
    ['lis',M3.lis],['bingkai',M3.bingkai],['kolom',M3.kolom],['bata',M3.bata],
    ['bubungan',M3.bubungan],['logam',M3.logam],['tembok',M3.tembok],
    ['tandon',M3.tandon],['ac',M3.ac],['tenda',M3.tenda],['kabel',M3.kabel],
@@ -1342,6 +1347,107 @@ function wall3(x0,y0,x1,y1,hh,t){
     add3(BAG.logam,boxG(len,0.045,0.045),cx,cy,b+hh+dz,ry);
   });
 }
+/* Papan keterangan patok: tiga keping warna yang sama dengan SC[], dengan
+   angka ambangnya. Perlu ada karena pita HIJAU pada patok hampir selalu
+   berada DI BAWAH permukaan jalan — hijau memang berarti "air masih di
+   saluran, jalan kering", jadi secara fisik tidak pernah terlihat. Tanpa
+   papan ini patok terbaca sebagai tiang merah biasa. Tanpa teks, jadi tidak
+   perlu ikut berganti saat bahasa diganti. */
+function texPapanPatok(){
+  const c=cvs(160,220),x=c.getContext('2d');
+  x.fillStyle='#F6F6F2';x.fillRect(0,0,160,220);
+  x.strokeStyle='#2B2F36';x.lineWidth=5;x.strokeRect(3,3,154,214);
+  x.fillStyle='#2B2F36';
+  x.beginPath();x.moveTo(80,20);x.bezierCurveTo(104,46,114,60,114,72);
+  x.bezierCurveTo(114,91,99,104,80,104);x.bezierCurveTo(61,104,46,91,46,72);
+  x.bezierCurveTo(46,60,56,46,80,20);x.fill();
+  const band=[[SC[3].c,'0,65'],[SC[1].c,'0,35'],[SC[0].c,'']];
+  band.forEach(function(b,i){
+    const y=118+i*32;
+    x.fillStyle=b[0];x.fillRect(16,y,52,26);
+    x.fillStyle='#2B2F36';x.font='600 19px system-ui,sans-serif';
+    x.fillText(b[1],78,y+20);
+  });
+  return c;
+}
+
+/* ===================== KAMERA AREA UMUM =====================
+   Tiang kamera dibangun dari daftar CAMS di 01_data.js, daftar yang sama
+   yang dipakai peta 2D. Dengan begitu tidak ada kamera yang muncul di satu
+   peta tapi hilang di peta lain, dan letaknya tidak perlu ditebak dua kali.
+
+   Semua berdiri di ruang bersama — jalan, mulut gerbang, lorong belakang,
+   area fasilitas. Tidak ada satu pun yang menghadap halaman atau jendela
+   rumah, dan tinggi tiangnya (4,2–5,2 m) memang untuk melihat badan jalan.
+
+   Di titik banjir dipasang PATOK WARNA: tiga pita pada ambang yang sama
+   dengan mesin (PATOK_AMBANG). Patok ini berdiri pada datum elevasi yang
+   sama dengan air, jadi bagian yang terendam benar-benar tertutup bidang
+   air saat banjir berjalan — persis yang dibaca AI lewat kamera.
+   ========================================================== */
+function cams3(S3){
+  V3.cams=[];
+  CAMS.forEach(function(c){
+    const b=elevAt(c.x,c.y), banjir=c.t==='banjir';
+    const tg=banjir?5.2:4.3;
+    const ux=Math.sin(c.ry), uy=Math.cos(c.ry);        /* arah hadap */
+    /* tiang + pondasi */
+    det(DET.lampuTiang,c.x,c.y,b+tg/2,1.15,tg,1.15,0);
+    add3(BAG.lis,cylG(0.26,0.3,0.3,10),c.x,c.y,b+0.15,0);
+    /* lengan menjulur ke arah pandang, kamera di ujungnya */
+    const lx=c.x+ux*0.45, ly=c.y+uy*0.45;
+    add3(BAG.logam,boxG(0.9,0.08,0.08),lx,ly,b+tg-0.12,c.ry+Math.PI/2);
+    det(DET.cctv,c.x+ux*0.88,c.y+uy*0.88,b+tg-0.22,1.6,1.6,1.6,c.ry);
+    /* kotak panel di batang tiang: tiap kamera jalan punya ini */
+    add3(BAG.plastik,boxG(0.34,0.46,0.22),c.x-ux*0.24,c.y-uy*0.24,b+1.5,c.ry);
+    /* papan penanda area berkamera — keterangan untuk warga, bukan hiasan */
+    add3(BAG.papan,boxG(0.5,0.34,0.05),c.x+ux*0.02,c.y+uy*0.02,b+2.35,c.ry);
+    /* jangkauan untuk lapisan pantau: kamera banjir melihat lebih jauh
+       karena memang mengamati badan jalan, bukan satu simpang */
+    V3.cams.push([c.x,c.y,c.ry,banjir?16:11]);
+
+    if(!banjir)return;
+    /* --- Patok warna. Dibuat setinggi 1,7 m dan selebar 32 cm dengan
+           sengaja: ukuran patok sungguhan memang mencolok, dan di sini ia
+           harus terbaca dari kamera pengawas MAUPUN dari layar juri.
+           Pitanya berdiri pada datum elevasi yang sama dengan bidang air,
+           jadi yang tenggelam benar-benar tertutup air. --- */
+    const px=c.x-ux*0.4-uy*1.5, py=c.y-uy*0.4+ux*1.5;
+    const pita=[[0,PATOK_AMBANG[0],'patok0'],[PATOK_AMBANG[0],PATOK_AMBANG[1],'patok1'],
+                [PATOK_AMBANG[1],1.7,'patok2']];
+    pita.forEach(function(q){
+      const h2=q[1]-q[0];
+      add3(BAG[q[2]],boxG(0.32,h2,0.32),px,py,q[0]+h2/2,0);
+    });
+    /* garis skala putih tiap 20 cm supaya tinggi air bisa dibaca, bukan
+       cuma warnanya */
+    for(let z=0.2;z<1.7;z+=0.2)
+      add3(BAG.lis,boxG(0.345,0.03,0.345),px,py,z,0);
+    add3(BAG.lis,boxG(0.5,0.1,0.5),px,py,1.76,0);
+    add3(BAG.lis,cylG(0.38,0.44,0.26,8),px,py,elevAt(px,py)+0.13,0);
+    /* papan keterangan menghadap kamera */
+    if(!M3.papanPatok)M3.papanPatok=new THREE.MeshStandardMaterial({
+      map:tex(texPapanPatok(),1,1),roughness:0.8,side:THREE.DoubleSide});
+    const pp=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.86),M3.papanPatok);
+    pp.position.copy(w3(px+ux*0.19,py+uy*0.19,2.26));
+    pp.rotation.y=c.ry;pp.castShadow=true;S3.add(pp);
+    add3(BAG.logam,cylG(0.03,0.03,0.6,6),px,py,2.0,0);
+    /* bercak lumpur: titik terendah memang paling sering tergenang */
+    det(DET.bercak,c.x,c.y,b+0.05,5.0,1,4.0,0);
+  });
+
+  /* --- sensor tinggi air di saluran barat. Penentu utama keputusan banjir
+         tetap sensor ini; kamera hanya membantu menjelaskan. Wujudnya kotak
+         ultrasonik yang menggantung di atas saluran. --- */
+  [42,102].forEach(function(y){
+    const sx=(SALURAN.x0+SALURAN.x1)/2, b=elevAt(SALURAN.x1+1,y);
+    add3(BAG.logam,cylG(0.07,0.09,2.6,8),SALURAN.x1+0.6,y,b+1.3,0);
+    add3(BAG.logam,boxG(2.0,0.08,0.08),(sx+SALURAN.x1+0.6)/2,y,b+2.5,0);
+    add3(BAG.plastik,boxG(0.3,0.26,0.34),sx,y,b+2.3,0);
+    add3(BAG.plastik,boxG(0.26,0.4,0.2),SALURAN.x1+0.6,y,b+1.1,0);
+  });
+}
+
 /* ============================================================
    7b. KELENGKAPAN CLUSTER
    Hal-hal yang selalu ada di perumahan sungguhan dan paling cepat
@@ -1658,23 +1764,14 @@ function gateTick(dt){
   });
 }
 function lamps3(){
-  LAMPS.forEach(function(l,i){
+  LAMPS.forEach(function(l){
     const b=elevAt(l[0],l[1]);
     det(DET.lampuTiang,l[0],l[1],b+2.4,1,4.8,1,0);
     det(DET.lampuLengan,l[0]+0.5,l[1],b+4.7,1,1,1,0);
     det(DET.lampuKepala,l[0]+1.0,l[1],b+4.62,1,1,1,0);
     /* genangan cahaya di aspal, tak terlihat sampai mode malam dinyalakan */
     det(DET.cahaya,l[0]+1.0,l[1],b+0.09,13,1,13,0);
-    /* Kamera area umum menempel di tiang lampu, tidak di rumah: produk ini
-       memang hanya memasang kamera di ruang bersama. Dipasang berselang
-       supaya tidak ada tiang yang terlihat seperti menara pengawas. */
-    if(i%4===1){
-      const ry=l[1]>CL.cy?0:Math.PI;
-      det(DET.cctv,l[0]+0.2,l[1],b+4.1,1,1,1,ry);
-      /* dicatat supaya 13_hud3.js bisa menggambar jangkauannya tanpa
-         menebak ulang letak kamera */
-      (V3.cams||(V3.cams=[])).push([l[0]+0.2,l[1],ry]);
-    }
+
   });
 }
 /* Sosok orang. Kapsul berkepala bola terlihat seperti mainan di tengah scene
@@ -2077,7 +2174,7 @@ function build3(){
   [[0,0,55,0],[65,0,120,0],[120,0,120,CL.H],[0,CL.H,120,CL.H],[0,0,0,CL.H]]
     .forEach(function(q){wall3(q[0],q[1],q[2],q[3],2.3,0.45);});
   FAC.forEach(function(f){fac3(S3,f);});
-  extra3(S3);
+  extra3(S3);cams3(S3);
   S3.add(patch3(JOG[0][0],JOG[0][1]-0.7,JOG[1][0],JOG[1][1]+0.7,M3.jogging,0.07,10));
   S3.add(patch3(JOG[3][0]-0.7,JOG[0][1],JOG[3][0]+0.7,JOG[2][1],M3.jogging,0.07,10));
 

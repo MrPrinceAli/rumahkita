@@ -139,7 +139,35 @@ const TREES=(function(){const t=[];
   return t;})();
 const LAMPS=(function(){const l=[];ROADS.forEach(function(y){[8,32,52,72,96].forEach(function(x){l.push([x,y-5.6]);l.push([x+12,y+5.6]);});});[[54.4,16],[65.6,30],[54.4,60],[65.6,74],[54.4,88]].forEach(function(p){l.push(p);});return l;})();
 const TK={x0:84,y0:3,x1:114,y1:10}; /* titik kumpul (zona tinggi, dekat gerbang) */
-const ROADCAM={x:5,y:102,label:lbl('CCTV jalan titik terendah (barat daya)','Street camera at the lowest point (south-west)')}; /* kamera area umum + patok warna */
+/* ===================== KAMERA AREA UMUM =====================
+   Semua kamera di daftar ini berdiri di RUANG BERSAMA: jalan, mulut gerbang,
+   lorong belakang, dan area fasilitas. Tidak ada satu pun yang diarahkan ke
+   halaman, teras, atau jendela rumah — kamera rumah adalah urusan pemilik
+   rumah itu sendiri, dan gambarnya tidak pernah masuk ke peta (PRD §7).
+
+   Daftar ini dipakai bersama oleh peta 2D (07_render.js), peta 3D
+   (12_three.js), dan lapisan pantau (13_hud3.js), jadi tidak ada kamera yang
+   muncul di satu peta tapi hilang di peta lain.
+
+   t:'banjir' = titik pantau genangan. Di situ ada patok warna yang dibaca
+   AI lewat kamera (lihat aiRoadCam di 04_ai.js); ambangnya sama dengan
+   mesin: hijau < 0,35 m, kuning 0,35–0,65 m, merah ≥ 0,65 m.
+   ry = arah hadap dalam radian; 0 menghadap +y, π/2 menghadap +x.
+   ============================================================== */
+const CAMS=[
+  {x:5.0, y:102,  ry:Math.PI/2,  t:'banjir',    label:lbl('CCTV jalan titik terendah (barat daya)','Street camera at the lowest point (south-west)')},
+  {x:5.0, y:42,   ry:Math.PI/2,  t:'banjir',    label:lbl('CCTV jalan sisi barat (zona rendah)','Street camera on the west side (low zone)')},
+  {x:65.6,y:3.0,  ry:Math.PI,    t:'gerbang',   label:lbl('CCTV mulut gerbang','Camera at the gate mouth')},
+  {x:53.4,y:36.2, ry:Math.PI*0.25,t:'jalan',    label:lbl('CCTV simpang boulevard utara','Camera at the north boulevard junction')},
+  {x:66.6,y:107.8,ry:Math.PI*1.25,t:'jalan',    label:lbl('CCTV simpang boulevard selatan','Camera at the south boulevard junction')},
+  {x:54.0,y:72,   ry:-Math.PI/2, t:'jalan',     label:lbl('CCTV lorong belakang','Camera on the back service lane')},
+  {x:100.8,y:70,  ry:Math.PI/2,  t:'fasilitas', label:lbl('CCTV area fasilitas','Camera at the shared facilities')},
+  {x:84.0,y:11.5, ry:Math.PI/2,  t:'fasilitas', label:lbl('CCTV titik kumpul','Camera at the assembly point')}
+];
+/* Kamera banjir utama. Dipakai aiRoadCam() dan panel BMKG; tetap bernama
+   ROADCAM supaya kode lama tidak perlu ikut berubah. */
+const ROADCAM=CAMS[0];
+const PATOK_AMBANG=[0.35,0.65];   /* batas hijau→kuning dan kuning→merah (m) */
 
 function frontPt(h){return h.face==='S'?[h.cx,h.cy-4.5-2.6]:[h.cx,h.cy+4.5+2.6];}
 function laneY(h){return h.face==='S'?h.rowCy+10.5:h.rowCy-11;}

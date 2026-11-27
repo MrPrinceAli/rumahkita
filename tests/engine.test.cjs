@@ -64,6 +64,34 @@ ok(run('COLS[0]-LOTW/2>0.5&&COLS[COLS.length-1]+LOTW/2<100'),
    hanya ketahuan setelah kamera diturunkan ke ketinggian mata. */
 ok(run('ROWS.every(function(R){var f=R.face==="S"?-1:1;return Math.abs(Math.abs(R.cy+f*9.4-R.road)-6.6)<0.05;})'),
    'semua pagar depan 6,6 m dari sumbu jalan');
+
+/* ===================== KAMERA AREA UMUM =====================
+   Dua hal yang dijaga di sini. Pertama privasi: tidak boleh ada kamera yang
+   berdiri di dalam kavling rumah — kamera rumah urusan pemiliknya, dan peta
+   tidak pernah menampilkan gambarnya. Kedua konsistensi: ambang patok yang
+   dibaca AI lewat kamera harus sama dengan ambang yang dipakai mesin dan
+   yang digambar kedua peta. */
+ok(run('CAMS.length>=6'),'ada beberapa kamera area umum, bukan satu');
+ok(run('ROADCAM===CAMS[0]&&ROADCAM.t==="banjir"'),'kamera banjir utama tetap ROADCAM');
+ok(run('CAMS.filter(function(c){return c.t==="banjir";}).length>=2'),'ada kamera pantau genangan di zona rendah');
+ok(run(`CAMS.every(function(c){
+  return HL.every(function(h){
+    var f=h.face==="S"?-1:1, a=h.cy+f*9.4, b=h.cy-f*10.0;
+    var dlm=(c.y-Math.min(a,b))*(Math.max(a,b)-c.y)>0;
+    return !(Math.abs(c.x-h.cx)<LOTW/2 && dlm);
+  });
+})`),'tidak ada kamera yang berdiri di dalam kavling rumah');
+ok(run('PATOK_AMBANG[0]===0.35&&PATOK_AMBANG[1]===0.65'),'ambang patok warna sesuai mesin banjir');
+{ /* ambang yang dipakai mesin benar-benar PATOK_AMBANG, bukan angka tertulis */
+  const src=fs.readFileSync(path.join(dir,'02_engine.js'),'utf8');
+  ok(/PATOK_AMBANG\[0\]/.test(src)&&/PATOK_AMBANG\[1\]/.test(src),
+     'mesin banjir membaca ambang dari satu tempat');
+  const r2d=fs.readFileSync(path.join(dir,'07_render.js'),'utf8');
+  const r3d=fs.readFileSync(path.join(dir,'12_three.js'),'utf8');
+  ok(/CAMS\.forEach/.test(r2d),'peta 2D menggambar seluruh daftar kamera');
+  ok(/CAMS\.forEach/.test(r3d),'peta 3D memakai daftar kamera yang sama');
+  ok(/PATOK_AMBANG/.test(r2d)&&/PATOK_AMBANG/.test(r3d),'patok di kedua peta memakai ambang yang sama');
+}
 // NPC: evakuasi ke titik kumpul saat gempa
 run("initState();startGempa()");sim(60,'nyata');
 ok(run("S.npc.filter(function(p){return p.x>=TK.x0-1&&p.x<=TK.x1+1&&p.y<=TK.y1+1;}).length")>=8,'gempa: warga NPC berjalan ke titik kumpul');

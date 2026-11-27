@@ -478,7 +478,10 @@ function tickFlood(){
   const avgRisk=HL.reduce(function(a,h){return a+h.risk;},0)/HL.length;
   f.score=+(0.35*f.rain+0.45*f.nrm+0.20*avgRisk).toFixed(2);
   f.cat=f.score>=0.65?lbl('TINGGI','HIGH'):(f.score>=0.35?lbl('SEDANG','MEDIUM'):lbl('RENDAH','LOW'));
-  const pk=f.w<0.35?'hijau':(f.w<0.65?'kuning':'merah');
+  /* Ambangnya sama dengan patok warna yang digambar di kedua peta, jadi
+     apa yang dibaca AI lewat kamera dan apa yang terlihat penonton selalu
+     cerita yang sama. */
+  const pk=f.w<PATOK_AMBANG[0]?'hijau':(f.w<PATOK_AMBANG[1]?'kuning':'merah');
   if(pk!==f.patok){f.patok=pk;if(pk!=='hijau'&&typeof aiRoadCam==='function')aiRoadCam(inc,pk,f.w);}
   let maxL=0;
   HL.forEach(function(h){
