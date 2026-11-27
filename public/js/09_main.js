@@ -32,6 +32,7 @@
       case 'medok':cancelMed();mark('ctl');break;
       case 'role':setRole(el.dataset.r);break;
       case 'view':{const v=el.dataset.v;
+        if(typeof V3!=='undefined')V3.userView=true;  /* pilihan operator mengalahkan tampilan awal 3D */
         if(v==='3d'){V3.on?three3DExit():three3DEnter();break;}
         if(v==='walk'){three3DMode(V3.mode==='walk'?'orbit':'walk');break;}
         if(v==='hq'){three3DQuality(!V3.hq);break;}
@@ -52,6 +53,11 @@
       case 'aipass':aiSetPass(($('aiPass')||{}).value||'');$('aiPass')&&$('aiPass').blur();mark('aimode');break;
       case 'aioff':aiSetPass('');AI.tg=false;mark('aimode');break;
       case 'tg':AI.tg=el.checked;mark('aimode');break;
+      /* Mode fokus hanya menyembunyikan panel lewat kelas di body. Tidak ada
+         jalur khusus di mesin: semua tombol tetap ada, cuma tidak terlihat. */
+      case 'focus':{const on=!document.body.classList.contains('focus');
+        document.body.classList.toggle('focus',on);el.setAttribute('aria-pressed',String(on));
+        if(typeof mapResize==='function')setTimeout(mapResize,30);break;}
       case 'present':presentStart();break;
       case 'pplay':S.running=!S.running;mark('ctl');break;
       case 'pskip':presentSkip();break;

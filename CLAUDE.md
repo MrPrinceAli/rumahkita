@@ -31,11 +31,23 @@ Baca §5 (prinsip) dan §7 (aturan) sebelum mengubah logika.
   memakai hitam, bukan biru** (`--pri`), dan warna hanya dipakai untuk status, supaya satu
   warna hanya punya satu arti. Warna hanya lewat token: `:root` di `public/css/tokens.css`
   untuk permukaan dan teks, `MAPC` di `07_render.js` untuk peta 2D. Jangan tulis warna langsung di fungsi gambar. Warna status (`SC[]` di 02_engine.js) dipakai UI **dan** peta sekaligus — mengubahnya berdampak ke dua tempat, dan `SC[].c` harus tetap kontras ≥ 4.5:1 di atas putih.
-- **Overlay peta punya jalur sendiri.** Bilah tampilan di kiri atas, pita status di bawahnya,
-kartu gerbang dan meter banjir di kanan. Bilah itu melebar ~130 px saat mode 3D aktif, jadi
-labelnya disembunyikan di bawah 1600 px (3D) dan 1520 px (semua mode), dan di bawah 1400 px
-kartu gerbang turun satu jalur. Kalau menambah tombol di bilah itu, periksa ulang pada 1366,
-1440, dan 1512 px.
+- **Tata letak pusat komando (≥ 1181 px).** Peta mengisi seluruh layar (`#center` dan `#mapwrap`
+`position:fixed; inset:0`) dan panel mengambang di atasnya: kontrol di kiri, insiden di kanan,
+linimasa di bawah tengah. Lebarnya ada di `--pL`/`--pR`, dan jalur overlay dihitung dari keduanya
+lewat `--laneL`/`--laneR`, jadi mengubah lebar panel tidak perlu menyentuh tempat lain. Di bawah
+1181 px tata letak lama (tiga kolom, lalu bertumpuk, lalu tampilan HP) tetap dipakai.
+
+Peta 3D menjadi tampilan awal begitu Three.js siap (`three3DBoot` memanggil `three3DEnter()` kalau
+`V3.userView` masih false), dan `three3DFit()` menghitung jarak kamera dari ukuran cluster dan rasio
+layar. Kalau WebGL atau CDN gagal, peta 2D tetap yang tampil.
+
+**Overlay peta punya jalur sendiri, dan jalurnya padat.** Bilah tampilan sendirian di baris atas
+karena selebar ~540 px saat mode 3D aktif; pita status di bawahnya; legenda, keadaan gerbang, dan
+meter banjir di baris bawah. Mode presentasi menaikkan kartu gerbang ke kanan atas dan
+menyembunyikan bilah tampilan, karena saat itu tampilan diatur naskah. Tombol **Peta saja**
+(`data-act="focus"`) menyembunyikan semua panel lewat kelas `body.focus`. Kalau menambah tombol di
+bilah tampilan atau kartu baru di peta, ukur ulang pada 1181, 1280, 1366, dan 1512 px, mode 2D dan
+3D, termasuk saat mode presentasi berjalan.
 
 Selalu pakai `setHTML(el, html)` (08_ui.js) untuk panel yang punya tombol. Fungsi ini mencegah klik hilang karena DOM diganti setiap 250 ms. Angka berjalan memakai atribut `data-dl` / `data-st`, yang diisi `updateLive()`.
 - Event memakai delegasi lewat atribut `data-act` di `09_main.js`.

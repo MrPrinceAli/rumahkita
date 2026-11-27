@@ -416,7 +416,8 @@ body.present #gatebox{top:12px;bottom:auto}
   html,body{overflow:hidden}
   body.mob #app{display:block;height:100vh;height:100dvh;overflow:hidden;min-height:0;padding-bottom:60px}
   body.mob #top{display:flex;flex-wrap:wrap;gap:8px 10px;padding:8px 12px;height:auto;position:sticky;top:0;z-index:6}
-  body.mob .brand span,body.mob #btnPresent,body.mob .cl b{display:none}
+  /* Mode fokus tidak ada artinya di HP: panelnya memang sudah satu per layar. */
+  body.mob .brand span,body.mob #btnPresent,body.mob #btnFocus,body.mob .cl b{display:none}
   body.mob .cl{border-left:0;padding-left:0}
   body.mob #kpis{margin-left:auto;gap:6px}
   body.mob #kpis .kpi{padding:4px 9px;font-size:11.5px}
@@ -469,6 +470,107 @@ body.present #gatebox{top:12px;bottom:auto}
     border-radius:2px;background:var(--darurat);color:#fff;font-size:10px;font-weight:700;font-style:normal;
     display:grid;place-items:center;padding:0 4px;border:1.5px solid #fff}
   #mobnav .bdg.q{background:var(--pri-600)}
+}
+
+/* ===================================================================
+   TATA LETAK PUSAT KOMANDO (≥ 1181 px)
+
+   Petanya mengisi seluruh layar dan panel mengambang di atasnya, bukan
+   tiga kolom yang membagi ruang. Alasannya: yang dilihat operator adalah
+   clusternya, sedangkan kontrol cuma dipakai sesekali.
+
+   Panel memakai putih tembus pandang dengan blur supaya peta di baliknya
+   tetap terbaca sebagai konteks, dan bayangan tipis supaya terlihat
+   melayang. Tombol "Sembunyikan panel" di kepala halaman menyisakan peta
+   saja, untuk dipakai saat presentasi.
+
+   Lebar panel ada di --pL dan --pR, dan jalur overlay peta dihitung dari
+   keduanya, jadi mengubah lebar panel tidak perlu menyentuh tempat lain.
+   =================================================================== */
+@media (min-width:1181px){
+  :root{--pL:272px; --pR:384px; --gap:14px; --topH:58px;
+        --laneL:calc(var(--pL) + var(--gap)*2); --laneR:calc(var(--pR) + var(--gap)*2);
+        --botH:198px}
+
+  #app{display:block;height:100vh;min-height:0;position:relative;background:var(--bg)}
+
+  /* peta: satu lapisan penuh layar di bawah semuanya */
+  #center{position:fixed;inset:0;display:block;z-index:0;grid-template-rows:none}
+  #mapwrap{position:absolute;inset:0;height:100%;border-bottom:0}
+
+  /* kepala halaman mengambang */
+  #top{position:fixed;top:0;left:0;right:0;height:var(--topH);z-index:30;
+    background:rgba(255,255,255,.84);backdrop-filter:blur(18px) saturate(1.08);
+    border-bottom:1px solid rgba(17,17,19,.08);padding:0 14px}
+
+  /* panel mengambang */
+  /* pakai pemilih id, karena #right di atas sudah menetapkan position:relative
+     dan pemilih kelas akan kalah spesifik */
+  #left,#right,#bottom{position:fixed;z-index:20;background:rgba(255,255,255,.93);
+    backdrop-filter:blur(18px) saturate(1.08);border:1px solid var(--line-2);
+    border-radius:var(--r);box-shadow:0 10px 30px rgba(17,17,19,.08);
+    transition:opacity .18s,transform .18s}
+  #left{left:var(--gap);top:calc(var(--topH) + var(--gap));width:var(--pL);
+    max-height:calc(100vh - var(--topH) - var(--gap)*2);overflow:auto;padding:14px}
+  #right{right:var(--gap);top:calc(var(--topH) + var(--gap));width:var(--pR);
+    bottom:var(--gap);display:flex;flex-direction:column;overflow:hidden;border-left:1px solid var(--line-2)}
+  #alerts{background:transparent;border-bottom:1px solid var(--line)}
+  #tabs,#tabbody{background:transparent}
+  #bottom{left:var(--laneL);right:var(--laneR);bottom:var(--gap);height:var(--botH);
+    overflow:hidden;background:rgba(255,255,255,.93)}
+  #stepper{border-right:1px solid var(--line)}
+
+  /* Overlay peta memakai jalur bebas di antara panel, dibagi dua baris:
+     baris atas untuk kontrol dan status berjalan, baris bawah untuk keadaan
+     yang menetap. Bilah tampilan sendiri sudah selebar ~540 px saat mode 3D
+     aktif, jadi tidak ada yang boleh berbagi baris dengannya. */
+  #views{left:var(--laneL);top:calc(var(--topH) + var(--gap))}
+  #band,#netband,#toast{left:var(--laneL);right:var(--laneR);transform:none;
+    width:max-content;max-width:100%;margin:0 auto}
+  #band{top:calc(var(--topH) + var(--gap) + 48px)}
+  #netband{top:calc(var(--topH) + var(--gap) + 92px)}
+  #toast{top:auto;bottom:calc(var(--botH) + var(--gap)*2 + 122px)}
+  /* baris bawah: legenda di kiri, keadaan gerbang dan air di kanan */
+  #legend{left:var(--laneL);bottom:calc(var(--botH) + var(--gap)*2);
+    max-width:min(330px,calc(100vw - var(--laneL) - var(--laneR) - 248px))}
+  #gatebox{right:var(--laneR);top:auto;bottom:calc(var(--botH) + var(--gap)*2)}
+  #floodmeter{right:var(--laneR);top:auto;bottom:calc(var(--botH) + var(--gap)*2 + 122px)}
+  #present{left:var(--laneL);right:var(--laneR);bottom:calc(var(--botH) + var(--gap)*2)}
+  /* Mode presentasi memakai baris bawah untuk narasi, jadi keadaan gerbang
+     naik ke kanan atas. Bilah tampilan disembunyikan karena saat itu tampilan
+     diatur oleh naskah, bukan oleh operator. */
+  body.present #views{display:none}
+  body.present #gatebox{top:calc(var(--topH) + var(--gap));bottom:auto}
+  /* kartu gerbang kembali ke baris atas, jadi jalur pita harus berhenti
+     sebelum kartu itu seperti pada tata letak lama */
+  body.present #band,body.present #netband{right:calc(var(--laneR) + 252px)}
+  body.present #floodmeter{top:calc(var(--topH) + var(--gap) + 122px);bottom:auto}
+  body.present #toast{bottom:calc(var(--botH) + var(--gap)*2 + 122px)}
+
+  /* laci rumah menutupi panel kanan saja, bukan seluruh layar */
+  #drawer{border-radius:var(--r)}
+
+  /* mode fokus: peta saja */
+  body.focus #left,body.focus #right,body.focus #bottom{
+    opacity:0;pointer-events:none;transform:translateY(6px)}
+  body.focus #views,body.focus #present{left:var(--gap)}
+  body.focus #gatebox,body.focus #floodmeter{right:var(--gap)}
+  body.focus #gatebox{bottom:var(--gap)}
+  body.focus #floodmeter{bottom:calc(var(--gap) + 122px)}
+  body.focus #legend{left:var(--gap);bottom:var(--gap);max-width:min(330px,42vw)}
+  body.focus #toast{bottom:calc(var(--gap) + 122px)}
+  body.focus #band,body.focus #netband,body.focus #toast,body.focus #present{
+    left:var(--gap);right:var(--gap)}
+  body.focus #toast{bottom:calc(var(--gap) + 52px)}
+  body.focus #present{bottom:var(--gap)}
+  #btnFocus[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+
+  /* ruang sempit: panel menyusut lebih dulu, peta tetap penuh */
+  @media (max-width:1400px){:root{--pL:258px; --pR:352px; --botH:184px}}
+  /* Di bawah 1300 px panel menyusut lagi: jalur bebas harus tetap muat bilah
+     tampilan mode 3D yang selebar ~540 px, kalau tidak ia menembus panel kanan. */
+  @media (max-width:1300px){:root{--pL:236px; --pR:318px}}
+  @media (max-height:820px){:root{--topH:52px; --botH:170px}}
 }
 
 @media (prefers-reduced-motion:reduce){

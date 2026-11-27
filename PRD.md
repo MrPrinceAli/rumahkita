@@ -379,7 +379,18 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 Sejak 27 Nov 2026 dashboard memakai bahasa visual yang sama dengan landing page:
 kertas abu hangat, panel putih, garis rambut, sudut hampir tajam, nyaris tanpa bayangan,
 dan tipografi display untuk angka besar. Aksi utama hitam, warna hanya untuk status.
-Yang berubah hanya tampilannya; tata letak tiga kolom, komponen, dan logikanya tetap.
+
+Tata letaknya pusat komando: **peta mengisi seluruh layar** dan panel mengambang di atasnya,
+bukan tiga kolom yang membagi ruang. Alasannya, yang dilihat operator adalah clusternya,
+sedangkan kontrol cuma dipakai sesekali. Panel memakai putih tembus pandang dengan blur supaya
+peta di baliknya tetap terbaca sebagai konteks.
+
+- Kiri: kontrol simulasi dan BMKG. Kanan: insiden, alasan AI, HP warga, SOP, metrik, log akses.
+  Bawah tengah: alur dan linimasa. Semuanya mengambang, dan bisa disembunyikan sekaligus lewat
+  tombol **Peta saja** di kepala halaman.
+- Peta 3D menjadi tampilan awal begitu Three.js siap, dengan jarak kamera dihitung agar seluruh
+  cluster masuk bingkai. Kalau WebGL atau CDN gagal, peta 2D yang tampil dan semuanya tetap jalan.
+- Di bawah 1181 px tata letak lama dipakai: tiga kolom, lalu bertumpuk, lalu tampilan HP (F-25).
 
 ### 10.0 Landing page
 

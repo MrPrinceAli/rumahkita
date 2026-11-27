@@ -15,7 +15,7 @@
    sebagai InstancedMesh. Yang tetap berdiri sendiri hanya yang berubah saat
    insiden: atap (warna status) dan kaca (nyala/padam) per rumah.
    ========================================================== */
-const V3={on:false,ready:false,failed:false,mode:'orbit',
+const V3={on:false,ready:false,failed:false,userView:false,mode:'orbit',
   scene:null,cam:null,ren:null,raycaster:null,
   houses:{},aabb:{},npc:null,sp:null,intr:null,water:null,rain:null,fireLight:null,gate:null,
   orbit:{th:Math.PI*0.27,ph:0.42,r:132,rt:132,tx:0,ty:0,tz:0},
@@ -1342,14 +1342,34 @@ function three3DBoot(){
     bindCanvas3();
     V3.post=buildPost();
     V3.ready=true;mark('views');
+    /* Tampilan awal pusat komando adalah peta 3D penuh layar. Dipasang di sini,
+       bukan di awal, karena sebelum Three.js selesai dimuat belum ada yang bisa
+       digambar. Kalau operator sudah menekan tombol tampilan lain lebih dulu,
+       pilihannya dihormati, dan kalau 3D gagal disiapkan peta 2D tetap jalan. */
+    if(!V3.userView)three3DEnter();
   }catch(e){V3.failed=true;console.error('3D gagal disiapkan',e);mark('views');}
+}
+/* Jarak kamera supaya seluruh cluster masuk bingkai. Dihitung dari ukuran
+   cluster dan rasio layar, karena peta sekarang selebar jendela: di layar
+   lebar jarak tetap akan memotong sisi utara dan selatan. */
+function three3DFit(){
+  if(!V3.ready||!V3.cam)return;
+  const r=document.getElementById('mapwrap').getBoundingClientRect();
+  const asp=Math.max(0.4,(r.width||1)/Math.max(1,r.height));
+  const fovV=V3.cam.fov*Math.PI/180, fovH=2*Math.atan(Math.tan(fovV/2)*asp);
+  const rad=Math.hypot(CL.W,CL.H)/2;                 /* jari-jari cluster */
+  /* 0,82 karena rad adalah jari-jari lingkaran luar persegi panjang cluster:
+     memakainya apa adanya menyisakan ruang kosong dan tepi bidang tanah ikut terlihat. */
+  const d=Math.max(rad/Math.tan(fovV/2), rad/Math.tan(fovH/2))*0.82;
+  V3.orbit.rt=V3.orbit.r=Math.max(60,Math.min(360,d));
+  V3.orbit.tx=V3.orbit.ty=V3.orbit.tz=0;
 }
 function three3DEnter(){
   if(!V3.ready)return;
   V3.on=true;document.body.classList.add('v3d');
   document.getElementById('map').style.display='none';
   document.getElementById('map3d').style.display='block';
-  three3DResize();mark('views');
+  three3DResize();three3DFit();mark('views');
 }
 function three3DExit(){
   V3.on=false;document.body.classList.remove('v3d');
