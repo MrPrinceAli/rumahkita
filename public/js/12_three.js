@@ -1418,19 +1418,52 @@ function render3D(now){
    sumbu, seperti OrbitControls, supaya rasanya sama di layar mana pun. */
 function canvasH(){const e=document.getElementById('map3d');return Math.max(240,e?e.clientHeight:700);}
 function rotBy(dx,dy){
+  /* Arahnya mengikuti jari, bukan kamera: seret ke kanan memutar cluster ke
+     kanan, seret ke bawah mengembalikan pandangan ke arah atas. Sama seperti
+     Ctrl+seret di Google Maps, dan sejalan dengan geseran yang menarik tanah. */
   const O=V3.orbit,H=canvasH();
-  O.tht-=(dx/H)*3.2; O.pht+=(dy/H)*2.6;
+  O.tht+=(dx/H)*3.2; O.pht+=(dy/H)*2.6;
   O.pht=Math.max(0.12,Math.min(Math.PI/2-0.04,O.pht));
   O.th=O.tht;O.ph=O.pht;          /* seretan terasa 1:1, tanpa jeda */
 }
-/* Satu piksel layar = berapa meter di tanah, pada jarak kamera saat ini.
-   Dengan ini tanah tetap menempel di bawah kursor selama digeser. */
+/* Titik di tanah yang tertembus sinar dari kursor. Dipakai untuk menggeser
+   persis seperti peta: yang ditarik adalah tanahnya, bukan kameranya. */
+/* Dibuat saat dipakai, bukan di tingkat berkas: 12_three.js adalah skrip
+   klasik yang dimuat sebelum modul mengisi window.THREE, jadi memanggil
+   konstruktor Three di sini akan melempar saat berkas dievaluasi. */
+let _ray=null,_pl=null,_hit=null;
+function groundAt(px,py){
+  const cv=document.getElementById('map3d');if(!cv||!V3.cam)return null;
+  if(!_ray){_ray=new THREE.Raycaster();_pl=new THREE.Plane(new THREE.Vector3(0,1,0),0);_hit=new THREE.Vector3();}
+  const r=cv.getBoundingClientRect();if(r.width<2)return null;
+  V3.cam.updateMatrixWorld();
+  _pl.constant=-V3.orbit.ty;
+  _ray.setFromCamera({x:((px-r.left)/r.width)*2-1,y:-(((py-r.top)/r.height)*2-1)},V3.cam);
+  return _ray.ray.intersectPlane(_pl,_hit)?_hit.clone():null;
+}
+/* Cadangan kalau sinar tidak kena tanah (kamera nyaris sejajar cakrawala):
+   satu piksel diubah menjadi meter pada jarak kamera saat ini. Arah tegaknya
+   mengikuti arah pandang, jadi menyeret ke bawah menarik tanah ke bawah. */
 function panBy(dx,dy){
   const O=V3.orbit,H=canvasH();
   const m=2*O.r*Math.tan((V3.cam?V3.cam.fov:55)*Math.PI/360)/H;
   const c=Math.cos(O.th),s=Math.sin(O.th);
-  O.txt-=(dx*c-dy*s)*m; O.tzt+=(dx*s+dy*c)*m;
+  O.txt-=(dx*c+dy*s)*m; O.tzt+=(dx*s-dy*c)*m;
   O.tx=O.txt;O.tz=O.tzt;
+}
+/* Geseran sebenarnya: kunci titik tanah di bawah kursor. Dua sinar dihitung
+   dari matriks kamera yang sama (sebelum dan sesudah kursor pindah), lalu
+   selisihnya dipakai menggeser titik pusat. Karena geserannya mendatar,
+   titik itu mendarat tepat di bawah kursor lagi. */
+function panPointer(px0,py0,px1,py1,dx,dy){
+  const a=groundAt(px0,py0), c=groundAt(px1,py1);
+  if(a&&c){
+    const wx=a.x-c.x, wz=a.z-c.z, O=V3.orbit;
+    if(Math.hypot(wx,wz)<=O.r*0.9){         /* tolak lonjakan saat sinar nyaris sejajar */
+      O.txt+=wx;O.tzt+=wz;O.tx=O.txt;O.tz=O.tzt;return;
+    }
+  }
+  panBy(dx,dy);
 }
 function bindCanvas3(){
   const cv=document.getElementById('map3d');
@@ -1448,9 +1481,12 @@ function bindCanvas3(){
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     drag.moved+=Math.abs(dx)+Math.abs(dy);drag.x=e.clientX;drag.y=e.clientY;
     if(drag.moved>4)cv.style.cursor=drag.rot?'move':'grabbing';
-    if(V3.mode==='walk'){V3.walk.yaw-=dx*0.004;V3.walk.pitch=Math.max(-1.2,Math.min(1.2,V3.walk.pitch-dy*0.004));}
+    /* Mode Keliling memakai aturan yang sama dengan Street View: yang ditarik
+       pemandangannya, jadi seret ke kanan memutar pandangan ke kiri dan seret
+       ke bawah mengangkat pandangan. */
+    if(V3.mode==='walk'){V3.walk.yaw+=dx*0.004;V3.walk.pitch=Math.max(-1.2,Math.min(1.2,V3.walk.pitch+dy*0.004));}
     else if(drag.rot)rotBy(dx,dy);
-    else panBy(dx,dy);
+    else panPointer(e.clientX-dx,e.clientY-dy,e.clientX,e.clientY,dx,dy);
   });
   cv.addEventListener('pointerup',function(e){if(drag&&drag.moved<5)pick3(e);drag=null;cv.style.cursor='';});
   cv.addEventListener('pointerleave',function(){drag=null;});
