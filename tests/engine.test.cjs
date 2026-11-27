@@ -96,6 +96,27 @@ ok(run('Math.abs(gy(10)-GATE.y)===10'),'gy() mengukur jarak masuk dari gerbang')
   ok(dalam>=14,'pelataran gerbang cukup dalam untuk bundaran & parkir tamu ('+dalam.toFixed(1)+' m)');
 }
 ok(run('Math.abs(TK.y0-GATE.y)<20||Math.abs(TK.y1-GATE.y)<20'),'titik kumpul tetap dekat gerbang');
+
+/* Bukaan tembok keliling HARUS di sisi gerbang. Pernah tidak: daftar tembok
+   ditulis dua kali dengan bukaan tetap di y=0, jadi setelah gerbang pindah
+   ke utara mobil menembus tembok utara dan tembok selatan menganga tanpa
+   gerbang. Dijaga dari datanya, bukan dari gambarnya. */
+ok(run('PAGAR.filter(function(w){return w[1]===GATE.y&&w[3]===GATE.y;}).length===2'),
+   'tembok sisi gerbang terpecah dua, ada bukaannya');
+ok(run('PAGAR.some(function(w){return w[1]===GATE.y&&w[2]===55;})&&PAGAR.some(function(w){return w[1]===GATE.y&&w[0]===65;})'),
+   'bukaan tembok selebar boulevard (x=55..65)');
+ok(run('PAGAR.some(function(w){var s=(GATE.y===0?CL.H:0);return w[1]===s&&w[3]===s&&w[0]===0&&w[2]===120;})'),
+   'tembok di seberang gerbang utuh tanpa lubang');
+{ const r2d=fs.readFileSync(path.join(dir,'07_render.js'),'utf8');
+  const r3d=fs.readFileSync(path.join(dir,'12_three.js'),'utf8');
+  ok(/PAGAR\.forEach/.test(r2d)&&/PAGAR\.forEach/.test(r3d),
+     'kedua peta menggambar tembok dari daftar yang sama');
+  ok(!/\[\[0,0,55,0\]/.test(r2d)&&!/\[\[0,0,55,0\]/.test(r3d),
+     'tidak ada lagi daftar tembok yang ditulis tetap');
+  /* jalan masuk parkir tamu: petak parkir tanpa jalan menuju ke sana adalah
+     kejanggalan yang terlihat jelas dari kamera atas */
+  ok(/Jalan masuk parkir/.test(r3d),'parkir tamu punya jalan masuk');
+}
 ok(run('HL.every(function(h){return (h.cy-GATE.y)*GATE.dir>0;})'),'semua rumah berada di dalam, bukan di luar gerbang');
 { const sc=fs.readFileSync(path.join(dir,'03_scenarios_plus.js'),'utf8');
   const en=fs.readFileSync(path.join(dir,'02_engine.js'),'utf8');

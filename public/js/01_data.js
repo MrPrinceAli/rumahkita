@@ -159,9 +159,19 @@ const TREES=(function(){const t=[];
      yang tumbuh di tengah jalur putar */
   for(let y=28;y<128;y+=9)if(Math.abs(y-gy(9.5))>9)t.push([60,y]);
   [[52.6,79],[52.6,73],[52.6,19],[52.6,11],[119,92],[119,32],[101,32],[119,26]].forEach(function(p){t.push(p);});
-  [[76,125],[86,125],[66,123],[4,62],[4,56],[52,62],[66,62]].forEach(function(p){t.push(p);});
+  /* (66,123) dipindah: tajuknya menjuntai ke jalur putar bundaran */
+  [[76,125],[86,125],[68,116],[4,62],[4,56],[52,62],[66,62]].forEach(function(p){t.push(p);});
   return t;})();
 const LAMPS=(function(){const l=[];ROADS.forEach(function(y){[8,32,52,72,96].forEach(function(x){l.push([x,y-5.6]);l.push([x+12,y+5.6]);});});[[54.4,16],[65.6,30],[54.4,60],[65.6,74],[54.4,88]].forEach(function(p){l.push(p);});return l;})();
+/* Tembok keliling. Bukaannya SELALU di sisi gerbang, selebar boulevard
+   (x = 55..65). Daftar ini dipakai peta 2D DAN peta 3D. Sebelumnya ditulis
+   dua kali dengan bukaan tetap di y=0; begitu gerbang pindah ke utara,
+   tembok utara jadi rapat — mobil menembusnya — dan tembok selatan
+   menganga tanpa gerbang. */
+const PAGAR=(function(){
+  const g=GATE.y, s=(GATE.y===0?CL.H:0);
+  return [[0,g,55,g],[65,g,120,g],[0,s,120,s],[0,0,0,CL.H],[120,0,120,CL.H]];
+})();
 const TK={x0:84,y0:122,x1:114,y1:129}; /* titik kumpul (zona tinggi, dekat gerbang) */
 /* ===================== KAMERA AREA UMUM =====================
    Semua kamera di daftar ini berdiri di RUANG BERSAMA: jalan, mulut gerbang,

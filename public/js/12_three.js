@@ -1622,8 +1622,12 @@ function extra3(S3){
     });
   });
   [55.7,64.3].forEach(function(x){
-    for(let y=Math.min(bA,bB)+2;y<Math.max(bA,bB)-2;y+=1.25)
+    for(let y=Math.min(bA,bB)+2;y<Math.max(bA,bB)-2;y+=1.25){
+      /* saluran tepi boulevard berhenti di bundaran: tutup got melintang di
+         tengah jalur putar tidak masuk akal, dan terlihat jelas dari atas */
+      if(Math.hypot(x-60,y-gy(BUND.d))<BUND.rLuar+1.2)continue;
       det(DET.tutupGot,x,y,elevAt(x,y)+0.13,1,1,1,Math.PI/2);
+    }
   });
 
   /* --- cermin tikungan di empat mulut boulevard --- */
@@ -1694,6 +1698,13 @@ function extra3(S3){
          belakang blok B dan dulu kosong sama sekali; di cluster sungguhan
          justru di situ tamu memarkir kendaraan, karena di dalam deret tidak
          ada tempat. --- */
+  /* Jalan masuk parkir. Tanpa ini petak parkirnya berdiri di tengah rumput
+     tanpa satu pun jalan menuju ke sana — mobilnya sampai ke situ dengan
+     cara apa? Jalurnya menyambung ke mulut barat bundaran, jadi parkir tamu
+     memang jadi satu lengan dari bundaran. */
+  S3.add(patch3(44,gy(11.0),56.5,gy(6.0),M3.aspal,0.06,6));
+  for(let x=46;x<55;x+=3)
+    add3(BAG.lis,boxG(1.6,0.03,0.14),x,gy(8.5),elevAt(x,gy(8.5))+0.1,0);
   S3.add(pgy(5,4.6,44,11.4,M3.aspal,0.06,16));
   for(let x=7.5;x<43;x+=2.6)
     add3(BAG.lis,boxG(0.12,0.03,5.4),x,gy(8),elevAt(x,gy(8))+0.1,0);     /* marka petak */
@@ -1899,8 +1910,12 @@ function gate3(S3){
   });
   for(let x=-20;x<144;x+=6)
     if(x<50||x>70)add3(BAG.lis,boxG(2.4,0.03,0.16),x,gy(-18),elevAt(x,gy(-18))+0.12,0);
-  /* mulut gerbang menyambung ke jalan umum */
+  /* Mulut gerbang menyambung ke jalan umum, dengan pelebaran di
+     pertemuannya: belokan dari jalan kabupaten ke mulut selebar 11 m tidak
+     bisa diambil mobil kalau sudutnya siku. */
   S3.add(pgy(54.4,-13,65.6,0,M3.aspal,0.06,10));
+  S3.add(pgy(50.5,-15.5,69.5,-12.5,M3.aspal,0.06,8));
+  S3.add(pgy(52.5,-13.5,67.5,-11.0,M3.aspal,0.06,8));
   [54.4,65.6].forEach(function(x){
     for(let d=-13;d<0;d+=6.5)
       add3(BAG.lis,boxG(0.18,0.2,6.5),x,gy(d+3.25),elevAt(x,gy(d+3.25))+0.14,0);
@@ -1919,7 +1934,7 @@ function gate3(S3){
   add3(BAG.w1,boxG(3.4,2.7,4.0),px,py,pb+1.7,0);
   add3(BAG.bingkai,boxG(0.1,1.15,2.4),px-1.75,py,pb+2.05,0);     /* jendela loket */
   add3(BAG.lis,boxG(0.5,0.12,2.6),px-2.0,py,pb+1.42,0);          /* meja loket */
-  add3(BAG.bingkai,boxG(0.95,2.0,0.1),px+0.6,py-GATE.dir*2.05,pb+1.35,0); /* pintu */
+  add3(BAG.bingkai,boxG(0.95,2.0,0.1),px+0.6,py+GATE.dir*2.05,pb+1.35,0); /* pintu, menghadap ke dalam */
   add3(BAG.lis,boxG(4.6,0.22,5.2),px,py,pb+3.16,0);
   const atapPos=new THREE.Mesh(hipRoofGeo(4.6,5.2,1.4,1.8),M3.atap);
   atapPos.position.copy(w3(px,py,pb+3.27));atapPos.castShadow=true;S3.add(atapPos);
@@ -2463,8 +2478,7 @@ function build3(){
   const tkMat=new THREE.MeshStandardMaterial({color:0x2DBFA8,roughness:.9,transparent:true,opacity:.42});
   S3.add(patch3(TK.x0,TK.y0,TK.x1,TK.y1,tkMat,0.08,6));
 
-  [[0,0,55,0],[65,0,120,0],[120,0,120,CL.H],[0,CL.H,120,CL.H],[0,0,0,CL.H]]
-    .forEach(function(q){wall3(q[0],q[1],q[2],q[3],2.3,0.45);});
+  PAGAR.forEach(function(q){wall3(q[0],q[1],q[2],q[3],2.3,0.45);});
   FAC.forEach(function(f){fac3(S3,f);});
   extra3(S3);cams3(S3);luar3(S3);
   S3.add(patch3(JOG[0][0],JOG[0][1]-0.7,JOG[1][0],JOG[1][1]+0.7,M3.jogging,0.07,10));

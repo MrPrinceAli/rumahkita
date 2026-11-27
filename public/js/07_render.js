@@ -170,7 +170,7 @@ function drawGround(){
   const tk=P((TK.x0+TK.x1)/2,(TK.y0+TK.y1)/2,0);MG.fillStyle=MAPC.kumpulTeks;MG.font='600 '+Math.max(9,CAM.k*1.5|0)+'px system-ui';MG.textAlign='center';MG.fillText(lbl('TITIK KUMPUL','ASSEMBLY POINT'),tk[0],tk[1]+4);
 }
 function drawPerimeter(){
-  [[0,0,55,0],[65,0,120,0],[120,0,120,CL.H],[120,CL.H,0,CL.H],[0,CL.H,0,0]].forEach(function(w){
+  PAGAR.forEach(function(w){
     poly([P(w[0],w[1],0),P(w[2],w[3],0),P(w[2],w[3],2.2),P(w[0],w[1],2.2)],MAPC.tembok,MAPC.tembokTepi);
   });
 }
