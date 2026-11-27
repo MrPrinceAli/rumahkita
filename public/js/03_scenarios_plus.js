@@ -105,18 +105,34 @@ function toggleDoor(hid){
    =============================================================== */
 /* Warna warga NPC: nada sedang-pekat agar terlihat di atas denah terang. */
 const NPC_COL=[[51,65,85],[29,78,216],[15,118,110],[161,98,7],[136,19,55],[109,40,217]];
-function npcRoadOf(y){return y>72?ROADS[1]:ROADS[0];}
+function npcRoadOf(y){return nearRoad(y);}
+/* Pejalan kaki berjalan di TROTOAR (6,1 m dari sumbu jalan), bukan di tengah
+   aspal seperti sebelumnya (3,2 m). Aspal berhenti di 5,0 m, jadi angka lama
+   membuat warga berjalan di jalur mobil — kejanggalan yang langsung terlihat
+   begitu kamera turun ke ketinggian mata. */
+const TROTOAR=6.1;
+/* Trotoar boulevard: aspalnya x=55..65, jadi pejalan kaki ada di 53,6 (barat)
+   atau 66,0 (timur) — bukan di 56,4/63,6 yang masih badan jalan. */
+function bvX(x){return x<60?53.6:66.0;}
 function npcRoute(from,to){
   const pts=[],ra=npcRoadOf(from.y),rb=npcRoadOf(to.y);
-  const sa=ra+(from.y<ra?-3.2:3.2);
+  const sa=ra+(from.y<ra?-TROTOAR:TROTOAR);
   pts.push([from.x,sa]);
-  if(ra!==rb){pts.push([58.5,sa],[58.5,rb-3.2]);}
-  const sb=rb+(to.y<rb?-3.2:3.2);
-  pts.push([to.x,sb],[to.x,to.y]);
+  /* pindah jalan lewat trotoar boulevard, bukan memotong median */
+  if(ra!==rb){const bx=bvX(from.x);pts.push([bx,sa],[bx,rb+(rb>ra?-TROTOAR:TROTOAR)]);}
+  const sb=rb+(to.y<rb?-TROTOAR:TROTOAR);
+  /* Menyusuri trotoar DULU sampai di bawah tujuan, baru menyeberang tegak
+     lurus. Tanpa titik perantara ini, satu ruas lurus dari sisi utara ke
+     sisi selatan membuat warga berjalan menyerong sepanjang badan jalan —
+     37% sampel posisi mereka ada di atas aspal saat diukur. */
+  const sa2=rb+(from.y<rb?-TROTOAR:TROTOAR);
+  pts.push([to.x,sa2]);
+  if(Math.abs(sa2-sb)>0.1)pts.push([to.x,sb]);
+  pts.push([to.x,to.y]);
   return pts;
 }
 function npcRoutePark(from,to){return [[to.x,to.y]];}
-function npcRandRoad(){const y=pick(ROADS)+(Math.random()<0.5?-3.2:3.2);return {x:6+Math.random()*108,y:y};}
+function npcRandRoad(){const y=pick(ROADS)+(Math.random()<0.5?-TROTOAR:TROTOAR);return {x:6+Math.random()*108,y:y};}
 function rin(f){return {x:f.x0+1+Math.random()*(f.x1-f.x0-2),y:f.y0+1+Math.random()*(f.y1-f.y0-2)};}
 function npcInit(){
   const n=[],fac=function(t){return FAC.find(function(f){return f.t===t;});};
@@ -135,8 +151,10 @@ function tickNpc(dt){
   const ev=npcEvac();
   S.npc.forEach(function(p){
     if(ev&&p.mode!=='evac'){p.mode='evac';const to={x:TK.x0+2+Math.random()*(TK.x1-TK.x0-4),y:TK.y0+1.5+Math.random()*(TK.y1-TK.y0-3)};
-      const r=npcRoadOf(p.y),side=r-3.2;p.path=[[p.x,side],[58.5,side],[58.5,8.5],[to.x,8.5],[to.x,to.y]];p.base=p.base||p.speed;p.speed=3.4;}
-    if(!ev&&p.mode==='evac'){p.mode='normal';p.speed=p.base||p.speed;p.path=null;const back=npcRandRoad();p.path=[[p.x,8.5],[58.5,8.5],[58.5,back.y],[back.x,back.y]];}
+      const r=npcRoadOf(p.y),side=r+(p.y<r?-TROTOAR:TROTOAR),bx=bvX(p.x);
+      p.path=[[p.x,side],[bx,side],[bx,gy(9)],[to.x,gy(9)],[to.x,to.y]];p.base=p.base||p.speed;p.speed=3.4;}
+    if(!ev&&p.mode==='evac'){p.mode='normal';p.speed=p.base||p.speed;p.path=null;const back=npcRandRoad();
+      const bx=bvX(back.x);p.path=[[p.x,gy(9)],[bx,gy(9)],[bx,back.y],[back.x,back.y]];}
     if(!p.path||!p.path.length){
       if(p.wait>0){p.wait-=dt;return;}
       if(p.mode==='evac')return;

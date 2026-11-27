@@ -180,9 +180,9 @@ function drawWalls(){
   // gerbang
   const open=g==='terbuka';
   poly([P(55,0,0),P(open?57:65,0,0),P(open?57:65,0,2.6),P(55,0,2.6)],rgba(SC[gi].rgb,.28),gc,2);
-  const gp=P(60,-3,3);MG.fillStyle=gc;MG.font='700 '+Math.max(9,CAM.k*1.4|0)+'px system-ui';MG.textAlign='center';MG.fillText(lbl('GERBANG · ','GATE · ')+gateLab(g).toUpperCase(),gp[0],gp[1]);
+  const gp=P(60,gy(-3),3);MG.fillStyle=gc;MG.font='700 '+Math.max(9,CAM.k*1.4|0)+'px system-ui';MG.textAlign='center';MG.fillText(lbl('GERBANG · ','GATE · ')+gateLab(g).toUpperCase(),gp[0],gp[1]);
   // pos satpam
-  box3(66.5,4.5,70,8.5,2.8,MAPC.pos,MAPC.posTepi);
+  {const r=gyr(4.5,8.5);box3(66.5,r[0],70,r[1],2.8,MAPC.pos,MAPC.posTepi);}
   /* CCTV area umum. Semuanya dari daftar CAMS yang sama dengan peta 3D, jadi
      tidak ada kamera yang muncul di satu peta saja. Kamera titik banjir
      digambar lebih besar dan menyala saat AI sedang membaca patoknya. */

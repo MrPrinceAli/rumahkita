@@ -22,7 +22,11 @@ const V3={on:false,ready:false,failed:false,userView:false,mode:'orbit',
      mouse mengisi keduanya sekaligus supaya terasa 1:1, sedangkan perpindahan
      yang dipicu program (mengikuti insiden) hanya mengisi sasaran, jadi
      kameranya meluncur, bukan melompat. */
-  orbit:{th:Math.PI*0.27,tht:Math.PI*0.27,ph:0.42,pht:0.42,r:132,rt:132,
+  /* Sudut pembuka menghadap gerbang. Kamera duduk di sisi gerbang (utara)
+     dengan serong 22° supaya tetap terbaca tiga dimensi: gapura, bundaran
+     bertugu, dan boulevard langsung tampak sebagai sumbu komposisi. Nilai
+     lama 0,27π menaruh gerbang di sisi terjauh dari penonton. */
+  orbit:{th:Math.PI*0.12,tht:Math.PI*0.12,ph:0.42,pht:0.42,r:132,rt:132,
          tx:0,txt:0,ty:0,tyt:0,tz:0,tzt:0},
   walk:{x:0,y:0,z:0,yaw:0,pitch:0,keys:{}},
   sun:null,sky:null,post:null,gtao:null,hq:true,night:false,
@@ -79,6 +83,14 @@ function vnoise(x,y){
    sungguhan: kavlingnya sama, rumahnya yang beda. Lebar rumah tidak ikut
    diacak karena jarak antar kavling cuma 14 m dan pagar samping sudah
    hampir bersentuhan. */
+/* Rentang boulevard: dari garis gerbang sampai 5 m melewati jalan yang
+   paling jauh darinya. Dipakai street3() dan extra3(), jadi dihitung di satu
+   tempat — versi sebelumnya menghitungnya di dalam street3 dan extra3 ikut
+   memakai variabelnya, yang langsung mematikan peta 3D. */
+function boulRange(){
+  const jauh=(Math.abs(ROADS[0]-GATE.y)>Math.abs(ROADS[1]-GATE.y)?ROADS[0]:ROADS[1])-GATE.dir*5;
+  return [Math.min(GATE.y,jauh),Math.max(GATE.y,jauh)];
+}
 const SEMPADAN=9.4;      /* pagar depan, diukur dari titik tengah bangunan */
 const BELAKANG=10.0;     /* batas belakang kavling, sebelum jalur belakang */
 let HV={};
@@ -532,7 +544,11 @@ function makeMats(){
     /* Pita patok banjir memakai warna status yang sama dengan UI dan peta
        2D (SC[]), bukan hijau-kuning-merah karangan sendiri: yang dibaca AI
        lewat kamera harus warna yang sama dengan yang dibaca penonton. */
-    patok:[mat3(SC[0].c,0.75),mat3(SC[1].c,0.75),mat3(SC[3].c,0.75)]
+    patok:[mat3(SC[0].c,0.75),mat3(SC[1].c,0.75),mat3(SC[3].c,0.75)],
+    /* bahan lingkungan luar: petak sawah dengan umur tanam berbeda */
+    sawah:[mat3(0x8FA85E,1),mat3(0xA8B868,1),mat3(0x6E8C52,1),mat3(0xB9A86E,1)],
+    kampung:mat3(0xE6E2D6,0.95),
+    atapSeng:mat3(0x7E7468,0.8,{metalness:0.2})
   };
 }
 function sc(i){return new THREE.Color('rgb('+SC[i].rgb.join(',')+')');}
@@ -1124,9 +1140,13 @@ function street3(S3){
         if(((x*10)|0)%32<16)add3(BAG.kabel,boxG(1.6,0.21,0.19),x+0.8,y+sg*5.05,elevAt(x+0.8,y)+0.15,0);
     });
   });
-  S3.add(patch3(55,0,65,ROADS[ROADS.length-1]-5,M3.aspal,0.06,22));
+  /* Boulevard membentang dari garis gerbang sampai 5 m melewati jalan yang
+     paling jauh dari gerbang. Dulu ditulis 0..ROADS[1]-5 dengan asumsi
+     gerbang ada di y=0; sekarang dihitung dari GATE supaya ikut berpindah. */
+  const BR=boulRange(), bA=BR[0], bB=BR[1], bJauh=GATE.dir>0?bB:bA;
+  S3.add(patch3(55,bA,65,bB,M3.aspal,0.06,22));
   [55,65].forEach(function(x){
-    for(let y=0;y<ROADS[1];y+=10)add3(BAG.lis,boxG(0.18,0.2,10),x,y+5,elevAt(x,y+5)+0.14,0);
+    for(let y=bA;y<bB;y+=10)add3(BAG.lis,boxG(0.18,0.2,Math.min(10,bB-y)),x,y+Math.min(10,bB-y)/2,elevAt(x,y)+0.14,0);
   });
   /* Lorong belakang. Dulu cuma pita trotoar 2 m yang kebetulan menimpa
      tembok belakang kavling. Sekarang dihitung dari batas belakang (10 m
@@ -1144,17 +1164,26 @@ function street3(S3){
   });
   /* Di antara lorong blok A dan C tersisa 2,8 m: dijadikan jalur hijau
      memanjang, bukan dibiarkan rumput kosong seperti sebelumnya. */
-  S3.add(patchVC(patch3(1,70.6,108,73.4,M3.rumputVC,0.05,26)));
+  /* Jalur hijau di antara dua lorong belakang blok tengah. Batasnya dihitung
+     dari ROWS supaya ikut pindah saat denah dicerminkan. */
+  const blk=ROWS.map(function(R){return R.cy-(R.face==='S'?-1:1)*BELAKANG;}).sort(function(a,b){return a-b;});
+  const hA=blk[1]+2.6, hB=blk[2]-2.6, hM=(hA+hB)/2;
+  S3.add(patchVC(patch3(1,hA,108,hB,M3.rumputVC,0.05,26)));
   for(let x=4;x<106;x+=5.2){
-    const yy=72;
+    const yy=hM;
     if(((x/5.2)|0)%3===0){
       det(DET.pohonKecil,x,yy,elevAt(x,yy)+0.9,1.1,1.1,1.1,0);
       det(DET.pohonKecilDaun,x,yy,elevAt(x,yy)+2.3,1.1,1.1,1.1,0);
       det(DET.bercak,x,yy,elevAt(x,yy)+0.04,2.6,1,2.6,0);
     }else det(DET.semak,x,yy+((x|0)%2?0.7:-0.7),elevAt(x,yy)+0.35,0.85,0.9,0.85,0);
   }
-  S3.add(patch3(59,4,61,ROADS[1]-5,M3.rumput,0.1,10));
-  add3(BAG.lis,cylG(0.18,0.18,9.6,10),60,14,elevAt(60,14)+0.1,Math.PI/2,1,1,0.35);  /* polisi tidur */
+  /* Median boulevard dipotong di bundaran: satu jalur lurus menembus
+     pulau tugu. */
+  const mA=gy(3.4), mB=gy(BUND.d+BUND.rLuar+0.6);
+  S3.add(patch3(59,Math.min(mA,mB),61,Math.max(mA,mB),M3.rumput,0.1,4));
+  S3.add(patch3(59,Math.min(gy(BUND.d-BUND.rLuar-0.6),bJauh),61,Math.max(gy(BUND.d-BUND.rLuar-0.6),bJauh),M3.rumput,0.1,10));
+  /* polisi tidur tepat setelah bundaran, bukan di mulut gerbang */
+  add3(BAG.lis,cylG(0.18,0.18,9.6,10),60,gy(19),elevAt(60,gy(19))+0.1,Math.PI/2,1,1,0.35);
 }
 function fac3(S3,f){
   const cx=(f.x0+f.x1)/2,cy=(f.y0+f.y1)/2,b=elevAt(cx,cy);
@@ -1371,6 +1400,126 @@ function texPapanPatok(){
   return c;
 }
 
+/* ============================================================
+   7c. LINGKUNGAN DI LUAR CLUSTER
+   Tanpa ini cluster berdiri di atas hamparan hijau kosong sampai kabut, dan
+   dari kamera atas itu yang paling cepat membongkar bahwa ini model, bukan
+   tempat. Konsepnya: cluster baru di PINGGIR KOTA — jalan kabupaten di depan
+   gerbang, deretan ruko kecil di seberangnya, kampung lama di baliknya, dan
+   sawah yang belum terbangun di sisi barat, timur, dan belakang.
+
+   Semuanya kasar dengan sengaja: benda di luar tembok berjarak 40-200 m,
+   tertutup kabut, dan tidak pernah didekati karena mode Keliling dibatasi
+   di dalam cluster. Detailnya ditaruh di tempat yang memang dilihat.
+   Semua digabung atau di-instance; seluruh lingkungan luar hanya menambah
+   segelintir draw call.
+   ============================================================ */
+function luar3(S3){
+  const r=rnd3(hash3('luar-cluster'));
+  const G=GATE.dir, L=function(d){return gy(d);};   /* d negatif = di luar */
+  const atap=[],sawah=[[],[],[],[]];
+
+  /* --- petak sawah: petak besar berbeda umur tanam, dipisah pematang --- */
+  const petak=function(x0,y0,x1,y1){
+    const w=x1-x0,h=y1-y0,nx=Math.max(1,Math.round(w/26)),ny=Math.max(1,Math.round(h/22));
+    for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
+      const a=x0+w*i/nx,b2=y0+h*j/ny,c=x0+w*(i+1)/nx,d2=y0+h*(j+1)/ny;
+      const g=new THREE.PlaneGeometry(c-a-0.8,d2-b2-0.8);g.rotateX(-Math.PI/2);
+      const k=Math.floor(r()*4), mx=(a+c)/2, my=(b2+d2)/2;
+      (sawah[k]||(sawah[k]=[])).push({g:g,
+        m:m4().makeTranslation(mx-CL.cx,elevAt(mx,my)-0.04,my-CL.cy)});
+      /* pematang: garis tanah yang meninggikan sedikit */
+      add3(BAG.batang,boxG(c-a,0.26,0.5),(a+c)/2,b2,0.1,0);
+      add3(BAG.batang,boxG(0.5,0.26,d2-b2),a,(b2+d2)/2,0.1,0);
+    }
+  };
+  petak(-150,-90,-8,250);                     /* barat */
+  petak(128,-90,290,250);                     /* timur */
+  petak(-8,-110,128,-14);                     /* belakang cluster */
+  petak(-8,L(-150),128,L(-34));               /* seberang jalan umum, sisi jauh */
+  /* Satu mesh per umur tanam, bukan satu mesh per petak. Versi pertama
+     membuat ~200 mesh dan draw call langsung melonjak 130 — persis
+     pelanggaran aturan yang dijaga tests/view3d.test.cjs. */
+  sawah.forEach(function(arr,k){
+    const g=mergeGeos(arr);if(!g)return;
+    const m=new THREE.Mesh(g,M3.sawah[k]);m.receiveShadow=false;S3.add(m);
+  });
+
+  /* --- deretan ruko kecil di seberang jalan umum, menghadap gerbang --- */
+  for(let i=0;i<9;i++){
+    const x=18+i*8.4, y=L(-30), b=elevAt(x,y), dua=r()<0.5;
+    const hgt=dua?6.4:4.0;
+    add3(BAG.kampung?BAG.kampung:BAG.w4,boxG(7.6,hgt,9.0),x,y,b+hgt/2,0);
+    add3(BAG.lis,boxG(8.2,0.5,9.6),x,y,b+hgt+0.2,0);
+    add3(BAG.bingkai,boxG(5.4,2.4,0.14),x,y+G*4.6,b+1.3,0);       /* etalase */
+    if(dua)add3(BAG.bingkai,boxG(5.0,1.5,0.12),x,y+G*4.6,b+4.4,0);
+    add3(BAG.papan,boxG(6.4,0.9,0.16),x,y+G*4.7,b+hgt-0.4,0);     /* papan nama */
+    const t=add3(BAG.tenda,new THREE.PlaneGeometry(7.0,2.2),x,y+G*5.6,b+2.9,0);
+    t.m.multiply(m4().makeRotationX(G>0?1.25:-1.25));
+  }
+  /* parkir motor di depan ruko + beberapa orang */
+  for(let i=0;i<14;i++)motorAt(16+i*5.6,L(-24.5),elevAt(16+i*5.6,L(-24.5)),0);
+  [24,46,70,92].forEach(function(x){orangAt(x,L(-23.5),elevAt(x,L(-23.5)),G>0?0:Math.PI);});
+
+  /* --- kampung lama di belakang ruko: rumah kecil beratap pelana,
+         berorientasi acak tapi mengikuti dua lorong --- */
+  for(let baris=0;baris<4;baris++){
+    const y=L(-44-baris*17);
+    for(let i=0;i<13;i++){
+      if(r()<0.18)continue;                  /* beberapa kavling masih kosong */
+      const x=6+i*9.4+(r()-0.5)*1.6, b=elevAt(x,y+(r()-0.5)*3), yy=y+(r()-0.5)*3;
+      const w=5.4+r()*2.2, d=6.0+r()*2.4, h2=2.9+r()*0.6;
+      add3(BAG.w4,boxG(w,h2,d),x,yy,b+h2/2,0);
+      const g=hipRoofGeo(w+0.9,d+0.9,0.9+r()*0.5,(d+0.9)*0.48);
+      atap.push({g:g,m:m4().compose(new THREE.Vector3(x-CL.cx,b+h2+0.1,yy-CL.cy),
+        new THREE.Quaternion(),new THREE.Vector3(1,1,1))});
+      if(r()<0.4)det(DET.pohonKecil,x+w*0.8,yy+2.5,b+1.0,1.2,1.2,1.2,0);
+      if(r()<0.4)det(DET.pohonKecilDaun,x+w*0.8,yy+2.5,b+2.6,1.2,1.2,1.2,0);
+    }
+    /* lorong kampung */
+    S3.add(patch3(2,Math.min(y+8.5,y+10.5),120,Math.max(y+8.5,y+10.5),M3.trotoar,0.04,12));
+  }
+  const atapG=mergeGeos(atap);
+  if(atapG){const m=new THREE.Mesh(atapG,M3.atapSeng);m.castShadow=false;S3.add(m);}
+
+  /* --- barisan pohon pembatas: menutup tepi sawah supaya tidak terlihat
+         sebagai bidang yang berhenti begitu saja --- */
+  const deret=function(x0,y0,x1,y1,n){
+    for(let i=0;i<=n;i++){
+      const f=i/n, x=x0+(x1-x0)*f+(r()-0.5)*4, y=y0+(y1-y0)*f+(r()-0.5)*4;
+      const sk=1.6+r()*1.3;
+      det(DET.pohonKecil,x,y,elevAt(x,y)+0.8*sk,sk,sk,sk,0);
+      det(DET.pohonKecilDaun,x,y,elevAt(x,y)+2.1*sk,sk,sk,sk,0);
+    }
+  };
+  deret(-30,-70,-30,230,26);
+  deret(150,-70,150,230,26);
+  deret(-30,-70,150,-70,22);
+  deret(-30,L(-120),150,L(-120),22);
+  /* rumpun palem di pematang */
+  for(let i=0;i<26;i++){
+    const x=(r()<0.5?-140+r()*110:140+r()*130), y=-80+r()*320, b=elevAt(x,y);
+    det(DET.palmTrunk,x,y,b+3.0,1.2,6.0,1.2,0);
+    for(let k=0;k<6;k++){
+      const a=k/6*Math.PI*2;
+      DET.palmDaun.push([x-CL.cx+Math.cos(a)*1.1,b+5.9,y-CL.cy+Math.sin(a)*1.1,1.2,1.2,1.2,a]);
+    }
+  }
+
+  /* --- menara SUTET di kejauhan: penanda skala, dan alasan kenapa ada
+         kabel listrik masuk ke cluster --- */
+  [[-62,40],[-62,150],[196,70],[196,190]].forEach(function(q){
+    const b=elevAt(q[0],q[1]);
+    [[-2.6,-2.6],[2.6,-2.6],[2.6,2.6],[-2.6,2.6]].forEach(function(k){
+      add3(BAG.logam,boxG(0.5,26,0.5),q[0]+k[0],q[1]+k[1],b+13,0);
+    });
+    [9,17,23].forEach(function(z,i){
+      add3(BAG.logam,boxG(14-i*3,0.5,0.5),q[0],q[1],b+z,0);
+      add3(BAG.logam,boxG(5.6,0.45,0.45),q[0],q[1],b+z+1.6,Math.PI/2);
+    });
+  });
+}
+
 /* ===================== KAMERA AREA UMUM =====================
    Tiang kamera dibangun dari daftar CAMS di 01_data.js, daftar yang sama
    yang dipakai peta 2D. Dengan begitu tidak ada kamera yang muncul di satu
@@ -1458,6 +1607,7 @@ function cams3(S3){
    ============================================================ */
 function extra3(S3){
   const r=rnd3(hash3('kelengkapan'));
+  const BR=boulRange(), bA=BR[0], bB=BR[1];
 
   /* --- saluran air bertutup di kedua sisi jalan + boulevard.
          Tutupnya instance, bibirnya geometri gabungan. --- */
@@ -1472,12 +1622,17 @@ function extra3(S3){
     });
   });
   [55.7,64.3].forEach(function(x){
-    for(let y=1;y<ROADS[1]-6;y+=1.25)det(DET.tutupGot,x,y,elevAt(x,y)+0.13,1,1,1,Math.PI/2);
+    for(let y=Math.min(bA,bB)+2;y<Math.max(bA,bB)-2;y+=1.25)
+      det(DET.tutupGot,x,y,elevAt(x,y)+0.13,1,1,1,Math.PI/2);
   });
 
   /* --- cermin tikungan di empat mulut boulevard --- */
-  [[53.2,36.2,0],[66.8,36.2,0],[53.2,47.8,Math.PI],[66.8,47.8,Math.PI]]
-    .forEach(function(q){det(DET.cermin,q[0],q[1],elevAt(q[0],q[1]),1,1,1,q[2]);});
+  ROADS.forEach(function(ry){
+    [[53.2,-5.8],[66.8,-5.8],[53.2,5.8],[66.8,5.8]].forEach(function(q){
+      const yy=ry+q[1];
+      det(DET.cermin,q[0],yy,elevAt(q[0],yy),1,1,1,q[1]<0?0:Math.PI);
+    });
+  });
 
   /* --- papan penunjuk blok di mulut tiap deret --- */
   ROWS.forEach(function(R){
@@ -1489,17 +1644,17 @@ function extra3(S3){
 
   /* --- gardu listrik: kotak beton berpagar di pelataran gerbang.
          Dulu di tepi jalan pada x=46,5 — sekarang di situ ada kavling. --- */
-  const gx=78,gy=11.6,gb=elevAt(gx,gy);
-  S3.add(patch3(gx-2.0,gy-1.6,gx+2.0,gy+1.6,M3.paving,0.07,2));
-  add3(BAG.w5,boxG(2.4,2.5,1.8),gx,gy,gb+1.3,0);
-  add3(BAG.lis,boxG(2.9,0.2,2.3),gx,gy,gb+2.65,0);
-  add3(BAG.bingkai,boxG(1.1,1.5,0.08),gx,gy-0.92,gb+1.1,0);
-  add3(BAG.merah,boxG(0.4,0.5,0.04),gx+0.8,gy-0.93,gb+2.0,0);   /* plakat bahaya */
-  for(let x=-2.0;x<=2.0;x+=0.8)det(DET.bolder,gx+x,gy+1.7,gb+0.5,0.7,1,0.7,0);
-  add3(BAG.logam,boxG(4.0,0.05,0.05),gx,gy+1.7,gb+0.95,0);
+  const gx=78,gy2=gy(11.6),gb=elevAt(gx,gy2);
+  S3.add(patch3(gx-2.0,gy2-1.6,gx+2.0,gy2+1.6,M3.paving,0.07,2));
+  add3(BAG.w5,boxG(2.4,2.5,1.8),gx,gy2,gb+1.3,0);
+  add3(BAG.lis,boxG(2.9,0.2,2.3),gx,gy2,gb+2.65,0);
+  add3(BAG.bingkai,boxG(1.1,1.5,0.08),gx,gy2-0.92,gb+1.1,0);
+  add3(BAG.merah,boxG(0.4,0.5,0.04),gx+0.8,gy2-0.93,gb+2.0,0);   /* plakat bahaya */
+  for(let x=-2.0;x<=2.0;x+=0.8)det(DET.bolder,gx+x,gy2+1.7,gb+0.5,0.7,1,0.7,0);
+  add3(BAG.logam,boxG(4.0,0.05,0.05),gx,gy2+1.7,gb+0.95,0);
 
   /* --- tempat sampah bersama berkanopi, dekat gerbang --- */
-  const tx=71.5,ty=8.5,tb=elevAt(tx,ty);
+  const tx=71.5,ty=gy(8.5),tb=elevAt(tx,ty);
   S3.add(patch3(tx-1.8,ty-1.5,tx+1.8,ty+1.5,M3.paving,0.07,2));
   [[-1.5,-1.1],[1.5,-1.1],[-1.5,1.1],[1.5,1.1]].forEach(function(q){
     add3(BAG.logam,cylG(0.06,0.07,2.1,6),tx+q[0],ty+q[1],tb+1.05,0);
@@ -1511,12 +1666,13 @@ function extra3(S3){
 
   /* --- mobil parkir di pinggir jalan: jalan kosong melompong terbaca
          sebagai denah, bukan perumahan yang dihuni --- */
-  [[18,42-3.4,0],[44,42+3.4,Math.PI],[86,42-3.4,0],[30,102+3.4,Math.PI],
-   [74,102-3.4,0],[97,102+3.4,Math.PI],[10,42+3.4,Math.PI],[62,30,0]].forEach(function(q){
+  [[18,ROADS[0]-3.4,0],[44,ROADS[0]+3.4,Math.PI],[86,ROADS[0]-3.4,0],[30,ROADS[1]+3.4,Math.PI],
+   [74,ROADS[1]-3.4,0],[97,ROADS[1]+3.4,Math.PI],[10,ROADS[0]+3.4,Math.PI],
+   [62.6,gy(30),0]].forEach(function(q){
     det(DET.mobil,q[0],q[1],elevAt(q[0],q[1])+0.56,1,1,1,q[2]+Math.PI/2);
     det(DET.tambal,q[0],q[1],elevAt(q[0],q[1])+0.08,3.2,1,2.0,0);
   });
-  [[62,20,0],[58,56,Math.PI],[62,80,0],[57,70,0],[63,46,Math.PI]].forEach(function(q){
+  [[62.6,gy(24),0],[57.4,60,Math.PI],[62.6,gy(46),0],[57.4,72,Math.PI],[62.6,ROADS[0]+12,0]].forEach(function(q){
     motorAt(q[0],q[1],elevAt(q[0],q[1]),q[2]);
   });
 
@@ -1538,21 +1694,20 @@ function extra3(S3){
          belakang blok B dan dulu kosong sama sekali; di cluster sungguhan
          justru di situ tamu memarkir kendaraan, karena di dalam deret tidak
          ada tempat. --- */
-  S3.add(patch3(5,4.6,44,11.4,M3.aspal,0.06,16));
-  for(let x=7.5;x<43;x+=2.6){
-    add3(BAG.lis,boxG(0.12,0.03,5.4),x,8,elevAt(x,8)+0.1,0);      /* marka petak */
-  }
-  add3(BAG.lis,boxG(39,0.03,0.14),24.5,4.8,elevAt(24.5,4.8)+0.1,0);
+  S3.add(pgy(5,4.6,44,11.4,M3.aspal,0.06,16));
+  for(let x=7.5;x<43;x+=2.6)
+    add3(BAG.lis,boxG(0.12,0.03,5.4),x,gy(8),elevAt(x,gy(8))+0.1,0);     /* marka petak */
+  add3(BAG.lis,boxG(39,0.03,0.14),24.5,gy(4.8),elevAt(24.5,gy(4.8))+0.1,0);
   [9,14.2,22,32.4,40].forEach(function(x,i){
-    det(DET.mobil,x,8.6,elevAt(x,8.6)+0.56,1,1,1,0);
-    if(i%2)det(DET.tambal,x,8.6,elevAt(x,8.6)+0.08,3.0,1,2.0,0);
+    det(DET.mobil,x,gy(8.6),elevAt(x,gy(8.6))+0.56,1,1,1,0);
+    if(i%2)det(DET.tambal,x,gy(8.6),elevAt(x,gy(8.6))+0.08,3.0,1,2.0,0);
   });
-  for(let x=6;x<44;x+=5)motorAt(x,12.6,elevAt(x,12.6),0);
-  det(DET.rambu,4.4,8,elevAt(4.4,8),1,1,1,Math.PI/2);
-  det(DET.lampuTaman,24.5,3.8,elevAt(24.5,3.8),1,1,1,0);
-  det(DET.lampuTamanKepala,24.5,3.8,elevAt(24.5,3.8)+1.02,1,1,1,0);
+  for(let x=6;x<44;x+=5)motorAt(x,gy(12.6),elevAt(x,gy(12.6)),0);
+  det(DET.rambu,4.4,gy(8),elevAt(4.4,gy(8)),1,1,1,Math.PI/2);
+  det(DET.lampuTaman,24.5,gy(3.8),elevAt(24.5,gy(3.8)),1,1,1,0);
+  det(DET.lampuTamanKepala,24.5,gy(3.8),elevAt(24.5,gy(3.8))+1.02,1,1,1,0);
   /* pot besar berselang di trotoar boulevard */
-  for(let y=6;y<92;y+=9){
+  for(let y=Math.min(bA,bB)+4;y<Math.max(bA,bB)-4;y+=9){
     [53.4,65.9].forEach(function(x){
       const b2=elevAt(x,y);
       det(DET.potB,x,y,b2+0.4,0.85,0.85,0.85,0);
@@ -1561,19 +1716,88 @@ function extra3(S3){
   }
 
   /* --- warga di jalur jogging & taman: cluster hidup, bukan maket --- */
-  [[101.5,54],[101.5,72],[110,94],[117.4,66],[117.4,84],[106,96]].forEach(function(q){
+  [[101.5,66],[101.5,48],[110,40],[117.4,54],[117.4,70],[106,40]].forEach(function(q){
     orangAt(q[0],q[1],elevAt(q[0],q[1]),Math.atan2(CL.cx-q[0],CL.cy-q[1]));
   });
-  [[105,48.9],[113,95.1]].forEach(function(q){
+  [[105,37.1],[113,83.3]].forEach(function(q){
     det(DET.sepeda,q[0],q[1],elevAt(q[0],q[1]),1,1,1,Math.PI/2);
   });
   /* lampu taman menyusuri jalur jogging */
-  for(let y=52;y<95;y+=10){
+  for(let y=JOG[0][1]+4;y<JOG[2][1];y+=10){
     [JOG[0][0]-1.2,JOG[1][0]+1.2].forEach(function(x){
       det(DET.lampuTaman,x,y,elevAt(x,y),1,1,1,0);
       det(DET.lampuTamanKepala,x,y,elevAt(x,y)+1.02,1,1,1,0);
     });
   }
+}
+function pgy(x0,d0,x1,d1,mat,off,seg){
+  const r=gyr(d0,d1);
+  return patch3(x0,r[0],x1,r[1],mat,off,seg);
+}
+/* ===================== BUNDARAN & TUGU =====================
+   Bundaran di pelataran gerbang, 9,5 m di dalam garis gerbang. Ukurannya
+   bukan selera: pelatarannya 16 m (dari gerbang sampai batas belakang blok
+   B) dan lebar bebasnya 12,8 m (antara kavling barat dan timur), jadi
+   jari-jari luar 5,8 m adalah yang terbesar yang masih menyisakan ruang.
+
+   Jari-jari jalur putar 4,3 m dipilih supaya menyambung MULUS dengan jalur
+   masuk dan keluar yang ada di x = 60 ± 2,7: pada sudut 40° dan 140°,
+   lingkaran berjari-jari 4,3 memotong tepat di x = 60 ± 2,76. Kendaraan
+   jadi tidak perlu patah arah saat masuk bundaran.
+   ========================================================== */
+const BUND={d:9.5, rLuar:5.8, rJalur:4.3, rPulau:2.9};
+function bundaran3(S3){
+  const cy=gy(BUND.d), b=elevAt(60,cy);
+  /* perkerasan melingkar */
+  const jal=new THREE.CircleGeometry(BUND.rLuar,40);
+  jal.rotateX(-Math.PI/2);
+  const m=new THREE.Mesh(jal,M3.aspal);
+  m.position.copy(w3(60,cy,b+0.07));m.receiveShadow=true;S3.add(m);
+  /* kanstin pulau: potongan pendek supaya mengikuti tanah yang miring */
+  for(let i=0;i<32;i++){
+    const a=i/32*Math.PI*2, px=60+Math.cos(a)*BUND.rPulau, py=cy+Math.sin(a)*BUND.rPulau;
+    add3(BAG.lis,boxG(0.62,0.3,0.26),px,py,elevAt(px,py)+0.15,-a);
+  }
+  /* pulau bertingkat: rumput, lalu kolam dangkal, lalu alas tugu */
+  S3.add(patch3(60-BUND.rPulau,cy-BUND.rPulau,60+BUND.rPulau,cy+BUND.rPulau,M3.rumput,0.22,6));
+  const kolam=new THREE.Mesh(new THREE.CylinderGeometry(2.0,2.0,0.34,28),M3.air);
+  kolam.position.copy(w3(60,cy,b+0.36));S3.add(kolam);
+  for(let i=0;i<24;i++){
+    const a=i/24*Math.PI*2, px=60+Math.cos(a)*2.12, py=cy+Math.sin(a)*2.12;
+    add3(BAG.lis,boxG(0.6,0.46,0.22),px,py,b+0.4,-a);
+  }
+  /* --- Tugu. Bentuknya abstrak dengan sengaja: patung orang berarti wajah,
+         dan wajah berarti pertanyaan "ini siapa" di produk yang datanya
+         fiktif. Yang dipakai bentuk rumah — lambang cluster itu sendiri. --- */
+  add3(BAG.lis,boxG(3.0,0.5,3.0),60,cy,b+0.72,Math.PI/4);
+  add3(BAG.lis,boxG(2.2,0.42,2.2),60,cy,b+1.18,Math.PI/4);
+  add3(BAG.bata,boxG(1.5,0.5,1.5),60,cy,b+1.6,Math.PI/4);
+  add3(BAG.lis,cylG(0.52,0.66,4.6,6),60,cy,b+4.15,0);        /* batang tugu */
+  add3(BAG.lis,boxG(1.25,0.3,1.25),60,cy,b+6.6,Math.PI/4);
+  const puncak=new THREE.Mesh(hipRoofGeo(1.9,1.9,1.5,0.95),M3.kubah);
+  puncak.position.copy(w3(60,cy,b+6.75));puncak.castShadow=true;S3.add(puncak);
+  add3(BAG.logam,cylG(0.07,0.07,0.9,6),60,cy,b+8.6,0);
+  add3(BAG.kubah?BAG.lis:BAG.lis,new THREE.SphereGeometry(0.22,10,8),60,cy,b+9.1,0);
+  /* lampu sorot ke tugu + tanaman rendah mengelilingi alas */
+  [0,Math.PI/2,Math.PI,-Math.PI/2].forEach(function(a){
+    const px=60+Math.cos(a)*1.45, py=cy+Math.sin(a)*1.45;
+    det(DET.lampuTaman,px,py,b+0.62,0.8,0.8,0.8,0);
+    det(DET.lampuTamanKepala,px,py,b+1.5,0.9,0.9,0.9,0);
+  });
+  for(let i=0;i<14;i++){
+    const a=i/14*Math.PI*2, px=60+Math.cos(a)*2.55, py=cy+Math.sin(a)*2.55;
+    det(DET.semak,px,py,elevAt(px,py)+0.5,0.6,0.7,0.6,0);
+  }
+  /* marka melingkar + rambu wajib memutar di keempat mulut */
+  for(let i=0;i<40;i++){
+    if(i%2)continue;
+    const a=i/40*Math.PI*2, px=60+Math.cos(a)*(BUND.rLuar-0.45), py=cy+Math.sin(a)*(BUND.rLuar-0.45);
+    add3(BAG.lis,boxG(0.7,0.03,0.14),px,py,elevAt(px,py)+0.12,-a);
+  }
+  [[60,BUND.rLuar+1.0],[60,-BUND.rLuar-1.0]].forEach(function(q){
+    const px=60+q[1]*0+ (q[1]>0?3.6:-3.6), py=cy+(q[1]>0?BUND.rLuar+0.9:-BUND.rLuar-0.9);
+    det(DET.rambu,px,py,elevAt(px,py),1,1,1,q[1]>0?Math.PI:0);
+  });
 }
 /* ===================== GERBANG CLUSTER =====================
    Gerbang adalah pusat cerita produk ini: palang MENAHAN kendaraan keluar
@@ -1583,6 +1807,9 @@ function extra3(S3){
      terbuka  → kedua palang melayani kendaraan seperti biasa
      ditahan  → palang KELUAR tetap turun, mobil mengantre; masuk tetap boleh
      terkunci → kedua palang turun, tidak ada yang lewat
+
+   Semua koordinat di sini adalah JARAK MASUK dari garis gerbang, diubah ke
+   koordinat dunia oleh gy(). Gerbang pindah = satu konstanta berubah.
    ========================================================== */
 function mobil3(warna){
   const g=new THREE.Group();
@@ -1600,7 +1827,7 @@ function palang3(px,b,arah){
   /* Group diputar pada porosnya; lengan digeser setengah panjang supaya
      ujungnya yang terangkat, bukan tengahnya. */
   const g=new THREE.Group();
-  g.position.copy(w3(px,0,b+1.05));
+  g.position.copy(w3(px,gy(0),b+1.05));
   const L=4.6;
   const arm=new THREE.Mesh(boxG(L,0.16,0.16),M3.palang);
   arm.position.x=arah*L/2;arm.castShadow=true;g.add(arm);
@@ -1610,74 +1837,107 @@ function palang3(px,b,arah){
   box.position.y=-0.15;box.castShadow=true;g.add(box);
   return {grp:g,arm:arm,arah:arah,buka:0};
 }
+/* Jalur kendaraan sebagai POLILINE, bukan satu sumbu y yang naik-turun.
+   Versi lama memindahkan mobil hanya pada sumbu y, jadi begitu ada bundaran
+   mobilnya menembus tugu. Sekarang tiap jalur punya titik-titiknya sendiri,
+   termasuk busur mengelilingi bundaran, dan mobil berjalan menurut panjang
+   lintasan. Arah putarnya searah jarum jam, mengikuti lalu lintas kiri. */
+function jalurGerbang(masuk){
+  const sisi=masuk?1:-1;             /* masuk lewat timur (kiri bagi yang masuk) */
+  const xl=60+sisi*2.76;
+  const pts=[];
+  const push=function(x,d){pts.push([x,gy(d)]);};
+  if(masuk){
+    push(xl,-30);push(xl,-3.9);push(xl,BUND.d-BUND.rJalur*0.766);
+    for(let i=1;i<=10;i++){                     /* busur 40°..140° */
+      const a=(40+i*10)*Math.PI/180;
+      push(60+sisi*BUND.rJalur*Math.sin(a), BUND.d-BUND.rJalur*Math.cos(a));
+    }
+    push(xl,BUND.d+8);push(xl,34);
+  }else{
+    push(xl,34);push(xl,BUND.d+BUND.rJalur*0.766);
+    for(let i=1;i<=10;i++){
+      const a=(140-i*10)*Math.PI/180;
+      push(60+sisi*BUND.rJalur*Math.sin(a), BUND.d-BUND.rJalur*Math.cos(a));
+    }
+    push(xl,3.9);push(xl,-30);
+  }
+  /* panjang kumulatif, dipakai untuk berjalan dan untuk tahu di mana
+     garis henti berada */
+  const cum=[0];
+  for(let i=1;i<pts.length;i++)
+    cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+  return {pts:pts,cum:cum,total:cum[cum.length-1],henti:cum[1]};
+}
 function gate3(S3){
-  const b=elevAt(60,0);
+  const b=elevAt(60,gy(0));
   /* --- gapura: dua pilar besar + balok lintang + papan nama --- */
   [53.6,66.4].forEach(function(x){
-    add3(BAG.bata,boxG(2.1,5.8,2.1),x,0,b+2.9,0);
-    add3(BAG.lis,boxG(2.7,0.32,2.7),x,0,b+5.96,0);
-    add3(BAG.lis,boxG(1.6,0.55,1.6),x,0,b+6.4,0);
-    add3(BAG.bata,boxG(0.75,0.75,0.75),x,0,b+6.9,0);
+    add3(BAG.bata,boxG(2.1,5.8,2.1),x,gy(0),b+2.9,0);
+    add3(BAG.lis,boxG(2.7,0.32,2.7),x,gy(0),b+5.96,0);
+    add3(BAG.lis,boxG(1.6,0.55,1.6),x,gy(0),b+6.4,0);
+    add3(BAG.bata,boxG(0.75,0.75,0.75),x,gy(0),b+6.9,0);
   });
-  add3(BAG.lis,boxG(15.0,1.15,1.2),60,0,b+5.55,0);
-  add3(BAG.papan,boxG(9.4,1.45,0.3),60,0,b+5.56,0.0);
-  add3(BAG.lis,boxG(15.0,0.34,1.6),60,0,b+6.25,0);
+  add3(BAG.lis,boxG(15.0,1.15,1.2),60,gy(0),b+5.55,0);
+  add3(BAG.papan,boxG(9.4,1.45,0.3),60,gy(0),b+5.56,0.0);
+  add3(BAG.lis,boxG(15.0,0.34,1.6),60,gy(0),b+6.25,0);
 
-  /* --- pulau pemisah jalur masuk & keluar --- */
-  S3.add(patch3(59.2,-3.2,60.8,6.2,M3.trotoar,0.18,4));
-  /* kanstin dipecah per ruas: satu balok panjang akan melayang di satu ujung
-     karena tanah cluster miring ke barat */
-  for(let yy=-3.0;yy<6.0;yy+=1.6)
-    add3(BAG.lis,boxG(1.7,0.2,1.6),60,yy+0.8,elevAt(60,yy+0.8)+0.2,0);
-  det(DET.semak,60,4.4,b+0.42,0.65,0.8,0.65,0);
-  det(DET.semak,60,1.2,b+0.42,0.65,0.8,0.65,0);
+  /* --- pulau pemisah jalur masuk & keluar, dari gerbang sampai bundaran --- */
+  S3.add(pgy(59.2,-3.2,60.8,3.6,M3.trotoar,0.18,4));
+  for(let d=-3.0;d<3.4;d+=1.6)
+    add3(BAG.lis,boxG(1.7,0.2,1.6),60,gy(d+0.8),elevAt(60,gy(d+0.8))+0.2,0);
+  det(DET.semak,60,gy(2.4),b+0.42,0.65,0.8,0.65,0);
+  det(DET.semak,60,gy(0.8),b+0.42,0.65,0.8,0.65,0);
 
   /* --- jalan umum di depan gerbang: tanpa ini gapura berdiri di tengah
          rumput dan tidak terbaca sebagai pintu masuk perumahan --- */
-  S3.add(patch3(-24,-23,144,-13,M3.aspal,0.06,30));
-  [-13,-23].forEach(function(yy){
-    for(let x=-24;x<144;x+=12)add3(BAG.lis,boxG(12,0.2,0.18),x+6,yy+(yy<-20?-0.05:0.05),elevAt(x+6,yy)+0.14,0);
-    S3.add(patch3(-24,yy<-20?yy-1.4:yy,144,yy<-20?yy:yy+1.4,M3.trotoar,0.17,30));
+  S3.add(pgy(-24,-23,144,-13,M3.aspal,0.06,30));
+  [-13,-23].forEach(function(d){
+    for(let x=-24;x<144;x+=12)
+      add3(BAG.lis,boxG(12,0.2,0.18),x+6,gy(d+(d<-20?-0.05:0.05)),elevAt(x+6,gy(d))+0.14,0);
+    S3.add(pgy(-24,d<-20?d-1.4:d,144,d<-20?d:d+1.4,M3.trotoar,0.17,30));
   });
   for(let x=-20;x<144;x+=6)
-    if(x<50||x>70)add3(BAG.lis,boxG(2.4,0.03,0.16),x,-18,elevAt(x,-18)+0.12,0);
+    if(x<50||x>70)add3(BAG.lis,boxG(2.4,0.03,0.16),x,gy(-18),elevAt(x,gy(-18))+0.12,0);
   /* mulut gerbang menyambung ke jalan umum */
-  S3.add(patch3(54.4,-13,65.6,0,M3.aspal,0.06,10));
+  S3.add(pgy(54.4,-13,65.6,0,M3.aspal,0.06,10));
   [54.4,65.6].forEach(function(x){
-    for(let yy=-13;yy<0;yy+=6.5)add3(BAG.lis,boxG(0.18,0.2,6.5),x,yy+3.25,elevAt(x,yy+3.25)+0.14,0);
+    for(let d=-13;d<0;d+=6.5)
+      add3(BAG.lis,boxG(0.18,0.2,6.5),x,gy(d+3.25),elevAt(x,gy(d+3.25))+0.14,0);
   });
-  for(let i=0;i<5;i++){const yy=-12+i*2.4;                       /* zebra cross */
-    add3(BAG.lis,boxG(0.55,0.03,1.4),57.3,yy,elevAt(57.3,yy)+0.12,Math.PI/2);}
+  for(let i=0;i<5;i++){const d=-12+i*2.4;                      /* zebra cross */
+    add3(BAG.lis,boxG(0.55,0.03,1.4),57.3,gy(d),elevAt(57.3,gy(d))+0.12,Math.PI/2);}
 
-  /* --- garis berhenti --- */
-  add3(BAG.lis,boxG(3.6,0.03,0.3),57.3,-3.9,b+0.12,0);
-  add3(BAG.lis,boxG(3.6,0.03,0.3),62.7,3.9,b+0.12,0);
+  /* --- garis berhenti: masuk di luar palang, keluar di dalam --- */
+  add3(BAG.lis,boxG(3.6,0.03,0.3),62.76,gy(-3.9),b+0.12,0);
+  add3(BAG.lis,boxG(3.6,0.03,0.3),57.24,gy(3.9),b+0.12,0);
 
-  /* --- pos satpam: bangunan kecil beratap limas, menghadap jalur keluar --- */
-  const px=67.6,py=4.6,pb=elevAt(px,py);
+  /* --- pos satpam: menghadap jalur keluar, 6,5 m di dalam gerbang --- */
+  const px=67.6,py=gy(4.6),pb=elevAt(px,py);
   S3.add(patch3(px-2.4,py-2.8,px+2.4,py+2.8,M3.paving,0.06,2));
   add3(BAG.lis,boxG(4.0,0.35,4.6),px,py,pb+0.17,0);
   add3(BAG.w1,boxG(3.4,2.7,4.0),px,py,pb+1.7,0);
   add3(BAG.bingkai,boxG(0.1,1.15,2.4),px-1.75,py,pb+2.05,0);     /* jendela loket */
   add3(BAG.lis,boxG(0.5,0.12,2.6),px-2.0,py,pb+1.42,0);          /* meja loket */
-  add3(BAG.bingkai,boxG(0.95,2.0,0.1),px+0.6,py+2.05,pb+1.35,0); /* pintu */
+  add3(BAG.bingkai,boxG(0.95,2.0,0.1),px+0.6,py-GATE.dir*2.05,pb+1.35,0); /* pintu */
   add3(BAG.lis,boxG(4.6,0.22,5.2),px,py,pb+3.16,0);
   const atapPos=new THREE.Mesh(hipRoofGeo(4.6,5.2,1.4,1.8),M3.atap);
   atapPos.position.copy(w3(px,py,pb+3.27));atapPos.castShadow=true;S3.add(atapPos);
   ridgeBars(BAG.bubungan,px,py,pb+3.31,4.6,5.2,1.4,1.8);
   add3(BAG.papan,boxG(1.6,0.4,0.08),px-1.76,py,pb+2.95,0);       /* papan "POS SATPAM" */
-  /* Kaca loket yang menyala. Pos satpam adalah satu-satunya bangunan yang
-     pasti terang sepanjang malam, dan di mode malam itulah yang memberi
-     tahu penonton bahwa ada orang yang berjaga. */
   const loket=new THREE.Mesh(new THREE.PlaneGeometry(2.3,1.1),M3.kacaNyalaV[1]);
   loket.position.copy(w3(px-1.78,py,pb+2.05));
   loket.rotation.y=-Math.PI/2;loket.visible=false;S3.add(loket);
 
   /* --- bolder & lampu gerbang --- */
-  [56.0,58.4,61.6,64.0].forEach(function(x){det(DET.bolder,x,-6.4,b+0.5,1,1,1,0);});
+  [56.0,58.4,61.6,64.0].forEach(function(x){det(DET.bolder,x,gy(-6.4),b+0.5,1,1,1,0);});
 
-  /* --- palang portal: masuk (kiri) & keluar (kanan) --- */
-  const pMasuk=palang3(55.0,b,1), pKeluar=palang3(65.0,b,-1);
+  /* --- palang portal: masuk (timur) & keluar (barat).
+         Sisi lajurnya mengikuti lalu lintas kiri: yang MASUK bergerak ke
+         arah dalam, jadi kirinya ada di sisi timur. Sebelum gerbang pindah,
+         arah dalam berlawanan dan lajurnya memang bertukar — ini salah satu
+         kejanggalan yang ikut diperbaiki. --- */
+  const pMasuk=palang3(65.0,b,-1), pKeluar=palang3(55.0,b,1);
   S3.add(pMasuk.grp);S3.add(pKeluar.grp);
 
   /* --- kendaraan yang keluar-masuk + satpam penjaga --- */
@@ -1688,50 +1948,60 @@ function gate3(S3){
   return {
     palang:{masuk:pMasuk,keluar:pKeluar},
     jalur:[
-      {p:pMasuk,mobil:mIn, x:57.3, dir: 1, stop:-3.9, y:-26, spd:6.5, fase:'jalan', jeda:0},
-      {p:pKeluar,mobil:mOut,x:62.7, dir:-1, stop: 3.9, y: 30, spd:6.0, fase:'jalan', jeda:4}
+      {p:pMasuk, mobil:mIn,  rute:jalurGerbang(true),  s:0,  spd:6.5, fase:'jalan', jeda:0},
+      {p:pKeluar,mobil:mOut, rute:jalurGerbang(false), s:0,  spd:6.0, fase:'jalan', jeda:4}
     ],
     satpam:guard, sx:px-2.6, sy:py, gerak:0, b:b, loket:loket
   };
+}
+/* Posisi & arah pada panjang lintasan s. */
+function titikJalur(R,s){
+  s=Math.max(0,Math.min(R.total,s));
+  let k=1;while(k<R.cum.length-1&&R.cum[k]<s)k++;
+  const f=(s-R.cum[k-1])/Math.max(0.0001,R.cum[k]-R.cum[k-1]);
+  const a=R.pts[k-1],c=R.pts[k];
+  return {x:a[0]+(c[0]-a[0])*f, y:a[1]+(c[1]-a[1])*f,
+          yaw:Math.atan2(c[0]-a[0],c[1]-a[1])};
 }
 /* Satu langkah animasi gerbang. Dipanggil dari sync3(). */
 function gateTick(dt){
   const G=V3.gate;if(!G||!G.jalur)return;
   const izin={1:S.gate!=='terkunci', '-1':S.gate==='terbuka'};
   let adaAntre=false;
-  G.jalur.forEach(function(L){
-    const boleh=L.dir>0?izin[1]:izin['-1'];
-    const jarak=(L.stop-L.y)*L.dir;          /* >0 = belum sampai garis henti */
+  G.jalur.forEach(function(L,i){
+    const masuk=i===0, boleh=masuk?izin[1]:izin['-1'], R=L.rute;
+    const sisa=R.henti-L.s;                   /* >0 = belum sampai garis henti */
     if(L.fase==='jalan'){
-      if(jarak>0.1)L.y+=L.dir*L.spd*dt;
-      else {L.y=L.stop;L.fase='tunggu';}
+      if(sisa>0.1)L.s+=L.spd*dt;
+      else {L.s=R.henti;L.fase='tunggu';}
     }else if(L.fase==='tunggu'){
       if(!boleh)adaAntre=true;
       if(boleh&&L.p.buka>0.88)L.fase='lewat';
     }else if(L.fase==='lewat'){
-      L.y+=L.dir*L.spd*dt;
-      if((L.stop-L.y)*L.dir<-14)L.fase='pergi';
+      L.s+=L.spd*dt;
+      if(L.s-R.henti>14)L.fase='pergi';
     }else{
-      L.y+=L.dir*L.spd*dt;
-      if(Math.abs(L.y-L.stop)>34){L.jeda-=dt;
-        if(L.jeda<=0){L.y=L.stop-L.dir*26;L.fase='jalan';L.jeda=5+Math.random()*7;}}
+      L.s+=L.spd*dt;
+      if(L.s>=R.total){L.jeda-=dt;
+        if(L.jeda<=0){L.s=0;L.fase='jalan';L.jeda=5+Math.random()*7;}}
     }
     /* palang naik hanya saat ada kendaraan dekat DAN aturan mengizinkan */
-    const dekat=Math.abs(L.y-L.stop)<9&&L.fase!=='pergi';
+    const dekat=Math.abs(L.s-R.henti)<9&&L.fase!=='pergi';
     const target=(dekat&&boleh)?1:0;
     L.p.buka+=(target-L.p.buka)*Math.min(1,dt*3.2);
     L.p.grp.rotation.z=L.p.arah*-L.p.buka*Math.PI*0.48;
-    const yy=L.y,b=elevAt(L.x,yy);
-    L.mobil.position.copy(w3(L.x,yy,b));
-    L.mobil.rotation.y=L.dir>0?0:Math.PI;
+    const t=titikJalur(R,L.s);
+    L.mobil.position.copy(w3(t.x,t.y,elevAt(t.x,t.y)));
+    L.mobil.rotation.y=t.yaw;
   });
   /* satpam: keluar dari pos menghampiri palang saat ada yang tertahan */
-  const t=(adaAntre?1:0);
-  G.gerak+=(t-G.gerak)*Math.min(1,dt*1.6);
-  const gx=G.sx+(64.6-G.sx)*G.gerak, gy=G.sy+(2.2-G.sy)*G.gerak;
-  G.satpam.position.copy(w3(gx,gy,elevAt(gx,gy)));
-  G.satpam.rotation.y=Math.PI*(G.gerak>0.5?1.35:0.75);
-}function trees3(S3){
+  const t2=(adaAntre?1:0);
+  G.gerak+=(t2-G.gerak)*Math.min(1,dt*1.6);
+  const gx=G.sx+(56.4-G.sx)*G.gerak, gy2=G.sy+(gy(2.2)-G.sy)*G.gerak;
+  G.satpam.position.copy(w3(gx,gy2,elevAt(gx,gy2)));
+  G.satpam.rotation.y=Math.atan2(56.4-G.sx,gy(2.2)-G.sy)*(G.gerak>0.5?1:0)+(G.gerak>0.5?0:Math.PI*0.75);
+}
+function trees3(S3){
   const bulat=[],palem=[];
   TREES.forEach(function(t,i){(i%4===3?palem:bulat).push(t);});
   const o=new THREE.Object3D();
@@ -1831,6 +2101,7 @@ function orangAt(x,y,b,ry,sc2){
   det(DET.wGelap,x,y,b,sc2||1,sc2||1,sc2||1,ry);
 }
 function life3(){
+  const BR=boulRange(), bA=BR[0], bB=BR[1];
   /* --- tiang listrik + kabel membentang: ciri jalan perumahan Indonesia --- */
   ROADS.forEach(function(y){
     const yy=y-6.0;let prev=null;
@@ -1893,8 +2164,8 @@ function life3(){
   });
 
   /* --- bangku taman & lapangan --- */
-  [[52.7,54,Math.PI/2],[52.7,58,Math.PI/2],[52.7,116,Math.PI/2],[108,66,0],[112,80,Math.PI/2],
-   [60,24,Math.PI/2],[60,60,Math.PI/2],[26,14,0],[90,14,0]].forEach(function(q){
+  [[52.7,78,Math.PI/2],[52.7,74,Math.PI/2],[52.7,16,Math.PI/2],[108,66,0],[112,52,Math.PI/2],
+   [57.4,gy(26),Math.PI/2],[62.6,72,Math.PI/2],[26,gy(14),0],[90,gy(14),0]].forEach(function(q){
     const b=elevAt(q[0],q[1]);
     det(DET.bangku,q[0],q[1],b+0.45,1,1,1,q[2]);
     [-0.6,0.6].forEach(function(o){
@@ -1909,10 +2180,9 @@ function life3(){
   /* Hidran ditaruh di empat titik: dekat gerbang, di dua ujung jalan, dan di
      sisi barat yang paling rendah. Letaknya memang mengikuti cerita produk —
      kebakaran dan banjir adalah dua skenario utamanya. */
-  [[47.6,36.4],[47.6,96.4],[113,36.4],[6.4,96.4]].forEach(function(q){
-    det(DET.hidran,q[0],q[1],elevAt(q[0],q[1])+0.02,1,1,1,0);
-  });
-  for(let y=20;y<96;y+=12.5){
+  [[47.6,ROADS[0]+6.4],[47.6,ROADS[1]-6.4],[113,ROADS[0]+6.4],[6.4,ROADS[1]-6.4]]
+    .forEach(function(q){det(DET.hidran,q[0],q[1],elevAt(q[0],q[1])+0.02,1,1,1,0);});
+  for(let y=Math.min(bA,bB)+6;y<Math.max(bA,bB)-6;y+=12.5){
     const pb=elevAt(60,y);
     det(DET.potB,60,y,pb+0.4,1,1,1,0);
     det(DET.potBDaun,60,y,pb+0.95,1,1,1,0);
@@ -1921,9 +2191,9 @@ function life3(){
   /* --- jalur potong kompas: bercak aus di rumput. Orang tidak pernah
          berjalan memutar kalau ada jalan lurus, dan rumput di jalur itu
          selalu mati. Letaknya mengikuti arah fasilitas. --- */
-  [[100.2,58,2.6],[100.2,71,2.6],[100.4,86,2.4],[100.4,96,2.4],
-   [52.7,56,2.2],[52.7,60,2.2],[52.7,114,2.2],[101,110,2.4],
-   [60,16,3.0],[60,99,3.0]]
+  [[100.2,74,2.6],[100.2,61,2.6],[100.4,46,2.4],[100.4,36,2.4],
+   [52.7,76,2.2],[52.7,72,2.2],[52.7,18,2.2],[101,22,2.4],
+   [60,gy(16),3.0],[60,33,3.0]]
     .forEach(function(q){det(DET.bercak,q[0],q[1],elevAt(q[0],q[1])+0.04,q[2],1,q[2]*0.8,0);});
   /* bercak di bawah pohon: rumput kalah oleh naungan */
   TREES.forEach(function(t,i){
@@ -1933,7 +2203,7 @@ function life3(){
 
   /* --- gerobak jualan di tepi taman: satu benda, tapi yang paling sering
          ditanyakan penonton karena membuat cluster terasa hidup --- */
-  const wx=52.8,wy=65.5,wb=elevAt(wx,wy);
+  const wx=52.8,wy=66.5,wb=elevAt(wx,wy);
   add3(BAG.papan,boxG(1.9,0.75,0.95),wx,wy,wb+0.95,0);
   add3(BAG.plastik,boxG(1.7,0.5,0.8),wx,wy,wb+1.6,0);   /* kotak kaca gerobak */
   add3(BAG.logam,boxG(0.06,0.9,0.06),wx-0.8,wy,wb+2.2,0);
@@ -1946,35 +2216,34 @@ function life3(){
   det(DET.bercak,wx,wy-0.6,wb+0.05,4.4,1,3.4,0);
 
   /* --- tiang bendera di balai warga --- */
-  const bx=104.6,by2=82.4,bb=elevAt(bx,by2);
+  const bx=104.6,by2=49.6,bb=elevAt(bx,by2);
   add3(BAG.logam,cylG(0.055,0.07,7.4,8),bx,by2,bb+3.7,0);
   add3(BAG.merah,boxG(0.02,0.42,0.64),bx+0.33,by2,bb+7.05,0);
   add3(BAG.lis,boxG(0.02,0.42,0.64),bx+0.33,by2,bb+6.63,0);
   add3(BAG.lis,cylG(0.28,0.3,0.22,10),bx,by2,bb+0.11,0);
 
   /* --- pos ronda + papan nama cluster di gerbang --- */
-  const gb=elevAt(52,8);
-  add3(BAG.kolom,cylG(0.12,0.14,2.3,8),50.4,6.6,gb+1.15,0);
-  add3(BAG.kolom,cylG(0.12,0.14,2.3,8),53.6,6.6,gb+1.15,0);
-  add3(BAG.kolom,cylG(0.12,0.14,2.3,8),50.4,9.8,gb+1.15,0);
-  add3(BAG.kolom,cylG(0.12,0.14,2.3,8),53.6,9.8,gb+1.15,0);
-  add3(BAG.lis,boxG(4.0,0.18,4.0),52,8.2,gb+2.4,0);
+  const gb=elevAt(52,gy(8));
+  [[50.4,6.6],[53.6,6.6],[50.4,9.8],[53.6,9.8]].forEach(function(q){
+    add3(BAG.kolom,cylG(0.12,0.14,2.3,8),q[0],gy(q[1]),gb+1.15,0);
+  });
+  add3(BAG.lis,boxG(4.0,0.18,4.0),52,gy(8.2),gb+2.4,0);
   const atapRonda=new THREE.Mesh(hipRoofGeo(4.2,4.2,1.1,2.1),M3.atap);
-  atapRonda.position.copy(w3(52,8.2,gb+2.5));atapRonda.castShadow=true;
-  add3(BAG.batang,boxG(3.2,0.1,0.45),52,8.2,gb+0.5,0);
-  orangAt(52.8,7.4,gb,Math.PI*0.9);
+  atapRonda.position.copy(w3(52,gy(8.2),gb+2.5));atapRonda.castShadow=true;
+  add3(BAG.batang,boxG(3.2,0.1,0.45),52,gy(8.2),gb+0.5,0);
+  orangAt(52.8,gy(7.4),gb,Math.PI*0.9);
   /* papan nama */
-  add3(BAG.bata,boxG(0.5,2.0,0.5),70.5,2.0,elevAt(70.5,2)+1.0,0);
-  add3(BAG.bata,boxG(0.5,2.0,0.5),76.5,2.0,elevAt(76.5,2)+1.0,0);
-  add3(BAG.papan,boxG(6.6,1.5,0.22),73.5,2.0,elevAt(73.5,2)+2.1,0);
+  add3(BAG.bata,boxG(0.5,2.0,0.5),70.5,gy(2),elevAt(70.5,gy(2))+1.0,0);
+  add3(BAG.bata,boxG(0.5,2.0,0.5),76.5,gy(2),elevAt(76.5,gy(2))+1.0,0);
+  add3(BAG.papan,boxG(6.6,1.5,0.22),73.5,gy(2),elevAt(73.5,gy(2))+2.1,0);
 
   /* --- warga latar: kelompok kecil di tempat-tempat wajar --- */
-  const b1=elevAt(109,62);
-  orangAt(107.5,60.5,b1,Math.PI*0.3);orangAt(108.8,61.8,b1,Math.PI*1.25);
-  const b2=elevAt(109,84);
-  orangAt(108,83,b2,Math.PI*0.1);orangAt(109.4,84.4,b2,Math.PI*1.1);orangAt(110.6,83.2,b2,Math.PI*0.7);
-  orangAt(52.7,56.4,elevAt(52.7,56.4),Math.PI*0.5);
-  orangAt(112,80.8,elevAt(112,80.8),Math.PI*1.6);
+  const b1=elevAt(109,70);
+  orangAt(107.5,71.5,b1,Math.PI*0.3);orangAt(108.8,70.2,b1,Math.PI*1.25);
+  const b2=elevAt(109,48);
+  orangAt(108,49,b2,Math.PI*0.1);orangAt(109.4,47.6,b2,Math.PI*1.1);orangAt(110.6,48.8,b2,Math.PI*0.7);
+  orangAt(52.7,75.6,elevAt(52.7,75.6),Math.PI*0.5);
+  orangAt(112,51.2,elevAt(112,51.2),Math.PI*1.6);
   /* Warga di lorong belakang dan di trotoar depan rumah. Yang lama berdiri
      4 m di depan muka bangunan — di kavling baru itu tepat di atas carport. */
   HL.forEach(function(h,i){
@@ -2003,7 +2272,27 @@ function life3(){
   const cb=new THREE.Mesh(boxG(1.85,0.66,4.3),mat3(0xD8DADF,0.3,{metalness:0.6}));cb.position.y=0.55;cb.castShadow=true;
   const cc=new THREE.Mesh(boxG(1.6,0.56,2.0),mat3(0x1A1F29,0.12,{metalness:0.5}));cc.position.set(0,1.1,-0.25);
   grpC.add(cb);grpC.add(cc);
-  V3.lalu=[{g:grpM,road:ROADS[0],spd:7.5,off:-2.4,t:10},{g:grpC,road:ROADS[1],spd:5.5,off:2.4,t:70}];
+  /* Lintasan kendaraan lewat. Versi lama hanya menaikkan x lalu membungkus
+     dari 120 kembali ke 0 — artinya mobil menembus tembok timur, muncul
+     lagi menembus tembok barat, dan sempat melintas di luar cluster. Jalan
+     di cluster ini memang buntu, jadi yang masuk akal adalah berputar balik
+     di ujung jalan. Lintasannya tertutup dan seluruhnya di atas aspal
+     (jalan selebar 10 m, lajur di ±2,6 m, putar balik di x=6,5 dan 113,5).
+     Arah lajur mengikuti lalu lintas kiri: yang ke timur di sisi utara. */
+  const putar=function(road){
+    const p=[[8,road+2.6],[111,road+2.6]];
+    for(let i=1;i<=5;i++){const a=i/6*Math.PI;
+      p.push([111+Math.sin(a)*2.6, road+Math.cos(a)*2.6]);}
+    p.push([111,road-2.6],[8,road-2.6]);
+    for(let i=1;i<=5;i++){const a=i/6*Math.PI;
+      p.push([8-Math.sin(a)*2.6, road-Math.cos(a)*2.6]);}
+    p.push(p[0].slice());
+    const cum=[0];
+    for(let i=1;i<p.length;i++)cum.push(cum[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
+    return {pts:p,cum:cum,total:cum[cum.length-1],henti:0};
+  };
+  V3.lalu=[{g:grpM,rute:putar(ROADS[0]),spd:7.5,s:10},
+           {g:grpC,rute:putar(ROADS[1]),spd:5.5,s:70}];
   return [grpM,grpC,atapRonda];
 }
 function person3(S3,color,topi){
@@ -2164,7 +2453,10 @@ function build3(){
 
   resetBags();houseVars();V3.aabb={};V3.houses={};
 
-  S3.add(patchVC(patch3(-60,-60,180,200,M3.tanahVC,-0.02,40)));
+  /* Bidang tanah dasar harus lebih luas daripada sawah dan kampung di
+     luar cluster, kalau tidak petak-petak itu melayang di atas kekosongan
+     dan terlihat sebagai pelat yang berhenti begitu saja. */
+  S3.add(patchVC(patch3(-210,-170,350,310,M3.tanahVC,-0.02,46)));
   S3.add(patchVC(patch3(0,0,120,CL.H,M3.rumputVC,0.01,52)));
   street3(S3);
   S3.add(patch3(SALURAN.x0,-4,SALURAN.x1,CL.H+4,M3.air,-0.55,26));
@@ -2174,7 +2466,7 @@ function build3(){
   [[0,0,55,0],[65,0,120,0],[120,0,120,CL.H],[0,CL.H,120,CL.H],[0,0,0,CL.H]]
     .forEach(function(q){wall3(q[0],q[1],q[2],q[3],2.3,0.45);});
   FAC.forEach(function(f){fac3(S3,f);});
-  extra3(S3);cams3(S3);
+  extra3(S3);cams3(S3);luar3(S3);
   S3.add(patch3(JOG[0][0],JOG[0][1]-0.7,JOG[1][0],JOG[1][1]+0.7,M3.jogging,0.07,10));
   S3.add(patch3(JOG[3][0]-0.7,JOG[0][1],JOG[3][0]+0.7,JOG[2][1],M3.jogging,0.07,10));
 
@@ -2182,7 +2474,7 @@ function build3(){
   const pavAll=mergeGeos(PAV);
   if(pavAll){const pm2=new THREE.Mesh(pavAll,M3.paving);pm2.receiveShadow=true;S3.add(pm2);}
 
-  V3.gate=gate3(S3);
+  bundaran3(S3);V3.gate=gate3(S3);
   trees3(S3);lamps3();
   life3().forEach(function(o){S3.add(o);});
 
@@ -2296,14 +2588,10 @@ function sync3(now,dt3){
   (V3.lalu||[]).forEach(function(v){
     v.g.visible=!darurat;
     if(darurat)return;
-    v.t+=dt3*v.spd;
-    const span=132;
-    let x=((v.t%span)+span)%span;
-    const maju=v.spd>6;                       /* motor ke timur, mobil ke barat */
-    const wx=maju?x:(120-x*0.92);
-    const wy=v.road+v.off;
-    v.g.position.copy(w3(wx,wy,elevAt(wx,wy)));
-    v.g.rotation.y=maju?Math.PI/2:-Math.PI/2;
+    v.s=(v.s+dt3*v.spd)%v.rute.total;
+    const t3=titikJalur(v.rute,v.s);
+    v.g.position.copy(w3(t3.x,t3.y,elevAt(t3.x,t3.y)));
+    v.g.rotation.y=t3.yaw;
   });
   /* Arah cahaya ikut siang/malam, dengan hanyutan halus supaya bayangan
      tidak terlihat seperti dipaku. */
@@ -2386,7 +2674,13 @@ function walkStep(dt){
   W.x=Math.max(-CL.cx-8,Math.min(CL.W-CL.cx+8,W.x));
   W.z=Math.max(-CL.cy-8,Math.min(CL.H-CL.cy+8,W.z));
 }
-function walkFromGate(){V3.walk.x=60-CL.cx;V3.walk.z=12-CL.cy;V3.walk.yaw=Math.PI;V3.walk.pitch=-0.04;}
+/* Mode Keliling dimulai di pelataran, menghadap gerbang. Arahnya dihitung
+   dari GATE, bukan ditulis tetap: setelah gerbang pindah, yaw lama membuat
+   pejalan menghadap tembok belakang blok terdepan. */
+function walkFromGate(){
+  V3.walk.x=60-CL.cx;V3.walk.z=gy(20)-CL.cy;
+  V3.walk.yaw=GATE.dir>0?Math.PI:0;V3.walk.pitch=-0.04;
+}
 function focusHouse3(h){
   if(!h)return;
   const f=document.getElementById('follow');

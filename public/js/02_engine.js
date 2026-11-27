@@ -45,7 +45,10 @@ function buildHouses(){
     H[h.id]=h;return h;
   });
 }
-function mkSatpam(){return {x:68.2,y:6.5,path:null,idx:0,speed:2.4,cb:null};}
+/* Pos satpam: 6,5 m di dalam gerbang, di sisi jalur keluar. Ditulis sebagai
+   jarak dari gerbang (gy) supaya ikut berpindah kalau gerbangnya pindah. */
+const POSJAGA={x:68.2,y:gy(6.5)};
+function mkSatpam(){return {x:POSJAGA.x,y:POSJAGA.y,path:null,idx:0,speed:2.4,cb:null};}
 function initState(){
   const prev=S;
   Q.length=0;dirty.clear();
@@ -227,7 +230,11 @@ function doVerify(id,o){
   mark('alerts','ai','sop','timeline');
 }
 function nearSatpam(h){const f=frontPt(h);return Math.hypot(S.sp.x-f[0],S.sp.y-f[1])<6;}
-function routeTo(h){const f=frontPt(h),ry=h.road;const pts=[];if(S.sp.y>8&&Math.abs(S.sp.y-ry)>3){const cy=S.sp.y>72?102:42;pts.push([S.sp.x,cy],[60,cy]);}pts.push([60,ry],[f[0],ry],f);return pts;}
+function routeTo(h){const f=frontPt(h),ry=h.road;const pts=[];
+  /* kalau satpam sudah keluar dari pelataran gerbang, dia naik ke jalan
+     terdekat dulu, baru menyusuri boulevard */
+  if(Math.abs(S.sp.y-GATE.y)>8&&Math.abs(S.sp.y-ry)>3){const cy=nearRoad(S.sp.y);pts.push([S.sp.x,cy],[60,cy]);}
+  pts.push([60,ry],[f[0],ry],f);return pts;}
 function pathLen(p0,pts){let L=0,x=p0.x,y=p0.y;pts.forEach(function(p){L+=Math.hypot(p[0]-x,p[1]-y);x=p[0];y=p[1];});return L;}
 function dispatchSatpam(h,cb){
   if(nearSatpam(h)){if(cb)after(1,cb);return;}
@@ -306,7 +313,8 @@ function closeInc(inc,result,who){
   if(inc.type==='petir'){S.petir=null;}
   HL.forEach(function(h){Object.keys(h.sens).forEach(function(k){const s=h.sens[k];if(s.state==='alert'&&(!inc.house||h.id===inc.house||active().length===0||inc.cluster))s.state='online';});});
   for(let i=Q.length-1;i>=0;i--)if(Q[i].inc===inc.id)Q.splice(i,1);
-  if(inc.house&&inc.type!=='sensor'&&!S.sp.path&&Math.hypot(S.sp.x-68.2,S.sp.y-6.5)>2){const cy=S.sp.y>72?102:42;moveTo(S.sp,[[S.sp.x,cy],[60,cy],[60,6],[68.2,6.5]],4,null);}
+  if(inc.house&&inc.type!=='sensor'&&!S.sp.path&&Math.hypot(S.sp.x-POSJAGA.x,S.sp.y-POSJAGA.y)>2){
+    const cy=nearRoad(S.sp.y);moveTo(S.sp,[[S.sp.x,cy],[60,cy],[60,gy(6)],[POSJAGA.x,POSJAGA.y]],4,null);}
   recompute();applyGate();mark('alerts','timeline','ai','sop','metrics','houses');
 }
 

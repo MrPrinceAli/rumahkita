@@ -82,6 +82,32 @@ ok(run(`CAMS.every(function(c){
   });
 })`),'tidak ada kamera yang berdiri di dalam kavling rumah');
 ok(run('PATOK_AMBANG[0]===0.35&&PATOK_AMBANG[1]===0.65'),'ambang patok warna sesuai mesin banjir');
+
+/* ===================== LETAK GERBANG =====================
+   Gerbang boleh dipindah, tapi hanya lewat konstanta GATE. Yang dijaga:
+   gerbang benar-benar di tepi kawasan, pelatarannya cukup dalam untuk
+   bundaran dan parkir tamu, dan tidak ada koordinat gerbang yang masih
+   ditulis tetap di berkas lain. */
+ok(run('GATE.y===0||GATE.y===CL.H'),'gerbang berada di tepi kawasan');
+ok(run('GATE.dir===1||GATE.dir===-1'),'arah masuk gerbang jelas');
+ok(run('Math.abs(gy(10)-GATE.y)===10'),'gy() mengukur jarak masuk dari gerbang');
+{ /* pelataran: jarak gerbang ke batas belakang deret terdepan */
+  const dalam=run('Math.min.apply(null,ROWS.map(function(R){var f=R.face==="S"?-1:1;return Math.abs(R.cy-f*10.0-GATE.y);}))');
+  ok(dalam>=14,'pelataran gerbang cukup dalam untuk bundaran & parkir tamu ('+dalam.toFixed(1)+' m)');
+}
+ok(run('Math.abs(TK.y0-GATE.y)<20||Math.abs(TK.y1-GATE.y)<20'),'titik kumpul tetap dekat gerbang');
+ok(run('HL.every(function(h){return (h.cy-GATE.y)*GATE.dir>0;})'),'semua rumah berada di dalam, bukan di luar gerbang');
+{ const sc=fs.readFileSync(path.join(dir,'03_scenarios_plus.js'),'utf8');
+  const en=fs.readFileSync(path.join(dir,'02_engine.js'),'utf8');
+  const td=fs.readFileSync(path.join(dir,'12_three.js'),'utf8');
+  ok(!/58\.5/.test(sc)&&/gy\(/.test(sc),'rute warga memakai gy(), bukan koordinat gerbang tetap');
+  ok(/gy\(/.test(en)&&/nearRoad\(/.test(en),'rute satpam memakai gy() dan nearRoad()');
+  ok(/function bundaran3\(/.test(td),'ada bundaran di pelataran gerbang');
+  /* kendaraan harus mengikuti lintasan, bukan menaikkan x lalu membungkus:
+     cara lama membuat mobil menembus tembok timur dan barat */
+  ok(/titikJalur\(/.test(td)&&!/\(\(v\.t%span\)/.test(td),'kendaraan lewat mengikuti lintasan tertutup di atas aspal');
+  ok(/TROTOAR/.test(sc),'pejalan kaki berjalan di trotoar, bukan di badan jalan');
+}
 { /* ambang yang dipakai mesin benar-benar PATOK_AMBANG, bukan angka tertulis */
   const src=fs.readFileSync(path.join(dir,'02_engine.js'),'utf8');
   ok(/PATOK_AMBANG\[0\]/.test(src)&&/PATOK_AMBANG\[1\]/.test(src),
