@@ -50,7 +50,20 @@ for(let t=0;t<130;t+=0.05){run('step(0.05)');
   if(run("HL.some(function(h){return zona(h)==='tinggi'&&h.fld>=1;})"))highHit=true;}
 ok(firstLow!==null,'banjir: zona rendah tergenang (pada detik '+Math.round(firstLow)+')');
 ok(!highHit,'banjir: zona tinggi tidak tergenang');
-ok(run('HL.length')===20,'cluster berisi 20 rumah');
+ok(run('HL.length')===40,'cluster berisi 40 rumah');
+/* Kepadatan kavling. Angka ini yang membuat peta terbaca sebagai perumahan,
+   bukan maket: kavling 8,3 m dengan rumah 6,8-7,3 m menyisakan celah samping
+   sekitar 1 m, dan tembok batas dipakai berdua dengan tetangga. */
+ok(run('COLS.every(function(c,i){return i===0||COLS[i]-COLS[i-1]>=LOTW-0.01||COLS[i]-COLS[i-1]>12;})'),
+   'kavling bersebelahan berjarak tepat selebar kavling');
+ok(run('HL.every(function(h){return h.w*2<LOTW-0.8;})'),'rumah muat di kavling dengan celah samping');
+ok(run('COLS[0]-LOTW/2>0.5&&COLS[COLS.length-1]+LOTW/2<100'),
+   'deret tidak menabrak tembok barat maupun jalur jogging timur');
+/* Semua pagar depan harus berjarak sama dari sumbu jalan. Kalau tidak,
+   ada deret yang pagarnya berdiri di dalam aspal — pernah terjadi, dan
+   hanya ketahuan setelah kamera diturunkan ke ketinggian mata. */
+ok(run('ROWS.every(function(R){var f=R.face==="S"?-1:1;return Math.abs(Math.abs(R.cy+f*9.4-R.road)-6.6)<0.05;})'),
+   'semua pagar depan 6,6 m dari sumbu jalan');
 // NPC: evakuasi ke titik kumpul saat gempa
 run("initState();startGempa()");sim(60,'nyata');
 ok(run("S.npc.filter(function(p){return p.x>=TK.x0-1&&p.x<=TK.x1+1&&p.y<=TK.y1+1;}).length")>=8,'gempa: warga NPC berjalan ke titik kumpul');

@@ -105,7 +105,7 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 | ID | Fitur | Prioritas | Status |
 |---|---|---|---|
 | F-01 | Peta cluster isometrik 2.5D: putar ±45°, zoom, tampilan atas, tur, ikuti insiden | P0 | ✅ |
-| F-02 | Tata letak cluster modern, 20 rumah (§9) | P0 | ✅ |
+| F-02 | Tata letak cluster modern, 40 rumah (§9) | P0 | ✅ |
 | F-03 | Kontur & zona banjir (§9) dengan sakelar "Kontur" | P0 | ✅ |
 | F-04 | Fasilitas umum + warga NPC (§9) | P0 | ✅ |
 | F-05 | Kontrol simulasi: rumah target, 8 skenario, gangguan sistem, kecepatan 1×/2×/4×, jeda, reset | P0 | ✅ |
@@ -294,7 +294,7 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 - Jalur belakang tiap baris: baris "S" di y = cy + 10,5, baris "N" di y = cy − 11.
 - Saluran air di luar tembok barat (x −5…−1).
 
-**20 rumah** (4 blok × 5)
+**40 rumah** (4 blok × 10)
 
 | Blok | cy | Menghadap jalan | Jalan |
 |---|---|---|---|
@@ -406,7 +406,7 @@ garis rambut sebagai pemisah, judul display besar, dan gambar penuh lebar lembar
   titik kecil pada pita skenario dan label cerita, supaya yang menonjol tetap isinya.
 - Gambar diambil dari peta 3D aplikasi sendiri (`public/media/shots/`): aerial, rumah siaga,
   banjir, mode keliling, ditambah tangkapan layar dashboard dan HP.
-- Angka di bagian Angka berasal dari mesin (20 rumah, 12 jenis sensor, batas verifikasi 30 dtk,
+- Angka di bagian Angka berasal dari mesin (40 rumah, 12 jenis sensor, batas verifikasi 30 dtk,
   pelepasan gerbang 120 dtk) dan diberi keterangan bahwa itu keluaran simulasi, bukan data lapangan.
 
 ### 10.1 Dua bahasa
@@ -471,11 +471,18 @@ Mesinnya satu berkas, `public/js/i18n.js`, dimuat paling awal di `index.html` da
   - **Tidak ada dua rumah yang sama (27 Nov 2026).** Tinggi lantai, kedalaman bangunan, kemiringan dan panjang punggungan atap, lebar tritisan, warna plester (6 nada terang), warna genteng (5 nada gelap), lebar carport, kedalaman teras, gaya pagar (3 varian), serta ada-tidaknya menara, tandon, antena, parabola, mobil, motor, jemuran, kursi teras, dan sepeda — semuanya diacak **per rumah dari bibit tetap** (`houseVars()` di 12_three.js, dibibit dari id rumah). Konsekuensinya cluster tampil persis sama di setiap demo, sehingga gladi bersih tetap berarti. Yang sengaja **tidak** divariasikan: lebar rumah dan garis sempadan (9,4 m dari tengah kavling), karena kavling cluster sungguhan memang seragam dan jarak antar kavling di denah ini hanya 14 m.
   - **Tanah tidak rata warna.** Petak rumput besar memakai warna per simpul dari derau nilai tiga lapis, jadi pengulangan tekstur (26×) tidak terbaca dari kamera atas. Di atasnya ditempel **bercak aus** di jalur yang sering dilewati orang, di bawah pohon, di depan pintu, dan di bawah jemuran. Marka jalan panjang, tebal, dan posisinya digoyang sedikit; ditambah tambalan galian dan retak rambut. Semuanya dari bibit tetap, bukan `Math.random()`.
   - **Perabot kecil yang berulang.** Kursi teras, sepeda, antena UHF, kamera area umum di tiang lampu, rambu, hidran, kotak meteran air, pot median, gerobak jualan, tiang bendera balai, dan timbunan pasir-bata di rumah yang sedang direnovasi. Semuanya `InstancedMesh` atau geometri gabungan: tambahan seluruh daftar ini hanya **+15 draw call** (257 → 272) dan tetap 60 fps.
+  - **Kepadatan kavling (27 Nov 2026).** Tata letak lama memakai 20 rumah dengan jarak antar kavling 14 m dan menyisakan lubang selebar 38 m di tengah cluster: lahan terbangunnya hanya 11% dari 15.840 m². Angka itu tidak ada di perumahan mana pun, dan dari kamera atas langsung terbaca sebagai maket. Sekarang **40 rumah** pada kavling 8,3 m (rumah 6,8–7,3 m, celah samping ~1,1 m), enam kavling di barat boulevard dan empat di timur, dengan garis sempadan lurus.
+    - **Tembok batas samping dan belakang di tiap kavling**, tembok samping dipakai berdua dengan tetangga. Ini perubahan yang paling besar efeknya: tanpa tembok batas, deretan rumah terbaca sebagai bangunan yang mengambang di satu hamparan rumput.
+    - Pagar depan membentang selebar kavling, jadi garis pagar satu deret tersambung tanpa putus. Carport pindah ke halaman depan (kavling 8,3 m tidak muat carport di samping rumah), dengan jalan setapak ke pintu di sisi satunya.
+    - Halaman belakang tidak lagi kosong: perkerasan servis, gudang/dapur belakang, tandon tanah pada rumah yang tandonnya tidak di atap, bedeng tanaman menempel tembok, dan jemuran selebar 3,2 m.
+    - Jalur belakang dihitung ulang dari batas kavling dan dijadikan **lorong servis** 2,4 m. Delapan meter di tengah cluster antara blok A dan C, yang dulu rumput kosong, kini lorong di kedua sisi dengan jalur hijau memanjang di tengahnya.
+    - Pelataran gerbang (y = 0..16, lahan di belakang blok B) diisi **parkir tamu** bermarka dengan deretan motor, rambu, dan lampu taman.
+    - Deret rumah dirapatkan ke jalan sampai semua pagar depan berjarak tepat **6,6 m dari sumbu jalan**. Sebelumnya pagar blok A dan D berdiri 0,4 m di dalam aspal.
   - **Kelengkapan cluster (27 Nov 2026).** Saluran air bertutup di kedua sisi jalan dan boulevard, cermin tikungan di empat mulut boulevard, papan penunjuk blok di tiap deret, gardu listrik berpagar, tempat sampah bersama berkanopi, mobil dan motor parkir di pinggir jalan, penghijauan sepanjang trotoar (semak dan pohon kecil berselang), serta pagar besi di atas tembok keliling. Fasilitasnya ikut dilengkapi: marka lapangan basket, bak pasir dan jungkat-jungkit di taman bermain, kursi santai berpayung dan pagar keliling kolam renang, jalur setapak berlampu dan gazebo di taman, papan pengumuman dan deretan kursi di balai warga, tempat wudu berkeran dan rak sandal di musala. Semuanya `InstancedMesh` atau geometri gabungan.
   - **Lapisan pantau (F-31).** Tombol **Pantau** di bilah tampilan (hanya saat peta 3D aktif) menyalakan lapisan pengawasan di atas peta: kisi tanah yang mengikuti kontur, sapuan radar berputar, kerucut jangkauan **kamera area umum** (yang di tiang lampu, bukan kamera rumah), pelat penanda melayang di atas rumah yang bermasalah, denyut sonar dari rumah paling gawat, dan pita berpanah yang menunjukkan jalur tanggapan dari gerbang ke rumah terpilih. Kamera juga berputar pelan sendiri setelah lima detik tidak disentuh, dan berhenti begitu operator menyeret peta.
     - Isi pelat penanda **hanya blok, nomor, dan tingkat status** — sama dengan yang sudah tampil di peta 2D. Tidak ada nama penghuni, tidak ada gambar kamera. Warnanya diambil dari `SC[]` yang sama dengan UI, jadi merah di penanda berarti persis apa yang merah di panel insiden. `tests/view3d.test.cjs` menjaga keduanya.
     - Mode presentasi menyalakan lapisan ini lewat fungsi yang sama dengan tombolnya (`hud3Toggle`), dan mematikannya lagi saat selesai — kecuali operator memang sudah menyalakannya lebih dulu.
-    - Anggaran gambar setelah seluruh penambahan ini: **304 draw call, 251 rb segitiga, 60 fps**, termasuk saat lapisan pantau, mode malam, kebakaran, banjir, dan hujan berjalan bersamaan.
+    - Anggaran gambar setelah seluruh penambahan ini (termasuk 40 rumah): **362 draw call, 347 rb segitiga, 60 fps**, termasuk saat lapisan pantau, mode malam, kebakaran, banjir, dan hujan berjalan bersamaan.
   - **Mode malam (F-30).** Tombol bulan di bar tampilan hanya muncul saat peta 3D aktif. Yang berpindah: arah dan warna cahaya (matahari rendah → bulan), peta lingkungan, kabut, pajanan kamera, lampu jalan (genangan cahaya aditif di aspal, **bukan** 40 PointLight), jendela rumah yang berlistrik dan berpenghuni (tiga suhu warna berbeda), kaca loket pos satpam, dan langit (kubah langit fisik disembunyikan, diganti latar gelap + 700 bintang — shader langit menghasilkan cokelat keruh saat matahari di bawah cakrawala). **Tidak ada keadaan simulasi yang berubah**: jam linimasa, skor, dan aturan tetap apa adanya, dan `tests/view3d.test.cjs` menjaganya.
   - **Gerbang cluster (animasi terikat aturan).** Gapura dua pilar dengan balok lintang dan papan nama, jalur masuk & keluar dipisah pulau, pos satpam beratap limas, jalan umum + zebra cross di depan gerbang. Dua **palang portal** merah-putih dianimasikan **membaca `S.gate`**, bukan berjalan sendiri:
     - `terbuka` → kedua palang melayani kendaraan seperti biasa;
@@ -562,7 +569,7 @@ public/
   css/app.css              gaya dashboard (token diambil dari tokens.css)
   media/shots/*.jpg        tangkapan layar untuk landing page
   js/00_util.js            ikon SVG inline, esc(), rng(seed)
-  js/01_data.js            cluster, 20 rumah, sensor, kontur elev()/zona(), fasilitas, jalan, pohon, lampu, titik kumpul, CCTV jalan
+  js/01_data.js            cluster, 40 rumah (kavling 8,3 m), sensor, kontur elev()/zona(), fasilitas, jalan, pohon, lampu, titik kumpul, CCTV jalan
   js/02_engine.js          state S, penjadwal, insiden, skor, eskalasi, gerbang, skenario inti, akses, step(dt)
   js/03_scenarios_plus.js  darurat medis, kunci pintu milik pemilik, warga NPC
   js/04_ai.js              klien AI: mode, antrean/throttle, hasil rekaman, aiCam/aiRoadCam/aiSummary, Telegram
@@ -763,7 +770,7 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 - Medis C1: penghuni bisa membatalkan dalam 30 dtk (hasil "palsu").
 - Pemilik A3 tidak bisa mengunci pintu B4.
 - Banjir: zona rendah mencapai level ≥ 2, dan zona tinggi tidak pernah ≥ 1.
-- Cluster berisi 20 rumah.
+- Cluster berisi 40 rumah.
 - Gempa dikonfirmasi: ≥ 8 NPC berada di titik kumpul dalam 60 dtk.
 
 **`tests/functions.test.mjs`** (fetch tiruan):
@@ -799,6 +806,7 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 | M7 ✅ | Server Vercel: `lib/handlers.js`, `api/index.js`, uji functions, deploy, isi variabel | `/api/health` OK, mode Langsung diuji dengan kunci Lucif |
 | M8 ✅ | Mode presentasi (F-24), tampilan HP (F-25), perapian 1366×768, rekam layar cadangan | Kriteria terima §21 terpenuhi (kecuali rekam layar cadangan — dibuat manual oleh presenter) |
 | M9 ✅ | Tema terang enterprise + peta 3D (F-26) dengan mode Keliling | 60 fps di Chrome pada 1366×768, peta 2D tetap berfungsi sebagai cadangan |
+| M10 ✅ | Kepadatan kavling nyata (40 rumah), kelengkapan cluster, siang/malam (F-30), lapisan pantau (F-31) | 362 draw call · 347 rb segitiga · 60 fps saat pantau + malam + kebakaran + banjir berjalan bersamaan |
 
 ## 23. Bisnis (bahan deck)
 
