@@ -25,8 +25,8 @@
     <div class="cl"><b id="clName"></b><span class="badge fiktif" data-id-attr="title|Semua nama, alamat, angka, dan kejadian di halaman ini rekaan untuk simulasi." title="Every name, address, number and event on this page is invented for the simulation." data-id="DATA FIKTIF · SIMULASI">FICTIONAL DATA · SIMULATION</span></div>
     <div id="kpis"></div>
     <div class="roles">
-      <button class="btn sm" id="btnPresent" data-act="present" data-id-attr="title|Memutar Cerita 1 lalu Cerita 2 dengan sorotan otomatis" title="Plays Story 1 then Story 2 with automatic highlighting" data-id="Mode presentasi">Presentation mode</button>
-      <button class="btn sm" id="btnFocus" data-act="focus" aria-pressed="false" data-id-attr="title|Sembunyikan panel dan sisakan petanya saja" title="Hide the panels and leave only the map" data-id="Peta saja">Map only</button>
+      <button class="btn sm quiet" id="btnPresent" data-act="present" data-id-attr="title|Memutar Cerita 1 lalu Cerita 2 dengan sorotan otomatis" title="Plays Story 1 then Story 2 with automatic highlighting"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M9 7.5l8 4.5-8 4.5z"/></svg><span data-id="Mode presentasi">Presentation mode</span></button>
+      <button class="btn sm quiet ico" id="btnFocus" data-act="focus" aria-pressed="false" data-id-attr="title|Sembunyikan panel, sisakan petanya saja" title="Hide the panels, leave only the map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H5a1 1 0 0 0-1 1v4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M4 15v4a1 1 0 0 0 1 1h4"/></svg></button>
       <div class="lang seg" role="group" aria-label="Language"><button data-lang="en" aria-pressed="true">EN</button><button data-lang="id" aria-pressed="false">ID</button></div>
       <div class="seg" id="roles" role="group" aria-label="Role">
         <button data-r="satpam" aria-pressed="true" data-id="Satpam">Guard</button>
@@ -44,7 +44,7 @@
       <div class="lab" style="margin-bottom:5px" data-id="Rumah target">Target house</div>
       <select id="tgtSel" style="width:100%;margin-bottom:10px" aria-label="Target house"></select>
       <div class="lab" style="margin-bottom:5px" data-id="Kejadian">Incidents</div>
-      <div class="grid2" id="scBtns">
+      <div class="grid2 tiles" id="scBtns">
         <button class="btn sc" data-sc="maling"></button>
         <button class="btn sc" data-sc="kebakaran"></button>
         <button class="btn sc" data-sc="banjir"></button>
@@ -54,8 +54,8 @@
         <button class="btn sc" data-sc="palsu"></button>
       </div>
       <button class="btn full warn" id="btnMedOk" style="margin-top:8px;display:none"></button>
-      <div class="lab" style="margin:12px 0 5px" data-id="Gangguan sistem">System faults</div>
-      <div class="grid2">
+      <div class="lab" style="margin:14px 0 5px" data-id="Gangguan sistem">System faults</div>
+      <div class="grid2 tiles">
         <button class="btn" id="btnSensor"></button>
         <button class="btn" id="btnNet" aria-pressed="false"></button>
       </div>
@@ -121,8 +121,8 @@
         <button data-v="zout" id="vzout"></button>
         <span class="sep"></span>
         <span class="fps" id="fps3d" style="display:none"></span>
-        <label><input type="checkbox" id="follow" checked> <span data-id="Ikuti insiden">Follow incident</span></label>
-        <label><input type="checkbox" id="kontur" checked> <span data-id="Kontur">Contours</span></label>
+        <label class="tgl" data-id-attr="title|Kamera mengikuti insiden" title="The camera follows the incident"><input type="checkbox" id="follow" checked data-id-attr="aria-label|Kamera mengikuti insiden" aria-label="Camera follows the incident"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3" stroke-linecap="round"/><circle cx="12" cy="12" r="2.1" fill="currentColor" stroke="none"/></svg></label>
+        <label class="tgl" data-id-attr="title|Garis kontur tanah" title="Ground contour lines"><input type="checkbox" id="kontur" checked data-id-attr="aria-label|Garis kontur tanah" aria-label="Ground contour lines"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 16.5c3.4-4.6 6.5-6.9 9-6.9s5.6 2.3 9 6.9"/><path d="M6 20c2.3-2.8 4.3-4.2 6-4.2s3.7 1.4 6 4.2"/><path d="M8.6 12.4C9.8 10.8 10.9 10 12 10s2.2.8 3.4 2.4"/></svg></label>
       </div>
       <div id="band" class="ov" role="status"></div>
       <div id="netband" class="ov" role="status"></div>

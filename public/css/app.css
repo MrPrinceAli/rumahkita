@@ -35,17 +35,22 @@ button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visi
 .brand:hover b{color:var(--pri)}
 .brand b{font-family:var(--disp);font-weight:600;font-size:15px;letter-spacing:-.01em;display:block;line-height:1.15;color:var(--ink)}
 .brand span{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.17em;font-weight:500}
-.cl{display:flex;align-items:center;gap:8px;min-width:0;flex:none;
+/* Nama cluster yang mengalah kalau ruang habis, bukan indikator yang terpotong. */
+.cl{display:flex;align-items:center;gap:8px;min-width:0;flex:0 1 auto;
   padding-left:14px;border-left:1px solid var(--line)}
-.cl b{font-weight:600;color:var(--mute);white-space:nowrap}
+.cl b{font-weight:600;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .badge{font-size:9.5px;font-weight:700;letter-spacing:.1em;padding:4px 8px;border-radius:2px;white-space:nowrap}
 .badge.fiktif{background:var(--waspada-bg);color:var(--waspada);border:1px solid var(--waspada-line)}
-#kpis{display:flex;gap:7px;margin-left:auto;align-items:center;flex-wrap:nowrap;min-width:0;overflow:hidden}
-.kpi{display:flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--line-2);
-  border-radius:2px;background:var(--surface);white-space:nowrap;font-size:12px;color:var(--mute)}
-.kpi i{width:8px;height:8px;border-radius:50%;display:inline-block}
-.kpi b{font-family:var(--mono);font-weight:700;color:var(--ink)}
-.kpi.clk{font-family:var(--mono);color:var(--ink);background:var(--surface)}
+/* Indikator dibiarkan telanjang: tanpa kotak, tanpa isian, hanya dipisah
+   jarak. Sebelumnya tiap butir punya tepinya sendiri sehingga kepala halaman
+   terbaca sebagai deretan tombol, padahal tidak satu pun bisa ditekan. */
+#kpis{display:flex;gap:18px;margin-left:auto;align-items:center;flex-wrap:nowrap;flex:none}
+.kpi{display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:12px;color:var(--mute)}
+.kpi i{width:7px;height:7px;border-radius:50%;display:inline-block;flex:none}
+.kpi b{font-family:var(--mono);font-weight:600;color:var(--ink)}
+.kpi.clk{font-family:var(--mono);color:var(--ink);font-size:12.5px}
+.kpi.lv{gap:13px}
+.kpi.lv>span{display:flex;align-items:center;gap:5px}
 .kpi .ic{color:var(--dim)}
 .roles{display:flex;align-items:center;gap:8px;flex:none}
 
@@ -83,7 +88,14 @@ input[type=password],input[type=text]{width:100%}
   transition:background .18s,border-color .18s,color .18s}
 .btn:hover:not(:disabled){background:var(--surface-2);border-color:var(--ink);color:var(--ink)}
 .btn:disabled{opacity:.45;background:var(--surface-2)}
-.btn.sm{padding:5px 10px;font-size:12px}
+.btn.sm{padding:6px 10px;font-size:12px}
+/* Tombol pembantu di kepala halaman dibuat tenang: tanpa tepi, tanpa isian.
+   Satu-satunya yang berisi hitam di sana adalah peran yang sedang aktif. */
+.btn.quiet{border-color:transparent;background:none;color:var(--mute)}
+.btn.quiet:hover:not(:disabled){background:var(--surface-3);border-color:transparent;color:var(--ink)}
+.btn.quiet svg{width:15px;height:15px;flex:none}
+.btn.ico{padding:6px;width:30px;justify-content:center}
+.btn.quiet[aria-pressed=true]{background:var(--ink);color:#fff}
 .btn.full{width:100%}
 .btn.danger{background:var(--darurat-bg);border-color:var(--darurat-line);color:var(--darurat)}
 .btn.danger:hover:not(:disabled){background:#FDE4E4;border-color:var(--darurat);color:var(--darurat)}
@@ -100,6 +112,15 @@ input[type=password],input[type=text]{width:100%}
 .sc[data-sc=gempa] .ic{color:var(--waspada)}
 .sc[data-sc=petir] .ic{color:var(--vio)}
 .sc[data-sc=medis] .ic{color:var(--aman)}
+
+/* Petak kejadian dan gangguan: garis rambut sebagai pemisah, bukan sembilan
+   kotak bertumpuk. Yang ditekan tetap tombol yang sama. */
+.tiles{gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.tiles>.btn{border:0;border-radius:0;background:none;padding:10px 9px;font-weight:500;color:var(--ink-2)}
+.tiles>.btn:nth-child(odd){border-right:1px solid var(--line)}
+.tiles>.btn:nth-child(n+3){border-top:1px solid var(--line)}
+.tiles>.btn:hover:not(:disabled){background:var(--surface-2);border-color:var(--line);color:var(--ink)}
+.tiles>.btn[aria-pressed=true]{background:var(--surface-3);color:var(--ink)}
 
 .row{display:flex;align-items:center;gap:8px}
 .row.sp{justify-content:space-between}
@@ -119,20 +140,28 @@ input[type=range]{width:100%;accent-color:var(--pri-600)}
 #map.drag{cursor:grabbing}
 #map3d{position:absolute;inset:0}
 /* Penanda fps peta 3D: hijau wajar, merah kalau laptop presentasi kewalahan. */
-#views .fps{font-family:var(--mono);font-size:11px;color:var(--aman);padding:0 6px;white-space:nowrap}
-#views .fps.low{color:var(--darurat);font-weight:700}
+#views .fps{font-family:var(--mono);font-size:11px;color:var(--dim);padding:0 5px;white-space:nowrap}
+#views .fps.low{color:var(--darurat);font-weight:600}
 /* Kontur hanya berlaku pada peta 2D. */
 body.v3d #views label:last-of-type{display:none}
 .ov{position:absolute;background:rgba(255,255,255,.95);border:1px solid var(--line-2);
   border-radius:var(--r);backdrop-filter:blur(8px);box-shadow:var(--sh-2)}
-#views{left:12px;top:12px;display:flex;gap:3px;padding:4px;align-items:center}
-#views button{display:flex;align-items:center;gap:6px;padding:5px 9px;border-radius:2px;
-  font-weight:500;font-size:12px;color:var(--mute);transition:background .18s,color .18s}
+/* Bilah tampilan: ikon saja di semua lebar layar. Labelnya membuat bilah ini
+   selebar 540 px dan mendesak peta; judulnya tetap ada di atribut title. */
+#views{left:12px;top:12px;display:flex;gap:2px;padding:4px;align-items:center}
+#views button span,#views .fps{display:none}
+body.v3d #views .fps{display:inline}
+#views button,#views .tgl{display:grid;place-items:center;width:30px;height:28px;border-radius:2px;
+  color:var(--mute);cursor:pointer;transition:background .18s,color .18s}
+#views .tgl input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#views .tgl svg{width:16px;height:16px}
+#views .tgl:hover{background:var(--surface-3);color:var(--ink)}
+#views .tgl:has(:checked){background:var(--ink);color:#fff}
+#views .tgl:has(:focus-visible){outline:2px solid var(--pri-600);outline-offset:2px}
 #views button:hover{background:var(--surface-3);color:var(--ink)}
 #views button[aria-pressed=true]{background:var(--ink);color:#fff}
 #views .sep{width:1px;height:18px;background:var(--line-2);margin:0 3px}
-#views label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--mute);padding:0 6px;cursor:pointer}
-#views input[type=checkbox]{accent-color:var(--pri-600);width:14px;height:14px}
+#views .sep+.tgl{margin-left:2px}
 #legend{left:12px;bottom:12px;padding:9px 12px;font-size:11.5px;color:var(--mute);
   display:flex;gap:14px;flex-wrap:wrap;max-width:60%}
 #legend span{display:flex;align-items:center;gap:5px;white-space:nowrap}
@@ -146,7 +175,7 @@ body.v3d #views label:last-of-type{display:none}
 #legend b{color:var(--ink-2)}
 /* petunjuk gerakan: hanya tampil saat peta 3D aktif, karena peta 2D
    memakai tombol putar di bilah tampilan, bukan klik kanan */
-#legend .hint{display:none;color:var(--dim);border-left:1px solid var(--line-2);padding-left:14px}
+#legend .hint{display:none;color:var(--dim);font-size:11px;flex-basis:100%;padding-top:2px}
 body.v3d #legend .hint{display:inline}
 #gatebox{right:12px;top:12px;padding:10px 13px;min-width:234px}
 #gatebox .gs{font-family:var(--disp);font-weight:600;letter-spacing:-.01em;font-size:17px;margin:2px 0 3px}
@@ -209,7 +238,7 @@ body.v3d #legend .hint{display:inline}
 .inc:hover{background:var(--surface-2)}
 /* Terpilih ditandai tepi hitam, bukan isian berwarna, supaya warna di panel
    ini tetap hanya berarti status insiden. */
-.inc.sel{background:var(--surface);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.inc.sel{background:var(--surface);border-color:var(--ink)}
 .inc .hd{display:flex;align-items:center;gap:7px;font-weight:600;color:var(--ink)}
 .inc .sub{font-size:11.5px;color:var(--mute);margin:4px 0 7px}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:2.5px 7px;
@@ -224,8 +253,9 @@ body.v3d #legend .hint{display:inline}
 
 /* ---------- tab kanan ---------- */
 #tabs{display:flex;border-bottom:1px solid var(--line-2);flex:none;background:var(--surface);padding:0 6px}
-#tabs button{flex:1;padding:11px 4px;font-weight:500;font-size:12px;color:var(--dim);
-  border-bottom:1.5px solid transparent;transition:color .18s,border-color .18s}
+#tabs button{flex:1;padding:11px 2px;font-weight:500;font-size:11.5px;letter-spacing:-.01em;
+  color:var(--dim);white-space:nowrap;border-bottom:1.5px solid transparent;
+  transition:color .18s,border-color .18s}
 #tabs button:hover{color:var(--ink-2)}
 #tabs button[aria-selected=true]{color:var(--pri);border-bottom-color:var(--pri-600)}
 #tabbody{flex:1;overflow:auto;padding:14px;min-height:0;background:var(--surface)}
@@ -272,7 +302,7 @@ table.rules th{color:var(--dim);font-weight:600;font-size:10px;text-transform:up
 #drawer .dt{display:flex;align-items:center;justify-content:space-between;gap:8px}
 #drawer .dt h3{font-family:var(--disp);font-weight:600;font-size:18px;letter-spacing:-.02em;color:var(--ink)}
 #dtabs{display:flex;border-bottom:1px solid var(--line-2);padding:0 6px}
-#dtabs button{flex:1;padding:10px 2px;font-size:12px;font-weight:500;color:var(--dim);
+#dtabs button{flex:1;padding:10px 2px;font-size:11.5px;font-weight:500;color:var(--dim);white-space:nowrap;
   border-bottom:1.5px solid transparent;transition:color .18s,border-color .18s}
 #dtabs button:hover{color:var(--ink-2)}
 #dtabs button[aria-selected=true]{color:var(--pri);border-bottom-color:var(--pri-600)}
@@ -300,8 +330,11 @@ table.rules th{color:var(--dim);font-weight:600;font-size:10px;text-transform:up
 .sw input{accent-color:var(--pri-600);width:17px;height:17px}
 
 /* ---------- BMKG ---------- */
-.bm{border:1px solid var(--line-2);border-radius:var(--r);background:var(--surface);
-  padding:11px 12px;margin-bottom:9px;font-size:12px;color:var(--ink-2)}
+/* Di dalam panel yang sudah punya tepi, kartu bertepi menjadi kotak di dalam
+   kotak. Cukup garis rambut sebagai pemisah. */
+.bm{border:0;border-top:1px solid var(--line);border-radius:0;background:none;
+  padding:11px 0 2px;margin-bottom:0;font-size:12px;color:var(--ink-2)}
+.bm:first-child{border-top:0;padding-top:2px}
 .bm h6{font-size:10px;text-transform:uppercase;letter-spacing:.13em;color:var(--dim);margin-bottom:8px;
   display:flex;align-items:center;gap:6px;justify-content:space-between;font-weight:600}
 .bm .src{font-size:9px;font-weight:600;letter-spacing:.09em;padding:2.5px 6px;border-radius:2px}
@@ -327,10 +360,7 @@ table.rules th{color:var(--dim);font-weight:600;font-size:10px;text-transform:up
 .shot{width:100%;border-radius:var(--r-sm);border:1px solid var(--line-2);display:block;margin:7px 0}
 
 /* ===================== MODE PRESENTASI (F-24) ===================== */
-/* Dibuat bergaris, bukan hitam pekat, supaya di kepala halaman hanya ada satu
-   blok hitam sekaligus: peran yang sedang aktif. */
-#btnPresent{flex:none;white-space:nowrap;background:var(--surface);border-color:var(--line-2);color:var(--ink)}
-#btnPresent:hover:not(:disabled){background:var(--surface-2);border-color:var(--ink);color:var(--ink)}
+#btnPresent{flex:none;white-space:nowrap}
 body.present #btnPresent{display:none}
 #present{display:none;left:12px;right:12px;bottom:12px;padding:14px 18px;
   background:rgba(255,255,255,.97);border-color:var(--ink);box-shadow:var(--sh-3);z-index:4}
@@ -397,6 +427,9 @@ body.present #gatebox{top:12px;bottom:auto}
   #floodmeter{top:164px}
 }
 @media (max-width:1520px){.kpi.ai{display:none}}
+/* Di bawah 1560 px label indikator insiden menyusut jadi ikon dan angka,
+   supaya nama cluster tidak yang dikorbankan. */
+@media (max-width:1560px){#kpis .kpi .t{display:none}}
 @media (max-width:1380px){#kpis .kpi:not(.clk):not(:nth-child(2)){display:none}}
 
 /* ---------- tablet (900–1180 px) ---------- */
@@ -447,7 +480,10 @@ body.present #gatebox{top:12px;bottom:auto}
   body.mob #mapwrap{height:100%;min-height:0;border-bottom:0}
   body.mob #alerts{max-height:none}
 
-  body.mob #views{left:8px;top:8px;right:8px;flex-wrap:wrap;gap:3px}
+  /* fps hanya berguna saat menguji di laptop presentasi; di HP ia memaksa
+     bilah tampilan pecah jadi dua baris */
+  body.mob #views{left:8px;top:8px;right:8px;flex-wrap:wrap;gap:2px}
+  body.mob #views .fps{display:none!important}
   body.mob #gatebox{right:8px;left:8px;bottom:8px;top:auto;min-width:0}
   body.mob #floodmeter{right:8px;left:8px;top:auto;bottom:96px;width:auto}
   body.mob #legend{display:none}
@@ -510,9 +546,9 @@ body.present #gatebox{top:12px;bottom:auto}
   /* panel mengambang */
   /* pakai pemilih id, karena #right di atas sudah menetapkan position:relative
      dan pemilih kelas akan kalah spesifik */
-  #left,#right,#bottom{position:fixed;z-index:20;background:rgba(255,255,255,.93);
-    backdrop-filter:blur(18px) saturate(1.08);border:1px solid var(--line-2);
-    border-radius:var(--r);box-shadow:0 10px 30px rgba(17,17,19,.08);
+  #left,#right,#bottom{position:fixed;z-index:20;background:rgba(255,255,255,.90);
+    backdrop-filter:blur(22px) saturate(1.1);border:1px solid rgba(17,17,19,.09);
+    border-radius:var(--r);box-shadow:0 6px 22px rgba(17,17,19,.06);
     transition:opacity .18s,transform .18s}
   #left{left:var(--gap);top:calc(var(--topH) + var(--gap));width:var(--pL);
     max-height:calc(100vh - var(--topH) - var(--gap)*2);overflow:auto;padding:14px}
@@ -567,7 +603,7 @@ body.present #gatebox{top:12px;bottom:auto}
     left:var(--gap);right:var(--gap)}
   body.focus #toast{bottom:calc(var(--gap) + 52px)}
   body.focus #present{bottom:var(--gap)}
-  #btnFocus[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+  #btnFocus[aria-pressed=true]{background:var(--ink);color:#fff}
 
   /* ruang sempit: panel menyusut lebih dulu, peta tetap penuh */
   @media (max-width:1400px){:root{--pL:258px; --pR:352px; --botH:184px}}

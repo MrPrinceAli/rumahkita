@@ -45,8 +45,8 @@ function renderKpis(){
   const act=visibleIncs().filter(function(i){return !i.closed;});
   const cnt=[0,0,0,0];HL.forEach(function(h){cnt[h.lvl]++;});
   $('kpis').innerHTML='<span class="kpi clk">'+ic('clock',14)+clock()+'</span>'+
-    '<span class="kpi">'+ic('bell',14)+lbl('Insiden aktif','Active incidents')+' <b>'+act.length+'</b></span>'+
-    SC.map(function(s,i){return '<span class="kpi" title="'+s.n+'"><i style="background:'+s.c+'"></i><b>'+cnt[i]+'</b></span>';}).join('')+
+    '<span class="kpi">'+ic('bell',14)+'<span class="t">'+lbl('Insiden aktif','Active incidents')+'</span> <b>'+act.length+'</b></span>'+
+    '<span class="kpi lv">'+SC.map(function(s,i){return '<span title="'+s.n+'"><i style="background:'+s.c+'"></i><b>'+cnt[i]+'</b></span>';}).join('')+'</span>'+
     '<span class="kpi ai" title="Mode lapisan AI'+(AI.avail&&AI.avail.model?' · model '+AI.avail.model:'')+'">'+ic('chip',14)+(AI.mode==='live'?'Astra <b style="color:var(--aman)">'+lbl('LANGSUNG','LIVE')+'</b>':'Astra <b style="color:var(--waspada)">'+lbl('PUTAR ULANG','REPLAY')+'</b>')+'</span>';
 }
 function renderRoles(){
