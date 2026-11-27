@@ -13,26 +13,26 @@ const CAM={a:Math.PI/4,ta:Math.PI/4,k:6,tk:6,px:0,py:0,tpx:0,tpy:0,q:0.5,tq:0.5,
    di fungsi gambar, supaya temanya bisa diubah di satu tempat.
    ==================================================================== */
 const MAPC={
-  bg0:'#FFFFFF', bg1:'#F1F5FA',                 /* gradien latar kanvas */
-  luar:'#E4EBF3',                                /* tanah di luar tembok */
-  tanah:'#E7EEF6', tanahTepi:'#B9CBDF',          /* kavling dalam cluster */
-  jalan:'#FAFCFE', jalanBelakang:'#F2F5F9',      /* aspal & jalur belakang */
-  marka:'rgba(100,116,139,.45)',                 /* marka putus-putus */
+  bg0:'#FFFFFF', bg1:'#F3F3EF',                 /* gradien latar kanvas */
+  luar:'#E6E6E0',                                /* tanah di luar tembok */
+  tanah:'#EDEDE7', tanahTepi:'#C6C6BD',          /* kavling dalam cluster */
+  jalan:'#FAFAF7', jalanBelakang:'#F1F1EC',      /* aspal & jalur belakang */
+  marka:'rgba(110,110,104,.45)',                 /* marka putus-putus */
   air:'rgba(147,197,253,.70)', airTepi:'rgba(37,99,235,.55)',
   banjir:'37,99,235',                            /* genangan (alpha dinamis) */
   zonaRendah:'rgba(37,99,235,.07)',
-  konturUtama:'rgba(37,99,235,.45)', konturTipis:'rgba(100,116,139,.22)',
-  konturLabel:'rgba(71,85,105,.75)',
+  konturUtama:'rgba(37,99,235,.45)', konturTipis:'rgba(110,110,104,.24)',
+  konturLabel:'rgba(85,85,80,.75)',
   tekstZonaRendah:'rgba(29,78,216,.85)', tekstZonaTinggi:'rgba(15,118,110,.85)',
-  tembok:'rgba(203,213,225,.75)', tembokTepi:'rgba(100,116,139,.55)',
+  tembok:'rgba(206,206,197,.75)', tembokTepi:'rgba(110,110,104,.55)',
   kumpul:'rgba(13,148,136,.10)', kumpulTepi:'rgba(13,148,136,.55)', kumpulTeks:'#0F766E',
-  dindingTepi:'rgba(30,41,59,.55)',              /* garis tepi massa bangunan */
-  atap:[150,166,186],                            /* atap rumah tanpa insiden */
-  atapTepi:'rgba(30,41,59,.65)',
-  kacaTerang:[252,211,145], kacaGelap:[203,220,240], /* jendela nyala / padam */
+  dindingTepi:'rgba(32,32,36,.55)',              /* garis tepi massa bangunan */
+  atap:[156,156,150],                            /* atap rumah tanpa insiden */
+  atapTepi:'rgba(32,32,36,.65)',
+  kacaTerang:[252,211,145], kacaGelap:[210,212,206], /* jendela nyala / padam */
   kayu:[176,137,101],
-  carport:'rgba(226,232,240,.95)', carportTepi:'rgba(100,116,139,.55)',
-  carportTiang:'rgba(100,116,139,.6)',
+  carport:'rgba(230,230,224,.95)', carportTepi:'rgba(110,110,104,.55)',
+  carportTiang:'rgba(110,110,104,.6)',
   pos:[191,219,254], posTepi:[37,99,235],
   cctv:'#2563EB', cctvAktif:'#D97706',
   pohonBatang:'#8D7566', pohonDaun:'#A8CEB4', pohonTepi:'rgba(22,101,52,.35)', pohonKilau:'rgba(255,255,255,.5)',

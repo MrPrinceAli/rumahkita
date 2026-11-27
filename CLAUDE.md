@@ -25,8 +25,19 @@ Baca §5 (prinsip) dan §7 (aturan) sebelum mengubah logika.
 - Tanpa build, tanpa framework. `public/js/*.js` adalah **skrip klasik** yang dimuat berurutan (00 → 09) dan berbagi scope global. Jangan ubah ke ES module kecuali seluruh proyek dipindah sekaligus.
 - State utama: `S` (02_engine.js). Rumah: `H[id]` dan `HL[]`. Penjadwal waktu simulasi: `after()` / `incAfter()`. Langkah waktu: `step(dt)`.
 - UI digambar ulang lewat `mark('key')` lalu `flushUI()`. Peta (canvas) digambar setiap frame.
-- **Tema terang.** Warna hanya lewat token: `:root` di `public/css/app.css` untuk UI, `MAPC` di `07_render.js` untuk peta. Jangan tulis warna langsung di fungsi gambar. Warna status (`SC[]` di 02_engine.js) dipakai UI **dan** peta sekaligus — mengubahnya berdampak ke dua tempat, dan `SC[].c` harus tetap kontras ≥ 4.5:1 di atas putih.
-- Selalu pakai `setHTML(el, html)` (08_ui.js) untuk panel yang punya tombol. Fungsi ini mencegah klik hilang karena DOM diganti setiap 250 ms. Angka berjalan memakai atribut `data-dl` / `data-st`, yang diisi `updateLive()`.
+- **Tema terang, gaya editorial.** Dashboard dan landing page memakai satu bahasa visual:
+  kertas abu hangat, panel putih, garis rambut, sudut 2–3 px, nyaris tanpa bayangan, dan
+  tipografi display (`--disp`, Instrument Sans) untuk angka besar dan judul. **Aksi utama
+  memakai hitam, bukan biru** (`--pri`), dan warna hanya dipakai untuk status, supaya satu
+  warna hanya punya satu arti. Warna hanya lewat token: `:root` di `public/css/tokens.css`
+  untuk permukaan dan teks, `MAPC` di `07_render.js` untuk peta 2D. Jangan tulis warna langsung di fungsi gambar. Warna status (`SC[]` di 02_engine.js) dipakai UI **dan** peta sekaligus — mengubahnya berdampak ke dua tempat, dan `SC[].c` harus tetap kontras ≥ 4.5:1 di atas putih.
+- **Overlay peta punya jalur sendiri.** Bilah tampilan di kiri atas, pita status di bawahnya,
+kartu gerbang dan meter banjir di kanan. Bilah itu melebar ~130 px saat mode 3D aktif, jadi
+labelnya disembunyikan di bawah 1600 px (3D) dan 1520 px (semua mode), dan di bawah 1400 px
+kartu gerbang turun satu jalur. Kalau menambah tombol di bilah itu, periksa ulang pada 1366,
+1440, dan 1512 px.
+
+Selalu pakai `setHTML(el, html)` (08_ui.js) untuk panel yang punya tombol. Fungsi ini mencegah klik hilang karena DOM diganti setiap 250 ms. Angka berjalan memakai atribut `data-dl` / `data-st`, yang diisi `updateLive()`.
 - Event memakai delegasi lewat atribut `data-act` di `09_main.js`.
 - `10_present.js` (mode presentasi), `11_mobile.js` (tampilan HP < 900 px), dan `12_three.js` (peta 3D) dimuat setelah `09_main.js`. Keduanya mendaftarkan renderer-nya sendiri ke `RENDER` dan **tidak boleh** punya jalur khusus di mesin: mode presentasi hanya memanggil fungsi yang juga dipakai operator manusia (`startMaling`, `doVerify`, `setRole`, `setView`). Menambah babak? Tambahkan juga uji di `tests/present.test.cjs`.
 - **Peta 3D (`12_three.js`).** Satu-satunya dependensi pihak ketiga: Three.js dari CDN, versi dipatok, dimuat sebagai ES module di akhir `index.html`. Aturannya keras: modul ini **hanya menggambar** `S`/`H`/`HL` — jangan pernah menulis ke state simulasi dari sini, dan jangan menyalin data denah (pakai `HD`/`ROWS`/`FAC`/`TREES`/`LAMPS`/`elev()` yang sudah ada). Peta 2D **tidak boleh dihapus**: ia jaring pengaman kalau WebGL/CDN gagal saat lomba. `tests/view3d.test.cjs` menjaga semua batasan ini.

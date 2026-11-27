@@ -1,27 +1,33 @@
 /* Token warna & tipografi RumahKita — dipakai bersama oleh landing page
-   (index.html) dan dashboard simulasi (app.html). Ubah di sini saja. */
+   (index.html) dan dashboard simulasi (app.html). Ubah di sini saja.
+
+   Permukaannya kertas abu hangat, bukan biru muda, supaya dashboard dan
+   landing page terbaca sebagai satu produk. Warna status tetap berwarna
+   karena membawa arti, dan nilainya harus sama dengan SC[] di 02_engine.js
+   yang dipakai UI sekaligus peta. */
 :root{
   /* permukaan */
-  --bg:#F3F6FB;           /* latar aplikasi */
+  --bg:#E9E9E4;           /* latar aplikasi (kertas) */
   --surface:#FFFFFF;      /* kartu & panel */
-  --surface-2:#F8FAFC;    /* panel sekunder */
-  --surface-3:#EFF4FA;    /* isian kalem (track, segmen) */
+  --surface-2:#F7F7F4;    /* panel sekunder */
+  --surface-3:#EDEDE8;    /* isian kalem (track, segmen) */
 
   /* garis */
-  --line:#E6EDF5;         /* pemisah halus */
-  --line-2:#D3DFEC;       /* tepi komponen */
+  --line:#ECECE7;         /* pemisah halus */
+  --line-2:#DCDCD6;       /* tepi komponen */
 
   /* teks (rasio kontras terhadap putih) */
-  --ink:#0F172A;          /* teks utama      15.4:1 */
-  --ink-2:#1E293B;        /* judul sekunder  13.6:1 */
-  --mute:#475569;         /* teks pendukung   7.5:1 */
-  --dim:#64748B;          /* label mikro      4.8:1 */
+  --ink:#111113;          /* teks utama      17.6:1 */
+  --ink-2:#34343A;        /* judul sekunder  11.4:1 */
+  --mute:#5E5E66;         /* teks pendukung   7.0:1 */
+  --dim:#74747C;          /* label mikro      5.0:1 */
 
-  /* biru */
-  --pri:#1E40AF;          /* primer           8.6:1 */
-  --pri-600:#2563EB;
-  --pri-500:#3B82F6;
-  --pri-soft:#EFF6FF;
+  /* aksi utama: hitam, bukan biru. Biru disimpan untuk status informasi
+     (banjir, cuaca) supaya satu warna hanya punya satu arti. */
+  --pri:#111113;          /* primer          17.6:1 */
+  --pri-600:#111113;      /* cincin fokus & garis bawah tab */
+  --pri-500:#5A5A62;      /* tepi komponen aktif */
+  --pri-soft:#F1F1ED;     /* isian terpilih */
 
   /* status */
   --aman:#0F766E;    --aman-bg:#EFFBF8;    --aman-line:#A7E3DA;
@@ -31,12 +37,14 @@
   --info:#2563EB;    --info-bg:#EFF6FF;    --info-line:#BFDBFE;
   --vio:#6D28D9;     --vio-bg:#F5F3FF;     --vio-line:#D6CCFB;
 
-  /* elevasi tipis */
-  --sh-1:0 1px 2px rgba(15,23,42,.04);
-  --sh-2:0 1px 3px rgba(15,23,42,.07), 0 1px 2px rgba(15,23,42,.04);
-  --sh-3:0 4px 16px rgba(15,23,42,.10), 0 1px 3px rgba(15,23,42,.06);
+  /* elevasi: nyaris rata. Bayangan hanya untuk benda yang mengambang di
+     atas kanvas peta, karena di sana garis saja tidak cukup terbaca. */
+  --sh-1:none;
+  --sh-2:0 1px 2px rgba(17,17,19,.05);
+  --sh-3:0 6px 22px rgba(17,17,19,.10);
 
-  --r:10px; --r-sm:8px;
+  --r:3px; --r-sm:2px;
   --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
   --sans:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --disp:"Instrument Sans",Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
 }

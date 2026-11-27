@@ -374,7 +374,12 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 - Kotak centang: "Ikuti insiden" (kamera mendekat ke rumah insiden) dan "Kontur".
 - Efek: hujan, kilat, guncangan layar saat gempa, api/asap di atap, sirine berkedip, air banjir per petak 4×4 m.
 
-## 10. Tata letak UI (desktop, tema terang "enterprise minimalis")
+## 10. Tata letak UI (desktop, tema terang editorial)
+
+Sejak 27 Nov 2026 dashboard memakai bahasa visual yang sama dengan landing page:
+kertas abu hangat, panel putih, garis rambut, sudut hampir tajam, nyaris tanpa bayangan,
+dan tipografi display untuk angka besar. Aksi utama hitam, warna hanya untuk status.
+Yang berubah hanya tampilannya; tata letak tiga kolom, komponen, dan logikanya tetap.
 
 ### 10.0 Landing page
 
