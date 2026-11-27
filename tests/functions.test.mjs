@@ -26,4 +26,22 @@ process.env.AI_API_KEY='k';process.env.DEMO_PASSCODE='p';
 let rr=await api.fetch(new Request('https://x/api?path=health'));ok(rr.status===200&&(await rr.json()).host==='vercel','router: /api/health (lewat rewrite ?path=)');
 rr=await api.fetch(new Request('https://x/api/health'));ok(rr.status===200,'router: /api/health (path langsung)');
 rr=await api.fetch(new Request('https://x/api?path=hapus'));ok(rr.status===404,'router: rute tak dikenal → 404');
+// URL bersih: dashboard disajikan di /app, bukan /app.html
+{
+  const fs=await import('node:fs'), path=await import('node:path');
+  const url=await import('node:url');
+  const dir=path.dirname(url.fileURLToPath(import.meta.url));
+  const vc=JSON.parse(fs.readFileSync(path.join(dir,'..','vercel.json'),'utf8'));
+  ok(vc.cleanUrls===true,'vercel.json: cleanUrls menyala');
+  /* trailingSlash harus false. Pada /app/ semua tautan relatif di halaman
+     (css/…, js/…) dicari di dalam /app/ dan dashboard gagal dimuat total —
+     kegagalan senyap yang hanya terlihat di produksi. */
+  ok(vc.trailingSlash===false,'vercel.json: trailingSlash false (tautan relatif ikut rusak kalau true)');
+  const land=fs.readFileSync(path.join(dir,'..','public','index.html'),'utf8');
+  const lama=land.match(/href="[^"]*\.html"/g)||[];
+  ok(lama.length===0,'landing page tidak menautkan berkas .html'+(lama.length?' ('+lama.join(', ')+')':''));
+  ok(/href="\/app"/.test(land),'landing page menautkan /app');
+  const ss=fs.readFileSync(path.join(dir,'..','tools','static.cjs'),'utf8');
+  ok(/308/.test(ss)&&/endsWith\('\.html'\)/.test(ss),'server statis lokal ikut aturan cleanUrls');
+}
 console.log(fail?fail+' GAGAL':'Semua uji lulus');process.exit(fail?1:0);

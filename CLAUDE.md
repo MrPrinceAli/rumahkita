@@ -11,13 +11,14 @@ Dua catatan yang masih terbuka:
 Baca §5 (prinsip) dan §7 (aturan) sebelum mengubah logika.
 
 ## Perintah
-- `npm run static`: buka http://localhost:8080 (tanpa server, AI & BMKG mode Putar ulang)
+- `npm run static`: buka http://localhost:8080 (tanpa fungsi /api, AI & BMKG mode Putar ulang). Server kecil tanpa dependensi di `tools/static.cjs`, **bukan** `python3 -m http.server` lagi: aturan URL-nya harus sama dengan Vercel (lihat bawah), kalau tidak tautan landing page mati saat demo luring.
 - `npm run server`: Vercel lokal (`vercel dev`) dengan fungsi /api di http://localhost:3000. Butuh `.env.local` (salin dari `.env.example`) dan login Vercel CLI. **Skripnya tidak boleh dinamai `dev`** — `vercel dev` akan membaca skrip itu dan memanggil dirinya sendiri (`DEV_RECURSIVE_INVOCATION`).
 - `npm test`: uji mesin (vm) + uji mode presentasi + uji Functions (fetch tiruan). Wajib lulus sebelum commit.
 - `npm run check`: cek sintaks semua file `public/js/*.js`
 
 ## Arsitektur singkat
-- **Dua halaman:** `public/index.html` = landing page (statis, tanpa JS aplikasi), `public/app.html` = dashboard simulasi. Token warna bersama di `public/css/tokens.css` — dimuat **sebelum** `landing.css`/`app.css` di kedua halaman.
+- **URL tanpa `.html`.** `vercel.json` memakai `cleanUrls: true`, jadi dashboard tampil sebagai `/app` dan `/app.html` dialihkan 308 ke sana. `trailingSlash: false` **wajib** menyertainya: pada `/app/` semua tautan relatif (`css/…`, `js/…`) akan dicari di dalam `/app/` dan halaman gagal dimuat seluruhnya. Tulis tautan internal sebagai `/app`, bukan `app.html`. `tools/static.cjs` menirukan aturan yang sama supaya mode statis berperilaku persis seperti produksi.
+- **Dua halaman:** `public/index.html` = landing page (statis, tanpa JS aplikasi), `public/app.html` = dashboard simulasi (disajikan di `/app`). Token warna bersama di `public/css/tokens.css` — dimuat **sebelum** `landing.css`/`app.css` di kedua halaman.
   Landing page punya gaya sendiri: kertas abu hangat, lembar putih di tengah, garis rambut, tipografi
   display (Instrument Sans), dan gambar penuh lebar. Permukaan dan teksnya memakai token `--l-*` yang
   didefinisikan di `landing.css`, jadi mengubahnya tidak menyentuh dashboard. Warna status tetap dari

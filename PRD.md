@@ -435,6 +435,8 @@ Mesinnya satu berkas, `public/js/i18n.js`, dimuat paling awal di `index.html` da
   server menambahkan satu baris perintah bahasa ke prompt sistem.
 
 
+**URL.** `vercel.json` memakai `cleanUrls: true` dan `trailingSlash: false`, jadi alamat yang dilihat juri adalah `rumahkita-id.vercel.app` dan `rumahkita-id.vercel.app/app` — tanpa akhiran `.html`. Tautan lama `/app.html` tetap hidup dan dialihkan 308. `trailingSlash: false` bukan pilihan gaya: pada `/app/` seluruh tautan relatif di halaman (`css/…`, `js/…`) akan dicari di dalam `/app/` dan dashboard gagal dimuat. Server pengembangan `tools/static.cjs` memakai aturan yang sama supaya mode statis tidak berbeda perilaku dengan produksi.
+
 **Dua halaman.** `index.html` adalah **landing page** (halaman depan: masalah, cara kerja, prinsip, model bisnis, batasan, lalu ajakan membuka simulasi). Dashboard simulasi ada di `app.html`. Keduanya memakai `css/tokens.css` yang sama supaya selalu sewarna. Logo di kiri atas dashboard kembali ke landing.
 
 - **Atas:**
@@ -547,8 +549,8 @@ Browser (statis dari public/, tanpa build)          Vercel Function api/index.js
 
 ```
 public/
-  index.html               LANDING PAGE (halaman depan untuk juri)
-  app.html                 dashboard simulasi: tata letak + urutan <script>
+  index.html               LANDING PAGE (halaman depan untuk juri), disajikan di /
+  app.html                 dashboard simulasi: tata letak + urutan <script>, disajikan di /app
   css/tokens.css           token warna & tipografi, dipakai landing + dashboard
   css/landing.css          gaya landing page
   css/app.css              gaya dashboard (token diambil dari tokens.css)
@@ -577,6 +579,7 @@ package.json               "type":"module"; skrip static, server (vercel dev), t
 tests/engine.test.cjs      memuat skrip 00–05 ke node:vm, menjalankan semua skenario (§21)
 tests/present.test.cjs     memutar kedua cerita F-24 dan mencocokkan narasi dengan keadaan mesin
 tests/view3d.test.cjs      penjaga arsitektur peta 3D (tidak mengubah simulasi, versi CDN dipatok)
+tools/static.cjs           server statis lokal untuk `npm run static`: meniru cleanUrls Vercel, tanpa dependensi
 tests/functions.test.mjs   menguji handler dengan fetch tiruan + router
 ```
 
