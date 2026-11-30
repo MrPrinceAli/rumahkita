@@ -1879,7 +1879,7 @@ function reklame3(S3){
   logo.onload=function(){
     g.drawImage(logo,0,0,1200,630);
     g.fillStyle='rgba(255,255,255,.6)';g.font='500 22px Inter, system-ui, sans-serif';g.textAlign='right';
-    g.fillText('RumahKita · simulasi',1170,606);
+    g.fillText('Griya Aksa · simulasi',1170,606);
     tex.needsUpdate=true;
   };
   logo.src='media/logo/btn-housingpreneur-batch3.png';
@@ -1901,7 +1901,7 @@ function reklame3(S3){
 /* ===================== PAPAN REKLAME BELAKANG =====================
    Papan besar di sawah di luar SUDUT BARAT DAYA cluster, diputar serong
    menghadap posisi kamera peta bawaan (orbit dari utara-timur), jadi
-   terbaca dari pandangan pertama tanpa tertutup rumah. Isinya identitas RumahKita: tanda &
+   terbaca dari pandangan pertama tanpa tertutup rumah. Isinya identitas Griya Aksa: tanda &
    nama, tagline, dan deretan logo teknologi yang benar-benar dipakai (SVG Simple
    Icons yang sama dengan landing page, diwarnai putih saat digambar).
    ================================================================= */
@@ -1923,7 +1923,7 @@ function reklameBelakang3(S3){
     const gr=g.createLinearGradient(0,0,CW,CH);gr.addColorStop(0,'#111113');gr.addColorStop(1,'#23232A');
     g.fillStyle=gr;g.fillRect(0,0,CW,CH);
     g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=4;g.strokeRect(30,30,CW-60,CH-60);
-    /* tanda RumahKita: kotak putih berujung tumpul + rumah bergaris */
+    /* tanda Griya Aksa: kotak putih berujung tumpul + rumah bergaris */
     const mx=120,my=110,ms=250;
     g.fillStyle='#F2F2EE';g.beginPath();g.roundRect(mx,my,ms,ms,30);g.fill();
     g.strokeStyle='#111113';g.lineWidth=17;g.lineCap='round';g.lineJoin='round';
@@ -1931,7 +1931,7 @@ function reklameBelakang3(S3){
     g.beginPath();g.moveTo(mx+ms*0.32,my+ms*0.48);g.lineTo(mx+ms*0.32,my+ms*0.74);g.lineTo(mx+ms*0.68,my+ms*0.74);g.lineTo(mx+ms*0.68,my+ms*0.48);g.stroke();
     g.fillStyle='#111113';g.beginPath();g.arc(mx+ms*0.5,my+ms*0.61,ms*0.06,0,Math.PI*2);g.fill();
     g.textAlign='left';g.textBaseline='alphabetic';
-    g.fillStyle='#F2F2EE';g.font='600 196px '+DISP;g.fillText('RumahKita',mx+ms+60,my+175);
+    g.fillStyle='#F2F2EE';g.font='600 196px '+DISP;g.fillText('Griya Aksa',mx+ms+60,my+175);
     g.fillStyle='rgba(242,242,238,.55)';g.font='600 44px '+SANS;
     if(g.letterSpacing!==undefined)g.letterSpacing='10px';g.fillText('CLUSTER COMMAND CENTRE',mx+ms+66,my+246);if(g.letterSpacing!==undefined)g.letterSpacing='0px';
     /* tagline */

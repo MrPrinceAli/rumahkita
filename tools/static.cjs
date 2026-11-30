@@ -81,6 +81,6 @@ http.createServer(function(req,res){
   if(home)return kirim(res,home,404);
   tidakAda(res);
 }).listen(PORT,function(){
-  console.log('RumahKita (mode statis, tanpa /api) → http://localhost:'+PORT);
+  console.log('Griya Aksa (mode statis, tanpa /api) → http://localhost:'+PORT);
   console.log('Dashboard → http://localhost:'+PORT+'/app');
 });

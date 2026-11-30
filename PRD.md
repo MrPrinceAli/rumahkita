@@ -1,4 +1,4 @@
-# PRD — RumahKita
+# PRD — Griya Aksa
 
 **Satu kejadian, satu cluster siaga.**
 Simulasi web pusat komando keamanan untuk perumahan cluster. Dibuat untuk BTN Housingpreneur Batch 3 (Business Ideation, jalur Umum, kategori Housing Innovation).
@@ -39,7 +39,7 @@ Simulasi web pusat komando keamanan untuk perumahan cluster. Dibuat untuk BTN Ho
 
 ## 1. Ringkasan
 
-Produk keamanan rumah saat ini bekerja **per rumah**. Kalau maling masuk ke rumah A, tetangga dan satpam sering baru tahu belakangan. RumahKita menghubungkan semua rumah dalam satu cluster:
+Produk keamanan rumah saat ini bekerja **per rumah**. Kalau maling masuk ke rumah A, tetangga dan satpam sering baru tahu belakangan. Griya Aksa menghubungkan semua rumah dalam satu cluster:
 
 1. Sensor di satu rumah mendeteksi kejadian.
 2. Sistem menilai bahayanya. **Astra** membaca foto kamera luar dan menjelaskannya dengan bahasa awam.
@@ -454,7 +454,7 @@ Mesinnya satu berkas, `public/js/i18n.js`, dimuat paling awal di `index.html` da
 **Dua halaman.** `index.html` adalah **landing page** (halaman depan: masalah, cara kerja, prinsip, model bisnis, batasan, lalu ajakan membuka simulasi). Dashboard simulasi ada di `app.html`. Keduanya memakai `css/tokens.css` yang sama supaya selalu sewarna. Logo di kiri atas dashboard kembali ke landing.
 
 - **Atas:**
-  - Logo RumahKita, nama cluster, dan lencana **DATA FIKTIF · SIMULASI**.
+  - Logo Griya Aksa, nama cluster, dan lencana **DATA FIKTIF · SIMULASI**.
   - KPI: jam, insiden aktif, jumlah rumah per level, mode AI.
   - Pilihan peran (Satpam / Pengurus / Pemilik) dan pemilih rumah untuk peran pemilik.
 - **Kiri:**
@@ -700,7 +700,7 @@ House = { id, blok, no, cx, cy, rowCy, face:'N'|'S', road, lantai, roof:'datar'|
 
 `cctv_rumah` (dengan gambar):
 ```
-Kamu adalah modul visi untuk sistem keamanan perumahan RumahKita (simulasi, data fiktif).
+Kamu adalah modul visi untuk sistem keamanan perumahan Griya Aksa (simulasi, data fiktif).
 Baca SATU foto kamera luar rumah. Jelaskan apa yang terlihat secara netral dan singkat.
 Larangan: jangan mengenali wajah atau identitas, jangan menebak ras/etnis/agama, jangan menuduh. Jelaskan perilaku dan objek saja.
 Balas HANYA JSON valid tanpa teks lain:
@@ -716,7 +716,7 @@ Balas HANYA JSON valid tanpa teks lain:
 ```
 `cctv_scan` (dengan gambar):
 ```
-Kamu adalah modul visi untuk sistem keamanan perumahan RumahKita (simulasi, data fiktif).
+Kamu adalah modul visi untuk sistem keamanan perumahan Griya Aksa (simulasi, data fiktif).
 Baca SATU frame kamera (kamera luar rumah atau kamera area umum). Pilih SATU label yang paling menggambarkan kejadian:
 api = nyala api terlihat; asap = asap tebal tanpa api terlihat; banjir = jalan atau halaman tergenang air; hewan_liar = hewan liar atau berbahaya (ular, biawak, monyet, anjing liar, dll.); orang_jatuh = orang terbaring di lantai/tanah dan tampak tidak bergerak; aman = tidak ada kejadian penting (termasuk kucing atau hewan peliharaan); lainnya = ada hal lain yang perlu dilihat manusia.
 Larangan: jangan mengenali wajah atau identitas, jangan menebak ras/etnis/agama, jangan menuduh, jangan menyebut penyakit. Jelaskan perilaku dan objek saja.
@@ -745,7 +745,7 @@ Balas HANYA JSON valid: {"ringkas":"maks 60 kata","saran":"maks 20 kata, satu pe
 |---|---|---|---|
 | `/api/ai` | POST | Header `x-demo-pass`. Body `{task:'cctv_rumah'|'cctv_jalan'|'cctv_scan'|'ringkasan', ctx:{…}, image?:dataURL}` | `{ok:true,data:{…},model,ms}` atau `{ok:false,error}` |
 | `/api/bmkg?src=gempa|cuaca` | GET | – | `{ok:true,source:'BMKG',url,fetchedAt,data}` dengan `Cache-Control: public, s-maxage=120, stale-while-revalidate=60` |
-| `/api/notify` | POST | Header `x-demo-pass`. Body `{text}` (maks 400 karakter) | `{ok}`. Dikirim ke Telegram dengan awalan `[SIMULASI RumahKita] ` |
+| `/api/notify` | POST | Header `x-demo-pass`. Body `{text}` (maks 400 karakter) | `{ok}`. Dikirim ke Telegram dengan awalan `[SIMULASI Griya Aksa] ` |
 | `/api/health` | GET | – | `{functions:true,host:'vercel',ai,model,telegram,bmkgCuaca}`. Hanya boolean, tanpa rahasia |
 
 **Validasi `/api/ai`**
@@ -798,7 +798,7 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 - Kalau mode Langsung gagal, panel kembali ke putar ulang disertai pesan.
 - Pemakaian ulang data BMKG untuk produk komersial perlu **izin tertulis** (PTSP BMKG). Untuk lomba, default demo adalah Putar ulang.
 
-**Kalimat slide:** "Peringatan dini gempa BMKG (InaEEWS) belum tersedia sebagai layanan publik, sehingga belum ada API yang bisa dihubungkan. RumahKita sudah menyiapkan jalurnya dan akan mengaktifkannya begitu BMKG membukanya."
+**Kalimat slide:** "Peringatan dini gempa BMKG (InaEEWS) belum tersedia sebagai layanan publik, sehingga belum ada API yang bisa dihubungkan. Griya Aksa sudah menyiapkan jalurnya dan akan mengaktifkannya begitu BMKG membukanya."
 
 ## 19. Frame CCTV simulasi
 
@@ -897,7 +897,7 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 
 **Kaitan ke BTN**
 - Rantainya: BTN membiayai KPR, developer membangun cluster, dan warga tinggal di dalamnya.
-- **Developer** memasang RumahKita di **semua rumah** saat membangun. Biaya alat masuk ke biaya pembangunan, seperti pagar, gerbang, dan pos satpam, dan developer mendapat nilai jual tambah ("cluster siaga").
+- **Developer** memasang Griya Aksa di **semua rumah** saat membangun. Biaya alat masuk ke biaya pembangunan, seperti pagar, gerbang, dan pos satpam, dan developer mendapat nilai jual tambah ("cluster siaga").
 - **Warga** tidak membeli paket. Biaya operasional (perawatan, cloud, AI) masuk ke **IPL yang sama rata**, seperti iuran satpam dan lampu jalan.
 - **BTN** mendapat produk KPR yang berbeda dari pesaing dan aset jaminan yang lebih terlindungi dari maling, kebakaran, dan banjir. BTN juga bisa menawarkan pembiayaan untuk developer atau cluster lama yang ingin memasang (retrofit).
 - **Tidak ada paket bertingkat.** Rumah subsidi mendapat perlindungan yang sama, dan ini menjawab pilar *Access*.
@@ -915,7 +915,7 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 
 **Pembanding**
 
-| | CCTV biasa | Smart home per rumah | **RumahKita** |
+| | CCTV biasa | Smart home per rumah | **Griya Aksa** |
 |---|---|---|---|
 | Cakupan | 1 titik | 1 rumah | **1 cluster** |
 | Tetangga & satpam ikut tahu | – | – | ✓ |
@@ -931,7 +931,7 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 
 - Izin BMKG untuk penggunaan komersial (PTSP).
 - Vercel Hobby hanya untuk pemakaian non-komersial.
-- Tanggung jawab: RumahKita **membantu, bukan menggantikan**, satpam, damkar, dan ambulans.
+- Tanggung jawab: Griya Aksa **membantu, bukan menggantikan**, satpam, damkar, dan ambulans.
 - Alarm palsu dan cakupan sensor. Biaya satu set alat harus cukup murah untuk rumah subsidi.
 - Lucif belum terverifikasi. Kirim hanya data fiktif, dan siapkan fallback putar ulang.
 - YOLO berlisensi AGPL-3.0 (F-33): repo harus publik selama model dipakai, atau model diganti / lisensi Enterprise sebelum dikomersialkan.

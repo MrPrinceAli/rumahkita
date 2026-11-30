@@ -1,9 +1,9 @@
 {
-  "name": "rumahkita",
+  "name": "griyaaksa",
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "RumahKita — simulasi pusat komando keamanan tingkat cluster perumahan (BTN Housingpreneur Batch 3). Data fiktif.",
+  "description": "Griya Aksa — simulasi pusat komando keamanan tingkat cluster perumahan (BTN Housingpreneur Batch 3). Data fiktif.",
   "license": "AGPL-3.0-only",
   "scripts": {
     "static": "node tools/static.cjs",

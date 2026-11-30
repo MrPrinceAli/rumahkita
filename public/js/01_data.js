@@ -1,5 +1,5 @@
 
-const CL={nama:'RumahKita Residence',W:120,H:150,cx:60,cy:75};
+const CL={nama:'Griya Aksa Residence',W:120,H:150,cx:60,cy:75};
 const ROLE={
   satpam:{label:lbl('Satpam','Guard'),short:lbl('Satpam','Guard')},
   pengurus:{label:lbl('Pengurus','Committee'),short:lbl('Pengurus','Committee')},

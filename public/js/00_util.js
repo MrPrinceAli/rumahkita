@@ -1,6 +1,6 @@
 'use strict';
 /* =====================================================================
-   RumahKita — simulasi pusat komando cluster perumahan.
+   Griya Aksa — simulasi pusat komando cluster perumahan.
    SEMUA DATA FIKTIF (nama, alamat, telepon, angka). Tanpa dependensi, tanpa jaringan.
    Deteksi & skor dibuat dari skrip, bukan model AI sungguhan.
    ===================================================================== */

@@ -8,10 +8,10 @@
 (function(){
   if(typeof document==='undefined')return;
   var AKUN={
-    satpam:  {email:'satpam@rumahkita.demo',  peran:'satpam'},
-    pengurus:{email:'pengurus@rumahkita.demo',peran:'pengurus'},
-    pemilik: {email:'a3@rumahkita.demo',      peran:'pemilik',rumah:'A3'},
-    juri:    {email:'juri@rumahkita.demo',    peran:'satpam',juri:true}
+    satpam:  {email:'satpam@griyaaksa.demo',  peran:'satpam'},
+    pengurus:{email:'pengurus@griyaaksa.demo',peran:'pengurus'},
+    pemilik: {email:'a3@griyaaksa.demo',      peran:'pemilik',rumah:'A3'},
+    juri:    {email:'juri@griyaaksa.demo',    peran:'satpam',juri:true}
   };
   var diam=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var $=function(id){return document.getElementById(id);};

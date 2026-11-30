@@ -4,7 +4,7 @@ Foto di folder ini adalah **foto stok berlisensi gratis dari Pexels**, dipakai s
 ilustrasi suasana. Lisensi Pexels: bebas dipakai termasuk untuk keperluan komersial,
 tanpa kewajiban atribusi. Kredit tetap ditulis di sini sebagai praktik yang baik.
 
-Foto-foto ini **bukan** gambar cluster RumahKita. Cluster di dalam simulasi sepenuhnya
+Foto-foto ini **bukan** gambar cluster Griya Aksa. Cluster di dalam simulasi sepenuhnya
 rekaan. Tangkapan layar produk (dashboard, peta, tampilan HP) ada di `../shots/` dan
 itu gambar asli dari simulasi — jangan diganti dengan foto stok.
 

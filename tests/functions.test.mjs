@@ -58,7 +58,7 @@ rr=await api.fetch(new Request('https://x/api?path=hapus'));ok(rr.status===404,'
   const masuk=fs.readFileSync(path.join(dir,'..','public','masuk.html'),'utf8');
   const mjs=fs.readFileSync(path.join(dir,'..','public','js','masuk.js'),'utf8');
   ok(/location\.href='\/app'/.test(mjs)&&!/href="[^"]*\.html"/.test(masuk),'halaman masuk berpindah ke /app (tanpa .html)');
-  ok(/DATA FIKTIF/.test(masuk)&&/rumahkita\.demo/.test(mjs)&&!/(AI_API_KEY|DEMO_PASSCODE|x-demo-pass)/.test(masuk+mjs),'halaman masuk: akun demo fiktif, berlabel DATA FIKTIF, tanpa rahasia');
+  ok(/DATA FIKTIF/.test(masuk)&&/griyaaksa\.demo/.test(mjs)&&!/(AI_API_KEY|DEMO_PASSCODE|x-demo-pass)/.test(masuk+mjs),'halaman masuk: akun demo fiktif, berlabel DATA FIKTIF, tanpa rahasia');
   ok(['index.html','masuk.html','app.html'].every(f=>/css\/transisi\.css/.test(fs.readFileSync(path.join(dir,'..','public',f),'utf8'))),'ketiga halaman memuat transisi antarhalaman');
   const ss=fs.readFileSync(path.join(dir,'..','tools','static.cjs'),'utf8');
   ok(/308/.test(ss)&&/endsWith\('\.html'\)/.test(ss),'server statis lokal ikut aturan cleanUrls');
