@@ -9,10 +9,11 @@
       tiga draw call saja) di atap rumah yang h.fire. Lampu api sudah ada di
       12_three.js.
    3. PENANDA ALERT. Setiap rumah berstatus > Aman mendapat pin melayang
-      di atas atapnya dan gelombang di tanah. Rumah sumber insiden diberi
-      tanda "!", tetangga yang ikut waspada diberi ikon lonceng, supaya
-      terlihat bahwa tetangga MENERIMA alert, bukan sekadar atapnya berubah
-      warna.
+      di atas atapnya dan gelombang di tanah. Simbol di pin mengikuti JENIS
+      kejadian (maling, ular/hewan liar, kebakaran, banjir, gempa, cuaca,
+      medis), dan lencana kecil di pojoknya membedakan rumah sumber ("!")
+      dari tetangga yang ikut menerima alert (lonceng). Hewan liar di area
+      umum mendapat pin di letak kameranya, karena tidak terikat rumah.
 
    Aturan sama dengan 13_hud3.js:
    - HANYA MENGGAMBAR. Tidak ada nilai di S, H, atau HL yang ditulis.
@@ -51,27 +52,72 @@ function efekTexBingkai(){
   });
   return c;
 }
-function efekTexPin(warna,sumber){
-  /* pin bulat berwarna status + ikon putih: "!" untuk rumah sumber insiden,
-     lonceng untuk tetangga yang ikut menerima alert */
+/* Simbol per jenis kejadian, digambar putih di dalam lingkaran (pusat 64,64).
+   'palsu' memakai simbol maling: sebelum diverifikasi, alarm palsu memang
+   tampak sebagai dugaan pencurian, dan peta tidak boleh membocorkan jawabannya. */
+function efekIkonJenis(x,jenis,warna){
+  x.fillStyle='#FFFFFF';x.strokeStyle='#FFFFFF';x.lineCap='round';x.lineJoin='round';
+  const P=function(f){x.beginPath();f();};
+  if(jenis==='maling'||jenis==='palsu'){
+    /* sosok bertopi kupluk dengan topeng mata */
+    P(function(){x.arc(64,50,19,0,7);});x.fill();
+    P(function(){x.moveTo(30,98);x.quadraticCurveTo(32,72,64,72);x.quadraticCurveTo(96,72,98,98);x.closePath();});x.fill();
+    x.fillStyle=warna;x.beginPath();x.roundRect?x.roundRect(43,44,42,11,5):x.rect(43,44,42,11);x.fill();
+    x.fillStyle='#FFFFFF';P(function(){x.arc(54,49.5,3.4,0,7);x.arc(74,49.5,3.4,0,7);});x.fill();
+    P(function(){x.moveTo(45,40);x.quadraticCurveTo(64,22,83,40);x.closePath();});x.fill();
+  }else if(jenis==='hewan'){
+    /* ular: badan S tebal, kepala, dan lidah bercabang */
+    x.lineWidth=12;
+    P(function(){x.moveTo(30,96);x.bezierCurveTo(44,104,62,96,58,82);x.bezierCurveTo(54,68,36,70,40,54);x.bezierCurveTo(44,40,64,40,74,44);});x.stroke();
+    P(function(){x.ellipse(82,44,14,10.5,-0.2,0,7);});x.fill();
+    x.fillStyle=warna;P(function(){x.arc(85,40,2.6,0,7);});x.fill();
+    x.strokeStyle='#FFFFFF';x.lineWidth=3.2;
+    P(function(){x.moveTo(95,46);x.lineTo(104,48);x.moveTo(104,48);x.lineTo(109,44);x.moveTo(104,48);x.lineTo(108,53);});x.stroke();
+  }else if(jenis==='kebakaran'){
+    P(function(){x.moveTo(64,22);x.bezierCurveTo(70,40,92,50,90,76);x.bezierCurveTo(88,96,74,104,64,104);
+      x.bezierCurveTo(50,104,38,94,38,78);x.bezierCurveTo(38,62,48,56,50,44);x.bezierCurveTo(56,52,58,58,58,64);x.bezierCurveTo(64,52,64,38,64,22);});x.fill();
+    x.fillStyle=warna;P(function(){x.moveTo(64,66);x.bezierCurveTo(72,76,76,84,74,92);x.bezierCurveTo(72,98,56,98,54,90);x.bezierCurveTo(53,82,60,76,64,66);});x.fill();
+  }else if(jenis==='banjir'){
+    P(function(){x.moveTo(64,20);x.bezierCurveTo(74,38,86,50,86,66);x.bezierCurveTo(86,80,76,88,64,88);x.bezierCurveTo(52,88,42,80,42,66);x.bezierCurveTo(42,50,54,38,64,20);});x.fill();
+    x.lineWidth=6;
+    P(function(){x.moveTo(26,98);x.quadraticCurveTo(35,91,45,98);x.quadraticCurveTo(55,105,64,98);x.quadraticCurveTo(73,91,83,98);x.quadraticCurveTo(93,105,102,98);});x.stroke();
+  }else if(jenis==='gempa'){
+    /* rumah dengan retakan + garis seismograf */
+    P(function(){x.moveTo(34,62);x.lineTo(64,36);x.lineTo(94,62);x.lineTo(88,62);x.lineTo(88,88);x.lineTo(40,88);x.lineTo(40,62);x.closePath();});x.fill();
+    x.strokeStyle=warna;x.lineWidth=5;P(function(){x.moveTo(64,46);x.lineTo(58,60);x.lineTo(70,68);x.lineTo(62,86);});x.stroke();
+    x.strokeStyle='#FFFFFF';x.lineWidth=5;
+    P(function(){x.moveTo(22,100);x.lineTo(40,100);x.lineTo(47,92);x.lineTo(56,108);x.lineTo(64,94);x.lineTo(72,106);x.lineTo(81,92);x.lineTo(88,100);x.lineTo(106,100);});x.stroke();
+  }else if(jenis==='petir'){
+    P(function(){x.moveTo(72,18);x.lineTo(38,70);x.lineTo(60,70);x.lineTo(52,110);x.lineTo(90,54);x.lineTo(67,54);x.closePath();});x.fill();
+  }else if(jenis==='medis'){
+    P(function(){x.roundRect?x.roundRect(52,30,24,68,5):x.rect(52,30,24,68);x.roundRect?x.roundRect(30,52,68,24,5):x.rect(30,52,68,24);});x.fill();
+  }else{
+    P(function(){x.roundRect?x.roundRect(56,28,16,46,7):x.rect(56,28,16,46);});x.fill();
+    P(function(){x.arc(64,90,9,0,7);});x.fill();
+  }
+}
+function efekTexPin(warna,jenis,lencana){
+  /* pin bulat berwarna status + simbol jenis kejadian. Lencana kecil di pojok:
+     'sumber' = "!" (rumah tempat kejadian), 'tetangga' = lonceng (ikut menerima
+     alert), null = tanpa lencana (kejadian tingkat cluster, mis. banjir/gempa). */
   const c=document.createElement('canvas');c.width=128;c.height=160;const x=c.getContext('2d');
   x.fillStyle='rgba(0,0,0,0.25)';x.beginPath();x.ellipse(64,152,16,5,0,0,7);x.fill();
   x.fillStyle=warna;x.beginPath();x.moveTo(44,112);x.lineTo(64,146);x.lineTo(84,112);x.closePath();x.fill();
   x.beginPath();x.arc(64,64,54,0,7);x.fill();
   x.lineWidth=7;x.strokeStyle='#FFFFFF';x.beginPath();x.arc(64,64,50,0,7);x.stroke();
-  x.fillStyle='#FFFFFF';x.strokeStyle='#FFFFFF';
-  if(sumber){
-    x.beginPath();x.roundRect?x.roundRect(56,28,16,46,7):x.rect(56,28,16,46);x.fill();
-    x.beginPath();x.arc(64,90,9,0,7);x.fill();
-  }else{
-    x.beginPath();x.moveTo(40,82);x.quadraticCurveTo(46,76,46,62);x.quadraticCurveTo(46,38,64,36);
-    x.quadraticCurveTo(82,38,82,62);x.quadraticCurveTo(82,76,88,82);x.closePath();x.fill();
-    x.beginPath();x.arc(64,34,5,0,7);x.fill();
-    x.beginPath();x.arc(64,90,8,0,Math.PI);x.fill();
-    /* garis getar di kiri-kanan lonceng */
-    x.lineWidth=5;x.lineCap='round';
-    x.beginPath();x.arc(64,60,34,-0.5*Math.PI-1.05,-0.5*Math.PI-0.55);x.stroke();
-    x.beginPath();x.arc(64,60,34,-0.5*Math.PI+0.55,-0.5*Math.PI+1.05);x.stroke();
+  efekIkonJenis(x,jenis,warna);
+  if(lencana){
+    const bx=103,by=22;
+    x.fillStyle='#FFFFFF';x.beginPath();x.arc(bx,by,20,0,7);x.fill();
+    x.fillStyle=warna;x.strokeStyle=warna;x.lineCap='round';
+    if(lencana==='sumber'){
+      x.beginPath();x.roundRect?x.roundRect(bx-4,by-13,8,17,4):x.rect(bx-4,by-13,8,17);x.fill();
+      x.beginPath();x.arc(bx,by+10,4.4,0,7);x.fill();
+    }else{
+      x.beginPath();x.moveTo(bx-12,by+7);x.quadraticCurveTo(bx-9,by+4,bx-9,by-2);x.quadraticCurveTo(bx-9,by-12,bx,by-13);
+      x.quadraticCurveTo(bx+9,by-12,bx+9,by-2);x.quadraticCurveTo(bx+9,by+4,bx+12,by+7);x.closePath();x.fill();
+      x.beginPath();x.arc(bx,by+10,3.8,0,Math.PI);x.fill();
+    }
   }
   return c;
 }
@@ -151,6 +197,30 @@ function efekKotak(id){
   EFEK3.box[id]={b:b,atap:r};return EFEK3.box[id];
 }
 
+/* Daftar pin (paling banyak 12), fungsi murni yang hanya membaca S/H/HL.
+   Peringkat: rumah sumber / letak hewan liar (3) > rumah terdampak kejadian
+   tingkat cluster (2) > tetangga yang ikut menerima alert (1); lalu tingkat. */
+function efekDaftarPin(){
+  const per={},out=[];
+  const pasang=function(id,jenis,lencana,rank,lvl){
+    const a=per[id];if(!a||rank>a.rank||(rank===a.rank&&lvl>a.lvl))per[id]={jenis:jenis,lencana:lencana,rank:rank,lvl:lvl};};
+  S.incs.forEach(function(i){
+    if(i.closed)return;
+    const src=i.house||i.dekat||null;
+    if(src&&H[src])pasang(src,i.type,'sumber',3,i.lvl||1);
+    else if(i.type==='hewan'&&i.titik)out.push({h:null,x:i.titik.x,y:i.titik.y,lvl:Math.max(1,i.lvl||1),jenis:'hewan',lencana:null,rank:3});
+    Object.keys(i.aff||{}).forEach(function(id){
+      if(id===src||!H[id])return;
+      pasang(id,i.type,i.house?'tetangga':null,i.house?1:2,i.aff[id].lvl||1);});
+  });
+  HL.forEach(function(h){
+    const a=per[h.id];
+    const lvl=Math.max(h.lvl,a&&a.rank===3?a.lvl:0);
+    if(lvl<=0)return;
+    out.push({h:h,x:h.cx,y:h.cy,lvl:Math.min(3,lvl),jenis:a?a.jenis:'lain',lencana:a?a.lencana:null,rank:a?a.rank:0});
+  });
+  return out.sort(function(p,q){return q.rank-p.rank||q.lvl-p.lvl;}).slice(0,12);
+}
 function efek3Tick(now,dt){
   if(!EFEK3.ready)return;
   EFEK3.t+=dt;const t=EFEK3.t;
@@ -222,24 +292,22 @@ function efek3Tick(now,dt){
   });
 
   /* ---------- 3. pin alert & riak ---------- */
-  const sumber={};
-  S.incs.forEach(function(i){if(!i.closed&&i.house)sumber[i.house]=true;});
-  const kena=HL.filter(function(h){return h.lvl>0;})
-    .sort(function(a,b){return (sumber[b.id]?1:0)-(sumber[a.id]?1:0)||b.lvl-a.lvl;}).slice(0,12);
+  const daftar=efekDaftarPin();
   const hudOn=typeof HUD3!=='undefined'&&HUD3.on;
   for(let i=0;i<12;i++){
-    const sp=EFEK3.pin[i],rm=EFEK3.riak[i],h=kena[i];
-    if(!h){sp.visible=false;rm.visible=false;continue;}
-    const k=efekKotak(h.id),atap=k?k.atap.max.y:elevAt(h.cx,h.cy)+5.4;
-    const src=!!sumber[h.id],kunci=h.lvl+'|'+(src?1:0);
+    const sp=EFEK3.pin[i],rm=EFEK3.riak[i],q=daftar[i];
+    if(!q){sp.visible=false;rm.visible=false;continue;}
+    const k=q.h?efekKotak(q.h.id):null,dasar=k?k.b.min.y:elevAt(q.x,q.y);
+    const atap=k?k.atap.max.y:dasar+(q.h?5.4:3.2);
+    const src=q.lencana==='sumber'||!q.h,kunci=q.lvl+'|'+q.jenis+'|'+q.lencana;
     if(sp.userData.kunci!==kunci){
       sp.userData.kunci=kunci;if(sp.material.map)sp.material.map.dispose();
-      const tx=new THREE.CanvasTexture(efekTexPin(SC[h.lvl].c,src));tx.colorSpace=THREE.SRGBColorSpace;
+      const tx=new THREE.CanvasTexture(efekTexPin(SC[q.lvl].c,q.jenis,q.lencana));tx.colorSpace=THREE.SRGBColorSpace;
       sp.material.map=tx;sp.material.needsUpdate=true;sp.userData.t0=t;
     }
     /* pin turun & memantul saat pertama muncul, lalu melayang naik-turun */
     const umur=t-(sp.userData.t0||0),jatuh=Math.max(0,1-umur/0.6),pantul=Math.abs(Math.sin(umur*7))*Math.exp(-umur*4);
-    const x=h.cx-CL.cx,z=h.cy-CL.cy;
+    const x=q.x-CL.cx,z=q.y-CL.cy;
     const jarak=cam?cam.position.distanceTo(new THREE.Vector3(x,atap,z)):60;
     const tg=Math.max(1.5,Math.min(5.5,jarak*0.042))*(src?1.18:1);
     sp.position.set(x,atap+1.2+jatuh*6+pantul*1.5+0.35*Math.sin(t*2.4+i),z);
@@ -248,9 +316,9 @@ function efek3Tick(now,dt){
     sp.visible=!hudOn;
     /* riak: cincin melebar dari kaki rumah, makin cepat makin gawat */
     const per=src?1.3:2.0,ff=((t+i*0.37)%per)/per;
-    const r0=Math.max(3,(k?Math.max(k.b.max.x-k.b.min.x,k.b.max.z-k.b.min.z)/2:4));
-    rm.visible=true;rm.material.color.set(SC[h.lvl].c);
-    rm.position.set(x,(k?k.b.min.y:elevAt(h.cx,h.cy))+0.2,z);
+    const r0=Math.max(3,(k?Math.max(k.b.max.x-k.b.min.x,k.b.max.z-k.b.min.z)/2:3));
+    rm.visible=true;rm.material.color.set(SC[q.lvl].c);
+    rm.position.set(x,dasar+0.2,z);
     const rr=r0*(0.9+ff*(src?1.6:1.1));rm.scale.set(rr,1,rr);
     rm.material.opacity=(1-ff)*(src?0.75:0.55);
   }

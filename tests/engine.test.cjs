@@ -61,6 +61,18 @@ ok(run("S.phone.some(function(p){return p.act==='pilihkunci';})"),'maling: alert
  if(o2){run(`S.role='pemilik';S.ownerHouse='${o2}';toggleDoor('${o2}')`);
    ok(run(`H['${o2}'].door`)==='terkunci'&&!run(`S.lockSug['${o2}']`),'penghuni memilih mengunci');}
  run("S.role='satpam'");}
+// pin alert 3D: simbol per jenis kejadian + lencana sumber/tetangga (16_efek3.js, fungsi murni)
+vm.runInContext(fs.readFileSync(path.join(dir,'16_efek3.js'),'utf8'),ctx,{filename:'16_efek3.js'});
+run("initState();S.target='A3';startMaling();S.target='C5';startKebakaran();startMedis({house:'D7'});startHewan({lokasi:'uji',titik:{x:CAMS[4].x,y:CAMS[4].y}})");sim(13,null);
+{const pin=run("efekDaftarPin().map(function(p){return (p.h?p.h.id:'titik')+':'+p.jenis+':'+p.lencana;})");
+ ok(pin.indexOf('A3:maling:sumber')>=0&&pin.indexOf('C5:kebakaran:sumber')>=0&&pin.indexOf('D7:medis:sumber')>=0,'pin: rumah sumber memakai simbol jenisnya + lencana "!"');
+ ok(pin.indexOf('titik:hewan:null')>=0,'pin: hewan liar di area umum mendapat pin di letak kamera');
+ ok(pin.some(function(p){return /^A[1-5]:maling:tetangga$/.test(p);}),'pin: tetangga maling memakai simbol maling + lencana lonceng');
+ ok(pin.length<=12,'pin: paling banyak 12');}
+run("initState();startPalsu()");sim(13,null);
+ok(run("efekDaftarPin().filter(function(p){return p.lencana==='sumber';}).every(function(p){return p.jenis==='palsu';})"),'pin: alarm palsu memakai jenis palsu (digambar sama dengan maling)');
+run("initState();startBanjir()");sim(60,null);
+ok(run("efekDaftarPin().length>0&&efekDaftarPin().every(function(p){return p.jenis==='banjir'&&p.lencana===null;})"),'pin: banjir = simbol air tanpa lencana (kejadian tingkat cluster)');
 // maling saat pemilik di rumah: pintu rumah target tidak dikunci
 run("initState();H.B4.door='tidak terkunci';startMaling({house:'B4',kosong:false})");sim(14,null);
 ok(run("H.B4.door")==='tidak terkunci','maling: pemilik di rumah → pintu target TIDAK dikunci otomatis');

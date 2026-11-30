@@ -85,7 +85,7 @@ function toast(msg){S.toast={msg:msg,until:S.t+4,real:performance.now()+3500};ma
 
 /* ---------- insiden ---------- */
 const TYPE={
- maling:{nama:lbl('Dugaan pencurian','Suspected burglary'),ikon:'user',verifyAt:1,thr:null,
+ maling:{nama:lbl('Dugaan pencurian','Suspected burglary'),ikon:'maling',verifyAt:1,thr:null,
    opts:[['nyata',lbl('Ancaman nyata','Real threat'),'danger'],['cek',lbl('Cek lapangan dulu','Check on site first'),''],['palsu',lbl('Alarm palsu','False alarm'),'ok']],
    /* pemilik punya pilihan sendiri: dia tahu apakah itu dirinya/keluarganya */
    optsPemilik:[['nyata',lbl('Bukan kami: ancaman nyata','Not us: real threat'),'danger'],['palsu',lbl('Itu kami, aman','That is us, all fine'),'ok']],
@@ -97,7 +97,7 @@ const TYPE={
  banjir:{nama:lbl('Potensi banjir','Possible flooding'),ikon:'water',verifyAt:2,verifBy:'pengurus',
    opts:[['kirim',lbl('Kirim peringatan evakuasi','Send the evacuation warning'),'danger'],['pantau',lbl('Tahan & pantau','Hold and monitor'),'']],
    check:[lbl('Arahkan warga ke lantai atas / titik kumpul','Move residents upstairs or to the assembly point'),lbl('Dahulukan rumah dengan penghuni butuh bantuan','Prioritise houses with residents who need help'),lbl('Hubungi BPBD / damkar bila air terus naik','Call the disaster agency or fire brigade if the water keeps rising')],close:lbl('Air surut / selesai','Water receded / done')},
- gempa:{nama:lbl('Guncangan terdeteksi','Shaking detected'),ikon:'vib',verifyAt:2,
+ gempa:{nama:lbl('Guncangan terdeteksi','Shaking detected'),ikon:'gempa',verifyAt:2,
    opts:[['nyata',lbl('Gempa nyata → titik kumpul','Real quake → assembly point'),'danger'],['palsu',lbl('Bukan gempa','Not a quake'),'ok']],
    check:[lbl('Arahkan warga ke titik kumpul','Direct residents to the assembly point'),lbl('Cek manual rumah yang belum menjawab','Check unanswered houses in person'),lbl('Periksa kerusakan sebelum warga masuk kembali','Inspect for damage before anyone goes back inside')],close:lbl('Selesai','Done')},
  petir:{nama:lbl('Cuaca ekstrem (badai petir)','Severe weather (thunderstorm)'),ikon:'bolt',verifyAt:99,check:[],close:lbl('Selesai','Done')},

@@ -3,7 +3,7 @@
    Bergantung pada 01_data.js + 02_engine.js (global).
    ============================================================= */
 
-TYPE.medis={nama:lbl('Darurat medis','Medical emergency'),ikon:'pulse',verifyAt:2,thr:null,
+TYPE.medis={nama:lbl('Darurat medis','Medical emergency'),ikon:'medis',verifyAt:2,thr:null,
   opts:[['nyata',lbl('Datangi sekarang','Go there now'),'danger'],['keluarga',lbl('Keluarga sudah menangani','Family is handling it'),'ok']],
   check:[lbl('Hubungi ambulans (119) bila perlu','Call an ambulance (119) if needed'),
          lbl('Kabari keluarga atau kontak darurat','Tell the family or the emergency contact'),
@@ -92,7 +92,7 @@ function startMedis(o){
    Dari kamera area umum (deteksi lokal atau label Astra). Tidak ada aksi
    otomatis selain memberi tahu pos satpam: menangani hewan adalah keputusan
    manusia, dan untuk ular atau biawak biasanya memanggil damkar. */
-TYPE.hewan={nama:lbl('Hewan liar di area umum','Wild animal in a public area'),ikon:'alert',verifyAt:99,thr:null,
+TYPE.hewan={nama:lbl('Hewan liar di area umum','Wild animal in a public area'),ikon:'ular',verifyAt:99,thr:null,
   check:[lbl('Satpam cek lokasi dari jarak aman','Guard checks the spot from a safe distance'),
          lbl('Jauhkan warga dan anak-anak dari area itu','Keep residents and children away from the area'),
          lbl('Hubungi damkar (113) bila hewannya berbahaya, mis. ular','Call the fire brigade (113) if the animal is dangerous, e.g. a snake')],
@@ -100,7 +100,10 @@ TYPE.hewan={nama:lbl('Hewan liar di area umum','Wild animal in a public area'),i
 function startHewan(o){
   o=o||{};
   const lok=o.lokasi||lbl('area umum','a public area');
-  const inc=openInc('hewan',null,{camFrame:o.frame||null,lokasi:lok});
+  /* titik = letak kamera (untuk pin di peta), dekat = rumah bila kameranya kamera
+     rumah (mis. ular di halaman). inc.house sengaja tetap null: insiden ini milik
+     area, bukan rumah, jadi alurnya tidak berubah. */
+  const inc=openInc('hewan',null,{camFrame:o.frame||null,lokasi:lok,titik:o.titik||null,dekat:o.dekat||null});
   ev(inc,'deteksi',lbl('Kamera area umum','Public-area camera'),o.text||lbl('Hewan liar terlihat di ','Wild animal seen at ')+lok);
   ai(inc,'dasar',lbl('Hanya pos satpam yang diberi tahu. Tidak ada aksi otomatis untuk hewan; penanganannya keputusan manusia.','Only the guard post is told. There is no automatic action for animals; handling them is a human decision.'));
   inc.score=0.5;inc.lvl=1;inc.state='menunggu';

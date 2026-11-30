@@ -219,7 +219,8 @@ function cdAct(a,cam,frame){
        daftar itu, jadi kelas yang ia pilih (mis. "bird") hanya yang paling mirip.
        Teksnya menyebut "hewan" dulu, kelas YOLO hanya sebagai keterangan. */
     const apa=a.astra?lbl('label Astra "hewan_liar"','Astra label "hewan_liar"'):lbl('hewan terdeteksi ('+lok+'); jenisnya dipastikan Astra','animal detected ('+lok+'); Astra confirms the species');
-    inc=startHewan({lokasi:cam.label,frame:frame,text:lbl('Hewan liar di '+cam.label+': '+apa,'Wild animal at '+cam.label+': '+apa)});
+    const ch=cam.kind==='rumah'?H[cam.house]:null;
+    inc=startHewan({lokasi:cam.label,frame:frame,titik:ch?{x:ch.cx,y:ch.cy}:{x:cam.x,y:cam.y},dekat:ch?ch.id:null,text:lbl('Hewan liar di '+cam.label+': '+apa,'Wild animal at '+cam.label+': '+apa)});
     cdLog(lbl('Satpam diberi tahu: hewan liar','Guard notified: wild animal'));
   }else if(a.rule==='medis'){
     const h=cdNearest(cam);

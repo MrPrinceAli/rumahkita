@@ -52,7 +52,12 @@ const ICONS={
  battery:"M3 8h15v8H3zM21 11v2",
  power:"M12 3v9M6.3 6.8a8 8 0 1 0 11.4 0",
  view3d:"M12 2.5l8.5 4.8v9.4L12 21.5 3.5 16.7V7.3zM12 12l8.5-4.7M12 12L3.5 7.3M12 12v9.5",
- walk:"M13.5 4.2a1.6 1.6 0 1 0 0-.1M11 21l1.4-5.2-2.2-2.1.8-4.3 3-1.2 2.4 2.1 2.4.9M9.6 9.4L7 11l-.8 3.2M12.4 15.8L14.9 21"
+ walk:"M13.5 4.2a1.6 1.6 0 1 0 0-.1M11 21l1.4-5.2-2.2-2.1.8-4.3 3-1.2 2.4 2.1 2.4.9M9.6 9.4L7 11l-.8 3.2M12.4 15.8L14.9 21",
+ /* ikon jenis kejadian, sama bentuknya dengan simbol pin di peta 3D (efekIkonJenis) */
+ maling:"M7.6 9.6a4.4 4.4 0 0 1 8.8 0M7 10.4h10v2.8H7zM9.8 11.8h.01M14.2 11.8h.01M8.2 13.6a4 4 0 0 0 7.6 0M4 21c0-3.6 3.6-5.6 8-5.6s8 2 8 5.6",
+ ular:"M3 20.2c3.8 1.3 7.4-.3 6.8-3.6-.6-3.1-5-2.5-4.8-6.2.2-3.3 3.6-4.6 7-3.9M12 6.6a3.4 2.6-12 1 0 6.8.4 3.4 2.6-12 1 0-6.8-.4zM15.9 6.7h.01M19 7.9l2.2.4M21.2 8.3l1-1.3M21.2 8.3l.9 1.4",
+ gempa:"M4 12.5l8-7 8 7M6 11v6.5h12V11M12.2 8l-1.6 3.2 2.6 2-1.4 3M2 21.5h4l1.5-2.2 2 3 2-3 2 3 2-3 1.5 2.2h5",
+ medis:"M9.5 3.5h5v6h6v5h-6v6h-5v-6h-6v-5h6z"
 };
 function ic(n,s){s=s||16;return '<svg class="ic" width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(ICONS[n]||ICONS.alert)+'"/></svg>';}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}

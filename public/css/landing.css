@@ -248,8 +248,27 @@ h1,h2,h3{font-family:var(--disp);font-weight:400;letter-spacing:-.03em;line-heig
 /* langkah 2–4: satu gambar */
 .step:not(.col){position:relative;overflow:hidden;border-radius:3px;background:var(--l-sheet-2)}
 .step:not(.col)>img{width:100%;height:100%;object-fit:cover}
-.fig-phone{background:linear-gradient(160deg,#EDEDE8,#DCDCD5)}
-.fig-phone>img{object-fit:contain !important;padding:clamp(14px,calc(var(--u)*2.5),30px) 0}
+/* langkah 4: tangkapan layar HP asli di dalam bingkai HP yang digambar CSS.
+   Rasio bingkai dihitung supaya gambar 700×1516 pas tanpa terpotong:
+   layar = lebar × (1516/700 + bilah status 0,11 + area home 0,07), bezel 4% lebar
+   di tiap sisi. Area home di bawah menjaga bilah navigasi aplikasi tidak
+   terpotong sudut layar yang membulat. */
+.fig-phone{background:linear-gradient(160deg,#EDEDE8,#DCDCD5);display:grid;place-items:center;container-type:size}
+.hp{--hw:calc(88cqh * 0.4454);position:relative;height:88cqh;aspect-ratio:1.08/2.425;background:#141414;
+  border-radius:calc(var(--hw) * .155);box-shadow:inset 0 0 0 calc(var(--hw) * .006) #4a4a48,0 30px 60px -28px rgba(0,0,0,.45)}
+.hp::before,.hp::after{content:"";position:absolute;width:calc(var(--hw) * .013);background:#2b2b2a}
+.hp::before{right:calc(var(--hw) * -.011);top:24%;height:11%;border-radius:0 2px 2px 0}
+.hp::after{left:calc(var(--hw) * -.011);top:19%;height:5.5%;border-radius:2px 0 0 2px;box-shadow:0 calc(var(--hw) * .17) 0 #2b2b2a}
+.hp-scr{position:absolute;inset:1.65% 3.7%;border-radius:calc(var(--hw) * .12);overflow:hidden;background:#fff;
+  display:flex;flex-direction:column;container-type:size}
+.hp-scr::after{content:"";flex:none;height:2.99%}
+.hp-sb{flex:none;height:4.69%;display:flex;align-items:center;justify-content:space-between;padding:0 8% 0 10%;
+  color:#111;font:600 4.3cqw/1 -apple-system,"SF Pro Text",system-ui,sans-serif;position:relative}
+.hp-sb span{display:flex;gap:1.6cqw;align-items:center}
+.hp-sb svg{height:3.3cqw;width:auto;fill:currentColor}
+.hp-isl{position:absolute;left:50%;top:50%;translate:-50% -42%;width:29%;height:72%;background:#000;border-radius:99px}
+.fig-phone .hp-scr>img{flex:1;min-height:0;width:100%;height:auto;object-fit:cover;object-position:top}
+.hp-home{position:absolute;left:50%;bottom:1.1%;translate:-50% 0;width:34%;height:.45%;min-height:3px;background:#111;border-radius:99px;opacity:.85}
 
 /* langkah 1: kolase empat "tangkapan CCTV" — foto stok berlisensi gratis
    (lihat media/foto/KREDIT.md) diberi bingkai kamera dan kotak deteksi.
@@ -383,6 +402,8 @@ html:not(.fx) .arc-btns{display:none}
   .fx .step.on .t3{transition-delay:.16s}
   .fx .step.on .t4{transition-delay:.24s}
   .fx .step:not(.col)>img{transform:scale(1.06);transition:transform 1.4s var(--ease)}
+  .fx .fig-phone .hp{transform:translateY(3%) scale(.97);transition:transform 1.4s var(--ease)}
+  .fx .fig-phone.on .hp{transform:none}
   .fx .step.on:not(.col)>img{transform:none}
   .fx .desc{grid-area:1/1;opacity:0;visibility:hidden;transform:translateY(18px);
     transition:opacity .45s ease,transform .7s var(--ease),visibility 0s .7s}
@@ -467,7 +488,7 @@ html:not(.fx) .arc-btns{display:none}
   .hero-in,.hero-foot,.fx .zcard{opacity:1 !important}
   .fx .hero-bg img,.fx .hero-dots.jalan .on i::after{animation:none}
   .hero-bg .hs{transition:none}
-  .fx .pin-steps>.step,.fx .desc,.fx .acard,.fx .step .tile,.fx .step>img,.zcard img{transition:none}
+  .fx .pin-steps>.step,.fx .desc,.fx .acard,.fx .step .tile,.fx .step>img,.fx .fig-phone .hp,.zcard img{transition:none}
   .rec{animation:none}
 }
 

@@ -5,7 +5,7 @@
 const $=function(id){return document.getElementById(id);};
 /* tab: panel kanan (info | hp). btab: panel bawah (lini | sop | metrik | log). */
 const UI={tab:'info',btab:'lini'};
-const SCLAB={maling:['user',lbl('Maling','Burglary')],kebakaran:['flame',lbl('Kebakaran','Fire')],banjir:['water',lbl('Banjir','Flood')],gempa:['vib',lbl('Gempa','Earthquake')],petir:['bolt',lbl('Cuaca ekstrem','Severe weather')],medis:['pulse',lbl('Darurat medis','Medical')],palsu:['shield',lbl('Alarm palsu','False alarm')]};
+const SCLAB={maling:['maling',lbl('Maling','Burglary')],kebakaran:['flame',lbl('Kebakaran','Fire')],banjir:['water',lbl('Banjir','Flood')],gempa:['gempa',lbl('Gempa','Earthquake')],petir:['bolt',lbl('Cuaca ekstrem','Severe weather')],medis:['medis',lbl('Darurat medis','Medical')],palsu:['shield',lbl('Alarm palsu','False alarm')]};
 /* Status gerbang: kuncinya tetap bahasa Indonesia karena dipakai logika mesin,
    yang diterjemahkan hanya tampilannya. */
 /* Status pintu rumah: kuncinya juga dipakai mesin, jadi hanya tampilannya diterjemahkan. */
