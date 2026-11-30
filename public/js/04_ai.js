@@ -67,11 +67,13 @@ function aiPump(){
    .finally(function(){clearTimeout(to);AI.busy=false;mark('aimode');aiPump();});
 }
 
-function fmtVis(d){return d.ringkas+(d.yakin!=null?lbl(' (yakin ',' (confidence ')+Number(d.yakin).toFixed(2)+')':'')+(d.saran?lbl(' Saran: ',' Advice: ')+d.saran:'');}
+/* Angka keyakinan Astra tidak ditampilkan (hanya label & penjelasan). */
+function fmtVis(d){return d.ringkas+(d.saran?lbl(' Saran: ',' Advice: ')+d.saran:'');}
 
 /* Kamera luar rumah (semua rumah). scene: 'orang' | 'kucing' | 'asap' */
 function aiCam(inc,h,scene){
-  const frame=CCTV.frame(scene,{house:h});
+  /* Foto asli dari panel Kamera (deteksi lokal) bila ada; kalau tidak, frame fiktif digambar. */
+  const frame=inc.camFrame||CCTV.frame(scene,{house:h});
   inc.frame=frame;inc.frameHouse=h.id;mark('drawer','ai');
   const lab=hl(h);
   if(AI.mode!=='live'){

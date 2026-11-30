@@ -37,6 +37,9 @@
   --info:#2563EB;    --info-bg:#EFF6FF;    --info-line:#BFDBFE;
   --vio:#6D28D9;     --vio-bg:#F5F3FF;     --vio-line:#D6CCFB;
 
+  /* latar video kamera (panel Kamera); sama dengan MAPC_CAM.gelap di 10_cctv_detect.js */
+  --video:#15161A;
+
   /* elevasi: nyaris rata. Bayangan hanya untuk benda yang mengambang di
      atas kanvas peta, karena di sana garis saja tidak cukup terbaca. */
   --sh-1:none;

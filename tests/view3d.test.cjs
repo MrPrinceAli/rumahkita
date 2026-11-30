@@ -112,6 +112,41 @@ ok(/hud3Toggle\(/.test(pres),'mode presentasi memakai fungsi yang sama dengan to
 const hudAtas=hud.split(/\nfunction /)[0];
 ok(!/new THREE\./.test(hudAtas),'tidak ada konstruktor Three di tingkat berkas 13_hud3.js');
 
+/* 8a. Efek peta 3D (16_efek3.js): sorotan rumah terpilih, api & asap, pin alert.
+   Aturannya sama dengan lapisan pantau: hanya menggambar, warna status dari SC[]. */
+{const ef=fs.readFileSync(path.join(__dirname,'..','public','js','16_efek3.js'),'utf8');
+ const tulis=ef.match(/\bS\.[A-Za-z_$][\w$]*\s*(=[^=]|\+\+|--|\+=|-=)/g)||[];
+ ok(tulis.length===0,'efek 3D tidak menulis ke state simulasi'+(tulis.length?' ('+tulis.join(', ')+')':''));
+ ok(!/\b(H|HL)\[[^\]]+\]\.[A-Za-z_$]+\s*=[^=]/.test(ef),'efek 3D tidak menulis ke data rumah');
+ ok(/SC\[h\.lvl\]/.test(ef),'warna pin & riak alert diambil dari SC[]');
+ ok(!new RegExp('new THREE\\.').test(ef.split(/\nfunction /)[0]),'tidak ada konstruktor Three di tingkat berkas 16_efek3.js');
+ ok(!/\.owner|\.mem\b|aiCam|frame/.test(ef),'efek tidak menyentuh data penghuni atau gambar kamera');
+ ok(/h\.fire/.test(ef)&&/S\.drawer/.test(ef),'api mengikuti h.fire, sorotan mengikuti laci rumah yang terbuka');
+ ok(/efek3Build\(V3\.scene\)/.test(src)&&/efek3Tick\(now,dt\)/.test(src),'12_three.js memanggil efek3Build & efek3Tick');
+ ok(/OutlinePass/.test(html)&&/js\/16_efek3\.js/.test(html),'app.html memuat OutlinePass dan 16_efek3.js');}
+
+/* 8b. Persimpangan: kanstin, trotoar, saluran, dan median tidak boleh menerus
+   melintasi simpang jalan utama × boulevard (dulu terlihat seperti pagar melintang). */
+{const st=src.slice(src.indexOf('function street3('),src.indexOf('function fac3('));
+ ok(/xLuarSimpang\(0,120,y\)/.test(st)&&!/patch3\(0,y\+s\*5,120/.test(st),'trotoar & kanstin jalan utama dipotong di mulut boulevard');
+ ok(/yLuarJalan\(bA,bB\)/.test(st)&&/yLuarJalan\(gy\(3\.4\),bJauh\)/.test(st),'kanstin & median boulevard berhenti sebelum jalan utama & bundaran');
+ ok(!/const BUND=/.test(src)&&/function bundaran3[\s\S]{0,400}BUNDAR/.test(src),'bundaran kecil di pelataran gerbang sudah diganti bundaran besar BUNDAR');
+ const gb=src.slice(src.indexOf('jalan umum di depan gerbang'),src.indexOf('jalan umum di depan gerbang')+1400);
+ ok(/\[\[-24,50\.5\],\[69\.5,144\]\]/.test(gb),'trotoar & kanstin jalan umum terputus di mulut gerbang (tidak melintang)');
+ const bk=src.slice(src.indexOf('bangku taman & lapangan'),src.indexOf('bangku taman & lapangan')+500);
+ const bangku=(bk.match(/\[([0-9.]+),[^,\]]+,/g)||[]).map(t=>parseFloat(t.slice(1)));
+ ok(bangku.length>4&&bangku.every(x=>x<=55||x>=65),'tidak ada bangku di aspal boulevard (x 55..65)');
+ ok(/busurBundar\(/.test(src.slice(src.indexOf('function jalurGerbang'),src.indexOf('function gate3')))&&/bund\?/.test(src)||/if\(bund\)/.test(src),'mobil gerbang & kendaraan lewat memutari pulau bundaran');
+ /* palang gerbang membuka ke ATAS: titik ujung lengan (arah·L, 0) diputar sudut arah·buka·0,48π harus naik (y > 0) */
+ {const m=src.match(/L\.p\.grp\.rotation\.z=(.+?);/);let naik=false;
+  if(m){naik=[1,-1].every(function(arah){const L={p:{arah:arah,buka:1}};const sud=Function('L','return '+m[1])(L);return arah*Math.sin(sud)>0;});}
+  ok(naik,'palang gerbang membuka ke atas, bukan ke bawah');}
+ ok(/function reklame3/.test(src)&&/btn-housingpreneur-batch3\.png/.test(src)&&fs.existsSync(path.join(__dirname,'..','public','media','logo','btn-housingpreneur-batch3.png')),'papan reklame memakai logo resmi BTN Housingpreneur Batch 3');
+ ok(/zebraDi\(y\)\.forEach/.test(st),'zebra cross digambar di titik penyeberangan warga');
+ ok(/V3\.bola/.test(src),'bola basket ikut tampil di peta 3D');
+ const pot=src.slice(src.indexOf('pot besar berselang di trotoar boulevard'),src.indexOf('pot besar berselang di trotoar boulevard')+900);
+ ok((pot.match(/ROADS\.some\(function\(r\)\{return Math\.abs\(y-r\)<lebarSimpang\(r\)/g)||[]).length>=1&&(src.match(/median berhenti di simpang/g)||[]).length>=1,'pot trotoar & median boulevard tidak berdiri di badan jalan utama');}
+
 /* 9. Tidak ada rahasia yang bocor ke berkas publik ini. */
 ok(!/(AI_API_KEY|DEMO_PASSCODE|lcf-)/.test(src),'tidak memuat rahasia');
 

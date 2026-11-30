@@ -42,15 +42,23 @@ HANDLE.medis=function(inc,o,who,L){
   });
 };
 
-function startMedis(){
-  if(S.med){toast(lbl('Simulasi darurat medis sudah berjalan.','The medical emergency simulation is already running.'));return;}
-  const h=pickTarget();
-  const viaJatuh=!!sensOn(h,'jatuh');
-  const inc=openInc('medis',h.id);
-  ai(inc,'dasar',hl(h)+'. '+(viaJatuh?lbl('Ada sensor jatuh radar, tanpa kamera.','It has a radar fall sensor, with no camera.'):lbl('Tanpa sensor jatuh, jadi hanya tombol darurat.','No fall sensor, so only the panic button.'))+lbl(' Kamera dalam rumah tidak dipakai.',' No indoor camera is used.'));
+/* o (opsional): {house, src, text, frame}. src 'kamera' = pose orang jatuh di
+   kamera rumah (lalu tetap bertanya ke penghuni 30 dtk); 'kamera_umum' = orang
+   jatuh di area umum, tidak ada penghuni untuk ditanya, jadi langsung ke satpam. */
+function startMedis(o){
+  o=o||{};
+  if(S.med){toast(lbl('Simulasi darurat medis sudah berjalan.','The medical emergency simulation is already running.'));return null;}
+  const h=pickTarget(o);
+  const viaKamera=o.src==='kamera',viaUmum=o.src==='kamera_umum';
+  const viaJatuh=viaKamera||(!viaUmum&&!!sensOn(h,'jatuh'));
+  const inc=openInc('medis',h.id,{camFrame:o.frame||null});
+  if(viaKamera||viaUmum)ai(inc,'dasar',hl(h)+'. '+lbl('Sumbernya kamera: pose orang berbaring dan tidak bergerak, dibaca di browser (deteksi lokal).','The source is a camera: the pose of a person lying still, read in the browser (local detection).'));
+  else ai(inc,'dasar',hl(h)+'. '+(viaJatuh?lbl('Ada sensor jatuh radar, tanpa kamera.','It has a radar fall sensor, with no camera.'):lbl('Tanpa sensor jatuh, jadi hanya tombol darurat.','No fall sensor, so only the panic button.'))+lbl(' Kamera dalam rumah tidak dipakai.',' No indoor camera is used.'));
   if(viaJatuh){
-    const s=h.sens.jatuh;s.state='alert';s.last=clock();
-    ev(inc,'deteksi',lbl('Sensor jatuh','Fall sensor'),hl(h)+lbl(': pola orang jatuh, lalu tidak bergerak 20 dtk (radar, tanpa gambar)',': a fall pattern, then no movement for 20 s (radar, no images)'));
+    if(viaKamera){const c=h.sens.cctv;if(c){c.state='alert';c.last=clock();}
+      ev(inc,'deteksi',lbl('Kamera','Camera'),o.text||hl(h)+lbl(': orang berbaring dan diam (kamera)',': a person lying still (camera)'));}
+    else{const s=h.sens.jatuh;s.state='alert';s.last=clock();
+    ev(inc,'deteksi',lbl('Sensor jatuh','Fall sensor'),hl(h)+lbl(': pola orang jatuh, lalu tidak bergerak 20 dtk (radar, tanpa gambar)',': a fall pattern, then no movement for 20 s (radar, no images)'));}
     inc.score=0.6;
     S.med={inc:inc.id,house:h.id,deadline:S.t+30,ask:true};
     inc.state='konfirmasi_penghuni';
@@ -64,6 +72,11 @@ function startMedis(){
       ev(inc,'konfirmasi',SYS,lbl('30 dtk tanpa jawaban penghuni, jadi bantuan dipanggil','30 s with no answer from the resident, so help is called'));
       inc.score=0.85;raise(inc,2);
     });
+  }else if(viaUmum){
+    ev(inc,'deteksi',lbl('Kamera area umum','Public-area camera'),o.text||lbl('Orang berbaring dan diam di area umum dekat '+hl(h),'A person lying still in the public area near '+hl(h)));
+    ai(inc,'korelasi',lbl('Kejadiannya di area umum, jadi tidak ada penghuni yang bisa ditanya. Satpam langsung diminta datang.','It happened in a public area, so there is no resident to ask. The guard is asked to come straight away.'));
+    S.med={inc:inc.id,house:h.id,deadline:S.t,ask:false};
+    inc.score=0.85;raise(inc,1);raise(inc,2);
   }else{
     const s=h.sens.panic;if(s){s.state='alert';s.last=clock();}
     ev(inc,'deteksi',lbl('Tombol darurat','Panic button'),hl(h)+lbl(': tombol darurat ditekan penghuni',': the resident pressed the panic button'));
@@ -72,6 +85,28 @@ function startMedis(){
     inc.score=0.9;raise(inc,1);raise(inc,2);
   }
   mark('houses','alerts');
+  return inc;
+}
+
+/* ---------- Hewan liar di area umum ----------
+   Dari kamera area umum (deteksi lokal atau label Astra). Tidak ada aksi
+   otomatis selain memberi tahu pos satpam: menangani hewan adalah keputusan
+   manusia, dan untuk ular atau biawak biasanya memanggil damkar. */
+TYPE.hewan={nama:lbl('Hewan liar di area umum','Wild animal in a public area'),ikon:'alert',verifyAt:99,thr:null,
+  check:[lbl('Satpam cek lokasi dari jarak aman','Guard checks the spot from a safe distance'),
+         lbl('Jauhkan warga dan anak-anak dari area itu','Keep residents and children away from the area'),
+         lbl('Hubungi damkar (113) bila hewannya berbahaya, mis. ular','Call the fire brigade (113) if the animal is dangerous, e.g. a snake')],
+  close:lbl('Hewan sudah pergi / ditangani','Animal gone / handled')};
+function startHewan(o){
+  o=o||{};
+  const lok=o.lokasi||lbl('area umum','a public area');
+  const inc=openInc('hewan',null,{camFrame:o.frame||null,lokasi:lok});
+  ev(inc,'deteksi',lbl('Kamera area umum','Public-area camera'),o.text||lbl('Hewan liar terlihat di ','Wild animal seen at ')+lok);
+  ai(inc,'dasar',lbl('Hanya pos satpam yang diberi tahu. Tidak ada aksi otomatis untuk hewan; penanganannya keputusan manusia.','Only the guard post is told. There is no automatic action for animals; handling them is a human decision.'));
+  inc.score=0.5;inc.lvl=1;inc.state='menunggu';
+  notify(inc,lbl('pos satpam','the guard post'),lbl('hewan liar di ','wild animal at ')+lok);
+  mark('alerts','ai');
+  return inc;
 }
 
 /* Penghuni menyatakan aman, dari HP warga atau kontrol simulasi. */
@@ -84,18 +119,40 @@ function cancelMed(){
   closeInc(inc,'palsu',P);
 }
 
-/* Pemilik mengunci atau membuka pintunya sendiri dari HP. Sistem tidak pernah
-   mengunci rumah otomatis. */
+/* Pemilik mengunci atau membuka pintunya sendiri dari HP. Sistem hanya mengunci
+   otomatis rumah yang KOSONG saat ada maling (lihat kunciOtomatis); pemiliknya
+   tetap bisa membukanya dari sini. Menekan tombol ini juga menjawab pilihan
+   "kunci atau buka" (S.lockSug) yang dikirim saat maling. */
 function toggleDoor(hid){
   const h=H[hid];if(!h||!h.sens.kunci)return;
   if(S.role!=='pemilik'||S.ownerHouse!==hid){toast(lbl('Hanya pemilik rumah yang bisa mengunci atau membuka pintunya.','Only the homeowner can lock or unlock their own door.'));return;}
   const fireHere=active().some(function(i){return i.type==='kebakaran'&&i.house===hid&&i.lvl>=2;});
   const quake=active().some(function(i){return i.type==='gempa'&&i.lvl>=2;});
-  if(h.door!=='terkunci'&&(fireHere||quake)){toast(lbl('Mengunci diblokir selama kebakaran atau gempa, sesuai aturan keselamatan.','Locking is blocked during a fire or an earthquake, under the safety rule.'));return;}
+  if(!pintuKunci(h)&&(fireHere||quake)){toast(lbl('Mengunci diblokir selama kebakaran atau gempa, sesuai aturan keselamatan.','Locking is blocked during a fire or an earthquake, under the safety rule.'));return;}
   const incId=S.lockSug[hid];const inc=incId?byId(incId):null;
-  h.door=h.door==='terkunci'?'tidak terkunci':'terkunci';
+  h.door=pintuKunci(h)?'tidak terkunci':'terkunci';
   ev(inc,'aksi',PEMILIK,lbl('Pemilik '+hl(h)+(h.door==='terkunci'?' mengunci':' membuka kunci')+' pintu dari HP','The owner of '+hl(h)+(h.door==='terkunci'?' locked':' unlocked')+' the door from their phone'));
-  if(h.door==='terkunci')delete S.lockSug[hid];
+  delete S.lockSug[hid];
+  mark('houses','phone','drawer');
+}
+/* Jawaban pilihan saat maling, tanpa mengubah keadaan pintu:
+   - keepDoor: pintu yang sudah terkunci (otomatis atau oleh pemilik) tetap dikunci.
+     Kunci otomatis menjadi kunci pemilik, jadi alarm palsu tidak membukanya lagi.
+   - skipDoor: penghuni memilih membiarkan pintunya tidak dikunci. */
+function keepDoor(hid){
+  const h=H[hid];if(!h||!pintuKunci(h))return;
+  if(S.role!=='pemilik'||S.ownerHouse!==hid)return;
+  const inc=byId(S.lockSug[hid])||active().find(function(i){return i.doorPrev&&(hid in i.doorPrev);})||null;
+  if(h.door==='dikunci otomatis'){h.door='terkunci';active().forEach(function(i){if(i.doorPrev)delete i.doorPrev[hid];});}
+  delete S.lockSug[hid];
+  ev(inc,'aksi',PEMILIK,lbl('Pemilik '+hl(h)+' memilih tetap mengunci pintu','The owner of '+hl(h)+' chose to keep the door locked'));
+  mark('houses','phone','drawer');
+}
+function skipDoor(hid){
+  const h=H[hid];if(!h||pintuKunci(h))return;
+  if(S.role!=='pemilik'||S.ownerHouse!==hid)return;
+  const inc=byId(S.lockSug[hid])||null;delete S.lockSug[hid];
+  ev(inc,'aksi',PEMILIK,lbl('Pemilik '+hl(h)+' memilih tidak mengunci pintu','The owner of '+hl(h)+' chose not to lock the door'));
   mark('houses','phone','drawer');
 }
 
@@ -119,20 +176,64 @@ function npcRoute(from,to){
   const sa=ra+(from.y<ra?-TROTOAR:TROTOAR);
   pts.push([from.x,sa]);
   /* pindah jalan lewat trotoar boulevard, bukan memotong median */
-  if(ra!==rb){const bx=bvX(from.x);pts.push([bx,sa],[bx,rb+(rb>ra?-TROTOAR:TROTOAR)]);}
+  if(ra!==rb){const bx=bvX(from.x);
+    /* Turun/naik di trotoar boulevard. Kalau ia harus melintasi jalan yang punya
+       bundaran, seberangi dulu jalan itu di zebra cross luar cincin. */
+    const keluarSisi=ra+(rb>ra?TROTOAR:-TROTOAR);
+    if(typeof BUNDAR!=='undefined'&&ra===BUNDAR.y&&Math.abs(sa-keluarSisi)>0.1){
+      const Z=zebraDi(ra),zx=Z.reduce(function(b,z){return Math.abs(z-bx)<Math.abs(b-bx)?z:b;},Z[0]);
+      pts.push([zx,sa],[zx,keluarSisi],[bx,keluarSisi]);
+    }else pts.push([bx,sa]);
+    pts.push([bx,rb+(rb>ra?-TROTOAR:TROTOAR)]);}
   const sb=rb+(to.y<rb?-TROTOAR:TROTOAR);
   /* Menyusuri trotoar DULU sampai di bawah tujuan, baru menyeberang tegak
      lurus. Tanpa titik perantara ini, satu ruas lurus dari sisi utara ke
      sisi selatan membuat warga berjalan menyerong sepanjang badan jalan —
      37% sampel posisi mereka ada di atas aspal saat diukur. */
   const sa2=rb+(from.y<rb?-TROTOAR:TROTOAR);
-  pts.push([to.x,sa2]);
-  if(Math.abs(sa2-sb)>0.1)pts.push([to.x,sb]);
+  /* Menyeberang HANYA di titik penyeberangan (ZEBRA), bukan di sembarang
+     titik tengah blok: susuri trotoar ke penyeberangan terdekat, seberangi
+     tegak lurus, lalu susuri trotoar seberang sampai tujuan. */
+  if(Math.abs(sa2-sb)>0.1){
+    const Z=zebraDi(rb),px=pts[pts.length-1][0];
+    const zx=Z.reduce(function(b,z){return Math.abs(z-to.x)+Math.abs(z-px)<Math.abs(b-to.x)+Math.abs(b-px)?z:b;},Z[0]);
+    pts.push([zx,sa2],[zx,sb]);
+  }
+  pts.push([to.x,sb]);
   pts.push([to.x,to.y]);
-  return pts;
+  return lewatLengan(from,pts);
+}
+/* Titik penyeberangan jalan utama (zebra cross). Di jalan yang punya bundaran
+   besar, penyeberangan dipindah ke luar cincin; di jalan lain di kedua sisi
+   mulut boulevard. Ditambah dua di tengah ruas. Dipakai rute warga dan digambar
+   sebagai zebra cross di peta 3D. */
+const ZEBRA=[20,53.6,66,100];
+function zebraDi(road){
+  if(typeof BUNDAR!=='undefined'&&road===BUNDAR.y)return [20,BUNDAR.x-BUNDAR.rLuar-2.4,BUNDAR.x+BUNDAR.rLuar+2.4,100];
+  return ZEBRA;
+}
+/* Zebra cross di kedua lengan boulevard yang masuk ke bundaran (jarak dari pusat). */
+function lenganZebra(){return BUNDAR.rLuar+2.6;}
+/* Pejalan kaki yang menyusuri trotoar jalan berbundaran tidak memotong cincin:
+   ia belok menyusuri trotoar boulevard, menyeberang di zebra lengan boulevard,
+   lalu kembali ke trotoar jalan utama di seberang mulut boulevard. */
+function lewatLengan(p0,pts){
+  if(typeof BUNDAR==='undefined')return pts;
+  const r=BUNDAR.y,out=[];let a=[p0.x,p0.y];
+  pts.forEach(function(b){
+    const garis=Math.abs(a[1]-b[1])<0.01&&Math.abs(Math.abs(a[1]-r)-TROTOAR)<0.3;
+    if(garis&&Math.min(a[0],b[0])<BUNDAR.x-1&&Math.max(a[0],b[0])>BUNDAR.x+1){
+      const s=a[1]>r?1:-1,yl=r+s*lenganZebra(),xa=bvX(a[0]),xb=bvX(b[0]);
+      out.push([xa,a[1]],[xa,yl],[xb,yl],[xb,b[1]]);
+    }
+    out.push(b);a=b;
+  });
+  return out;
 }
 function npcRoutePark(from,to){return [[to.x,to.y]];}
-function npcRandRoad(){const y=pick(ROADS)+(Math.random()<0.5?-TROTOAR:TROTOAR);return {x:6+Math.random()*108,y:y};}
+/* Tujuan acak di trotoar jalan utama, tetapi TIDAK di mulut boulevard (x 52–68):
+   titik di sana jatuh di tengah persimpangan, bukan di trotoar. */
+function npcRandRoad(){const y=pick(ROADS)+(Math.random()<0.5?-TROTOAR:TROTOAR);let x;do{x=6+Math.random()*108;}while(x>52&&x<68);return {x:x,y:y};}
 function rin(f){return {x:f.x0+1+Math.random()*(f.x1-f.x0-2),y:f.y0+1+Math.random()*(f.y1-f.y0-2)};}
 function npcInit(){
   const n=[],fac=function(t){return FAC.find(function(f){return f.t===t;});};
@@ -151,10 +252,17 @@ function tickNpc(dt){
   const ev=npcEvac();
   S.npc.forEach(function(p){
     if(ev&&p.mode!=='evac'){p.mode='evac';const to={x:TK.x0+2+Math.random()*(TK.x1-TK.x0-4),y:TK.y0+1.5+Math.random()*(TK.y1-TK.y0-3)};
-      const r=npcRoadOf(p.y),side=r+(p.y<r?-TROTOAR:TROTOAR),bx=bvX(p.x);
-      p.path=[[p.x,side],[bx,side],[bx,gy(9)],[to.x,gy(9)],[to.x,to.y]];p.base=p.base||p.speed;p.speed=3.4;}
-    if(!ev&&p.mode==='evac'){p.mode='normal';p.speed=p.base||p.speed;p.path=null;const back=npcRandRoad();
-      const bx=bvX(back.x);p.path=[[p.x,gy(9)],[bx,gy(9)],[bx,back.y],[back.x,back.y]];}
+      /* lewat trotoar & zebra ke trotoar utara jalan dekat gerbang, lalu naik di trotoar boulevard */
+      const bx=bvX(p.x),jl=nearRoad(GATE.y),naik=jl+GATE.dir*-1*TROTOAR;
+      const awal=npcRoute(p,{x:bx,y:naik});
+      p.path=awal.concat([[bx,gy(9)],[to.x,gy(9)],[to.x,to.y]]);p.base=p.base||p.speed;p.speed=3.4;}
+    if(!ev&&p.mode==='evac'){p.mode='normal';p.speed=p.base||p.speed;p.path=null;
+      /* pejalan kaki ke trotoar acak; pemain & pelari kembali ke fasilitasnya lewat
+         trotoar (dulu garis lurus dari titik kumpul menembus rumah & bundaran) */
+      const fasT=function(t){const f=FAC.find(function(x){return x.t===t;});return rin(f);};
+      const back=p.kind==='basket'?fasT('basket'):p.kind==='anak'?fasT('main'):p.kind==='lari'?{x:JOG[p.jog||0][0],y:JOG[p.jog||0][1]}:npcRandRoad();
+      const bx=bvX(back.x),jl=nearRoad(GATE.y),naik=jl+TROTOAR*-GATE.dir;
+      p.path=[[p.x,gy(9)],[bx,gy(9)],[bx,naik]].concat(npcRoute({x:bx,y:naik},back));}
     if(!p.path||!p.path.length){
       if(p.wait>0){p.wait-=dt;return;}
       if(p.mode==='evac')return;

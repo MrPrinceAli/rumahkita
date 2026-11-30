@@ -162,9 +162,20 @@ function drawGround(){
   quad(0,0,120,CL.H,0,MAPC.tanah,MAPC.tanahTepi);
   if(UIOPT.kontur)drawKontur();
   ROADS.forEach(function(y){quad(0,y-5,120,y+5,0,MAPC.jalan);});           // jalan utama
-  quad(55,0,65,ROADS[ROADS.length-1]-5,0,MAPC.jalan);                      // jalan gerbang (menghubungkan dua jalan)
-  ROWS.forEach(function(R){const y=R.face==='S'?R.cy+10.5:R.cy-11;quad(0,y-1.6,120,y+1.6,0,MAPC.jalanBelakang);}); // jalur belakang
-  MG.setLineDash([6,8]);ROADS.forEach(function(y){poly([P(0,y,0),P(120,y,0)],null,MAPC.marka,1.2);});poly([P(60,2,0),P(60,ROADS[1]-5,0)],null,MAPC.marka,1.2);MG.setLineDash([]);
+  /* Boulevard dari garis gerbang sampai jalan terjauh (dulu digambar dari y=0,
+     sisa saat gerbang masih di selatan). Ujungnya sama dengan peta 3D. */
+  const jauh=jalanTerjauh()-GATE.dir*5;
+  quad(55,Math.min(GATE.y,jauh),65,Math.max(GATE.y,jauh),0,MAPC.jalan);
+  /* bundaran besar (BUNDAR, sama dengan peta 3D) */
+  const cincin=function(r,z){const pts=[];for(let i=0;i<36;i++){const a=i/36*Math.PI*2;pts.push(P(BUNDAR.x+Math.cos(a)*r,BUNDAR.y+Math.sin(a)*r,z));}return pts;};
+  poly(cincin(BUNDAR.rLuar,0),MAPC.jalan);
+  ROWS.forEach(function(R){const y=R.face==='S'?R.cy+10.5:R.cy-11;quad(0,y-1.6,55,y+1.6,0,MAPC.jalanBelakang);quad(65,y-1.6,120,y+1.6,0,MAPC.jalanBelakang);}); // jalur belakang, terputus di boulevard
+  MG.setLineDash([6,8]);ROADS.forEach(function(y){
+    /* marka tengah jalan berhenti di cincin bundaran */
+    if(y===BUNDAR.y){poly([P(0,y,0),P(BUNDAR.x-BUNDAR.rLuar,y,0)],null,MAPC.marka,1.2);poly([P(BUNDAR.x+BUNDAR.rLuar,y,0),P(120,y,0)],null,MAPC.marka,1.2);}
+    else poly([P(0,y,0),P(120,y,0)],null,MAPC.marka,1.2);});
+  poly(cincin((BUNDAR.rLuar+BUNDAR.rPulau)/2,0.02),null,MAPC.marka,1);MG.setLineDash([]);
+  poly(cincin(BUNDAR.rPulau,0.06),MAPC.taman,MAPC.tamanTepi);
   // titik kumpul
   quad(TK.x0,TK.y0,TK.x1,TK.y1,0,MAPC.kumpul,MAPC.kumpulTepi);
   const tk=P((TK.x0+TK.x1)/2,(TK.y0+TK.y1)/2,0);MG.fillStyle=MAPC.kumpulTeks;MG.font='600 '+Math.max(9,CAM.k*1.5|0)+'px system-ui';MG.textAlign='center';MG.fillText(lbl('TITIK KUMPUL','ASSEMBLY POINT'),tk[0],tk[1]+4);
@@ -179,7 +190,7 @@ function drawWalls(){
   const gi=S.gate==='terkunci'?3:(S.gate==='ditahan'?1:0),g=S.gate,gc=SC[gi].c;
   // gerbang
   const open=g==='terbuka';
-  poly([P(55,0,0),P(open?57:65,0,0),P(open?57:65,0,2.6),P(55,0,2.6)],rgba(SC[gi].rgb,.28),gc,2);
+  poly([P(55,GATE.y,0),P(open?57:65,GATE.y,0),P(open?57:65,GATE.y,2.6),P(55,GATE.y,2.6)],rgba(SC[gi].rgb,.28),gc,2);
   const gp=P(60,gy(-3),3);MG.fillStyle=gc;MG.font='700 '+Math.max(9,CAM.k*1.4|0)+'px system-ui';MG.textAlign='center';MG.fillText(lbl('GERBANG · ','GATE · ')+gateLab(g).toUpperCase(),gp[0],gp[1]);
   // pos satpam
   {const r=gyr(4.5,8.5);box3(66.5,r[0],70,r[1],2.8,MAPC.pos,MAPC.posTepi);}
@@ -280,7 +291,7 @@ function drawHouse(h,now){
   MG.font='700 '+Math.max(9,CAM.k*1.3|0)+'px system-ui';MG.textAlign='center';
   MG.fillStyle=sel?MAPC.teksRumahPilih:(h.lvl?st.c:MAPC.teksRumah);MG.fillText(h.id,ap[0],ap[1]-Math.max(6,CAM.k*1.1));
   if(h.warn){MG.fillStyle=SC[1].c;MG.fillText('!',ap[0]+CAM.k*1.6,ap[1]-CAM.k*1.1);}
-  if(h.door==='terkunci'&&CAM.k>5){MG.fillStyle=MAPC.teksRumah;MG.font=Math.max(8,CAM.k*1.0|0)+'px system-ui';MG.fillText('🔒',ap[0]-CAM.k*1.8,ap[1]-CAM.k*1.1);}
+  if(pintuKunci(h)&&CAM.k>5){MG.fillStyle=MAPC.teksRumah;MG.font=Math.max(8,CAM.k*1.0|0)+'px system-ui';MG.fillText('🔒',ap[0]-CAM.k*1.8,ap[1]-CAM.k*1.1);}
   if(sel||hov){poly([P(x0-0.6,y0-0.6,0),P(x1+0.6,y0-0.6,0),P(x1+0.6,y1+0.6,0),P(x0-0.6,y1+0.6,0)],null,sel?MAPC.pilih:MAPC.hover,sel?2:1.2);}
   let bx0=1e9,bx1=-1e9,by0=1e9,by1=-1e9;pts.forEach(function(p){bx0=Math.min(bx0,p[0]);bx1=Math.max(bx1,p[0]);by0=Math.min(by0,p[1]);by1=Math.max(by1,p[1]);});
   HIT.push({id:h.id,x0:bx0,x1:bx1,y0:by0-8,y1:by1,dep:P(h.cx,h.cy,0)[2]});
@@ -298,7 +309,13 @@ function drawFacGround(){
     else if(f.t==='kolam'){quad(f.x0-1,f.y0-1,f.x1+1,f.y1+1,0.02,MAPC.kolamTepi);quad(f.x0+1,f.y0+1,f.x1-1,f.y1-1,0.05,MAPC.air,MAPC.airTepi);}
     else if(f.t==='taman'){quad(f.x0,f.y0,f.x1,f.y1,0.02,MAPC.taman,MAPC.tamanTepi);}
   });
-  quad(59,4,61,ROADS[1]-5,0.05,MAPC.taman);                  // median boulevard
+  /* median boulevard: dari mulut gerbang ke ujung boulevard, terputus di jalan
+     utama & bundaran (sama dengan peta 3D) */
+  {const jauh=jalanTerjauh()-GATE.dir*5;
+   let seg=[[Math.min(gy(3.4),jauh),Math.max(gy(3.4),jauh)]];
+   ROADS.forEach(function(r){const w=r===BUNDAR.y?BUNDAR.rLuar+1.4:6.4,lo=r-w,hi=r+w,n=[];
+     seg.forEach(function(q){if(hi<=q[0]||lo>=q[1]){n.push(q);return;}if(lo>q[0])n.push([q[0],lo]);if(hi<q[1])n.push([hi,q[1]]);});seg=n;});
+   seg.forEach(function(q){quad(59,q[0],61,q[1],0.05,MAPC.taman);});}
 }
 function drawFacObjects(objs,now){
   FAC.forEach(function(f){

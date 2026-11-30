@@ -5,7 +5,7 @@ Simulasi web pusat komando keamanan untuk perumahan cluster. Dibuat untuk BTN Ho
 
 | | |
 |---|---|
-| Versi dokumen | 1.0 (26 Nov 2026). Mandiri: cukup file ini untuk membangun dari nol |
+| Versi dokumen | 1.1 (29 Nov 2026): + deteksi CCTV di browser (F-33). Mandiri: cukup file ini untuk membangun dari nol |
 | Batas daftar lomba | 30 Nov 2026 |
 | Bentuk | Simulasi web. Tanpa perangkat keras. **Semua data fiktif.** |
 | Model AI | Lapisan AI bernama **Astra**, dijalankan lewat Lucif (format OpenAI-compatible). Model yang dipakai diatur lewat `AI_MODEL`. Per 26 Nov 2026 paket Lucif yang dipegang hanya membuka `claude-lucif-flash` dan `lucif-flash`; `gpt-6.2-astra` **tidak tersedia** (`LX-400-PLAN`). Keduanya sudah diuji dan bisa membaca gambar |
@@ -19,8 +19,8 @@ Simulasi web pusat komando keamanan untuk perumahan cluster. Dibuat untuk BTN Ho
 - **Aturan keras:**
   - Semua data fiktif. Tanpa nama, alamat, telepon, atau foto orang sungguhan. Label "DATA FIKTIF · SIMULASI" selalu terlihat.
   - API key, token, dan URL rahasia **tidak boleh** ada di folder `public/`. Rahasia hanya ada di Environment Variables Vercel atau `.env.local`.
-  - AI hanya menjelaskan. Skor dan aksi dihitung oleh **aturan** (deterministik). Tindakan berisiko (Siaga 3, kunci gerbang, panggil polisi/damkar) selalu lewat konfirmasi manusia.
-  - Sistem **tidak pernah mengunci pintu rumah otomatis**. Saat kebakaran, gempa, atau banjir, kunci dan gerbang dibuka.
+  - AI hanya menjelaskan. Skor dan aksi dihitung oleh **aturan** (deterministik). Tindakan berisiko (Siaga 3, panggil polisi/damkar/ambulans) selalu lewat konfirmasi manusia. Kunci gerbang saat maling berjalan otomatis di Siaga 2 dan **hanya satpam** yang bisa membukanya.
+  - Saat maling, semua rumah yang sedang kosong **langsung** dikunci otomatis sejak sinyal pertama. Rumah berpenghuni **tidak pernah** dikunci otomatis. Seluruh warga menerima alert, dan setiap pemilik (rumah kosong maupun berpenghuni) memilih di HP: tetap kunci atau buka, kunci atau biarkan. Saat kebakaran dan gempa kunci dilepas; kebakaran, banjir, dan gempa membuka gerbang.
   - **Semua rumah punya perlindungan yang sama.** Jangan membuat paket berbayar atau fitur keselamatan khusus sebagian rumah.
   - Privasi:
     - Foto kamera rumah hanya untuk AI dan pemilik rumah itu.
@@ -76,7 +76,7 @@ Saat presentasi, cukup **dua cerita**. Kejadian lain hanya disebut.
 
 1. **Maling di Blok A No. 3.**
    - Kamera luar menangkap orang di halaman belakang, lalu Astra menjelaskan: "orang tak dikenal, bergerak ke jendela".
-   - Skor naik, tetangga siaga, gerbang ditahan, dan HP tetangga menerima saran "kunci pintu?".
+   - Skor naik, tetangga siaga, gerbang ditutup & dikunci (hanya satpam yang membuka), rumah kosong langsung dikunci otomatis sejak sinyal pertama, dan seluruh warga menerima alert berisi pilihan kunci atau buka.
    - Satpam memverifikasi lalu bergerak ke lokasi. Kalau satpam tidak merespons, kasus naik ke pengurus.
 2. **Banjir.**
    - Prakiraan hujan BMKG, sensor air saluran, dan CCTV jalan dengan **patok warna** dibaca bersama.
@@ -89,8 +89,8 @@ Disebut saja: kebakaran, gempa, cuaca ekstrem, darurat medis, alarm palsu, senso
 ## 5. Prinsip produk (tidak boleh dilanggar)
 
 1. **AI menyarankan, manusia memutuskan.**
-2. **Keselamatan jiwa di atas keamanan properti.** Saat kebakaran, gempa, atau banjir, kunci dan gerbang dibuka. Saat maling, gerbang hanya ditahan.
-3. **Sistem tidak pernah mengunci rumah warga otomatis.**
+2. **Keselamatan jiwa di atas keamanan properti.** Saat kebakaran, gempa, atau banjir, gerbang dibuka (kebakaran & gempa juga melepas kunci pintu), walaupun maling sedang menguncinya.
+3. **Rumah berpenghuni tidak pernah dikunci otomatis.** Kunci otomatis hanya untuk rumah kosong saat maling, langsung pada sinyal pertama. Setiap pemilik, termasuk yang sedang di rumah, diberi pilihan di HP untuk mengunci atau membuka, dan selalu bisa membuka kuncinya.
 4. **Privasi sejak rancangan** (§12).
 5. **Perlindungan setara.** Semua rumah mendapat perlindungan yang sama, dan biayanya ditanggung bersama seperti satpam dan lampu jalan.
 6. **Jujur.** Data fiktif diberi label, gempa dijelaskan sebagai respons, dan tidak ada klaim akurasi.
@@ -100,7 +100,7 @@ Disebut saja: kebakaran, gempa, cuaca ekstrem, darurat medis, alarm palsu, senso
 
 P0 wajib untuk demo, P1 penguat, P2 roadmap (hanya disebut di slide).
 
-Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
+Status per 29 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 
 | ID | Fitur | Prioritas | Status |
 |---|---|---|---|
@@ -112,8 +112,8 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 | F-06 | Siaga satu cluster: tetangga waspada + gelombang siaga di peta | P0 | ✅ |
 | F-07 | Skor risiko berbasis aturan + ambang (§8) | P0 | ✅ |
 | F-08 | Verifikasi manusia + eskalasi otomatis (satpam → pengurus → pemilik) | P0 | ✅ |
-| F-09 | Gerbang: terbuka / ditahan / terkunci, lepas otomatis, buka manual | P0 | ✅ |
-| F-10 | Tiga peran (satpam / pengurus / pemilik + pilih rumah) dan hak akses (§11) | P0 | ✅ |
+| F-09 | Gerbang: terbuka / ditahan / terkunci; kunci karena maling tidak lepas sendiri, hanya satpam yang membuka (pengingat ke satpam) | P0 | ✅ |
+| F-10 | Tiga peran (satpam / pengurus / pemilik A3) dan hak akses (§11). Peran dipilih lewat akun demo di `/masuk` (F-34), bukan saklar di kepala dashboard | P0 | ✅ |
 | F-11 | Panel rumah: Ringkas, Penghuni, Sensor, Kamera | P0 | ✅ |
 | F-12 | Kamera luar + Astra 6.2, mode Putar ulang / Langsung (§16) | P0 | ✅ |
 | F-13 | Banjir: hujan BMKG + sensor air + CCTV jalan dengan patok warna | P0 | ✅ |
@@ -121,7 +121,7 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 | F-15 | Kebakaran: asap **dan** panas, lalu kunci pintu & gerbang dibuka otomatis | P0 | ✅ |
 | F-16 | Gempa: sensor getar multi-titik + info gempa BMKG, evakuasi | P1 | ✅ |
 | F-17 | Cuaca ekstrem: peringatan dini BMKG, lalu siaga dini & saran | P1 | ✅ |
-| F-18 | Darurat medis: tombol / sensor jatuh tanpa kamera, tanya penghuni 30 dtk | P1 | ✅ |
+| F-18 | Darurat medis: tombol / sensor jatuh radar, atau pose orang jatuh dari kamera (F-33), tanya penghuni 30 dtk | P1 | ✅ |
 | F-19 | Alarm palsu, sensor mati, internet putus | P1 | ✅ |
 | F-20 | Panel BMKG: Putar ulang / Langsung, prakiraan 3 jam, gempa terkini, slot peringatan dini gempa (SIMULASI) | P1 | ✅ |
 | F-21 | Linimasa kejadian + langkah alur + tab Alasan AI / HP warga / SOP / Metrik / Log akses | P1 | ✅ |
@@ -133,28 +133,35 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 | F-30 | Mode malam pada peta 3D: lampu jalan, jendela rumah menyala, langit berbintang | P2 | ✅ |
 | F-31 | Lapisan pantau 3D: kisi, sapuan radar, jangkauan kamera area umum, penanda rumah, jalur tanggapan | P2 | ✅ |
 | F-32 | Kamera area umum di jalan (8 titik) + patok warna banjir & sensor tinggi air, tampil di peta 2D dan 3D | P1 | ✅ |
+| F-33 | Deteksi CCTV: panel Kamera memutar klip berulang; YOLO26 nano + nano-pose dihitung di browser (Web Worker, WebGPU/WASM) untuk orang, hewan, dan orang jatuh; Astra memindai satu frame tiap 30 dtk untuk api, asap, banjir, hewan liar (§16, §19.1). Lima kamera per rumah (halaman depan, ruang tamu, ruang keluarga, dapur, kamar tidur), klip Normal sebagai bawaan; yang ditampilkan hanya label kelas, tanpa angka keyakinan | P1 | ✅ · belum diuji di Vercel & laptop presentasi |
 | F-29 | Dua bahasa (Inggris / Indonesia) dengan sakelar di landing page dan dashboard, bawaan Inggris | P1 | ✅ |
+| F-34 | Halaman masuk `/masuk` dengan akun demo per peran (Satpam, Pengurus, Pemilik A3, Mode Juri), animasi gerbang membuka, transisi antarhalaman (View Transitions), tombol Keluar yang menutup gerbang | P1 | ✅ |
 | F-27 | Peringatan dini gempa resmi (menunggu layanan publik BMKG) | P2 | 🚧 roadmap |
 | F-28 | Perangkat & sensor sungguhan, CCTV RTSP, kerja sama CCTV kota | P2 | 🚧 roadmap |
 
 ## 7. Aturan per kejadian
 
+Aturan respons insiden direvisi pemilik proyek pada 30 Nov 2026.
+
 | Kejadian | Pemicu | Otomatis | Diputuskan manusia | Kunci & gerbang | Diberi tahu |
 |---|---|---|---|---|---|
-| Maling | Kamera/pintu/jendela/gerak saat rumah kosong | Lampu & sirine rumah, tetangga waspada | Satpam: nyata / cek / palsu | Gerbang **ditahan** di Siaga 2, **dikunci** di Siaga 3 (setelah konfirmasi), lepas otomatis setelah 120 dtk. Pintu tetangga **hanya disarankan** dikunci lewat HP | Pemilik, satpam, pengurus, tetangga |
-| Kebakaran | Asap **dan** panas | Sirine, putus listrik lewat relay, tetangga waspada | Satpam memanggil damkar (113) | Pintu rumah itu & gerbang **dibuka otomatis**. Pintu tidak dibuka lebar. Buka manual selalu bisa | Penghuni, satpam, pengurus, tetangga |
-| Banjir | Hujan BMKG + sensor air + CCTV jalan | Rumah rendah ditandai, saran pindah kendaraan | Satpam/pengurus: kirim peringatan evakuasi / pantau | Gerbang dibuka saat Siaga 2 | Seluruh cluster |
-| Gempa | ≥ 3 sensor getar dalam 5 dtk + info BMKG | Sirine evakuasi, arahan titik kumpul, pendataan aman/bantuan | Satpam cek rumah yang tidak menjawab | Gerbang dibuka, kunci otomatis diblokir | Seluruh cluster |
-| Cuaca ekstrem | Peringatan dini BMKG | Siaga dini, relay memutus saat lonjakan | – (aksi bisa dibalik) | Tidak berubah | Seluruh cluster |
-| Darurat medis | Tombol / sensor jatuh (radar) | Tanya penghuni 30 dtk (sensor jatuh saja) | Satpam datang, ambulans (119) bila perlu | Pintu dibuka **setelah satpam tiba** | Kontak darurat, satpam, 1–2 tetangga yang setuju |
-| Alarm palsu | Hewan, getar truk | Disaring Astra / aturan multi-titik | – | Normal | – |
+| Maling | Kamera/pintu/jendela/gerak saat rumah kosong | Lampu & sirine rumah, tetangga waspada | Satpam dulu (nyata / cek / palsu), lalu pengurus dan pemilik | **Gerbang utama ditutup & dikunci** otomatis di Siaga 2; **hanya satpam** yang bisa membukanya (tidak lepas sendiri, satpam diingatkan setelah 120 dtk). **Semua rumah kosong** (termasuk rumah target) **langsung** dikunci otomatis pada sinyal pertama (Siaga 1). Rumah berpenghuni tidak dikunci sistem. **Semua pemilik** diberi pilihan di HP: rumah kosong "tetap kunci / buka kunci", rumah berpenghuni "kunci pintu / biarkan tidak terkunci" | **Seluruh warga** (sejak Siaga 1), tetangga terdekat, pemilik, satpam, pengurus |
+| Kebakaran | Asap **dan** panas | Sirine, putus listrik lewat relay, tetangga waspada | Satpam memverifikasi dalam **maks. 2 menit**, memanggil damkar (113) bila nyata | Kunci rumah itu, **rumah tetangga**, dan gerbang **dibuka otomatis**. Pintu tidak didorong terbuka. Bila alarm palsu, kunci dikembalikan seperti sebelum insiden | Penghuni, tetangga, satpam, pengurus |
+| Banjir | Hujan BMKG + sensor air + CCTV jalan + kontur & elevasi | Rumah terdampak & berpotensi terdampak dipetakan; alert sesuai risiko ke tiap rumah; **peta area terdampak ke satpam** | **Pengurus** memutuskan evakuasi & koordinasi bantuan | Gerbang dibuka saat ambang Siaga 2 | Rumah terdampak & berisiko, satpam, pengurus |
+| Gempa | ≥ 3 sensor getar dalam 5 dtk + info BMKG | Sirine evakuasi, arahan titik kumpul, pendataan aman/bantuan | Satpam mendatangi rumah yang tidak menjawab | Gerbang dibuka; **semua kunci pintar dilepas** dan kunci otomatis diblokir sementara | Seluruh cluster |
+| Cuaca ekstrem | Peringatan dini BMKG | Siaga dini, relay memutus saat lonjakan | – (aksi bisa dibalik) | Tidak berubah | Seluruh warga & satpam |
+| Darurat medis | Tombol / sensor jatuh (radar) / kamera: pose berbaring & diam ≥ 5 dtk (F-33) | Tanya penghuni 30 dtk (sensor jatuh & kamera rumah; kamera area umum langsung ke satpam) | Satpam datang, ambulans (119) bila perlu | Pintu dibuka **setelah satpam tiba** | Kontak darurat, satpam, 1–2 tetangga yang setuju |
+| Alarm palsu | Hewan (kamera: hanya kucing/anjing, tanpa orang), getar truk | Disaring Astra / aturan multi-titik | – | Normal | – |
+| Hewan liar (F-33) | Kamera area umum: hewan liar COCO ≥ 3 dari 5 frame, atau label Astra `hewan_liar` | Notifikasi ke pos satpam, tanpa aksi lain | Satpam: cek dari jarak aman, jauhkan warga, damkar (113) bila berbahaya | Tidak berubah | Pos satpam |
 | Sensor mati | Heartbeat hilang 30 dtk | Tanda titik buta | Pengurus jadwalkan teknisi | Tidak berubah | Pengurus |
 | Internet putus | Hub offline | Alarm & aturan lokal jalan, notifikasi mengantre, AI nonaktif | Satpam menelepon manual | Tetap bekerja | Terkirim setelah tersambung |
-| Peringatan dini gempa | – | – | – | – | Roadmap: slot berlabel SIMULASI |
+| Peringatan dini gempa | – | – | – | – | Roadmap: rencana integrasi InaEEWS BMKG (tergantung ketersediaan & izin). Tanpa klaim prediksi sebelum itu |
 
 **Prioritas gerbang:** kalau ada insiden "buka demi keselamatan" (kebakaran Siaga 2+, banjir Siaga 2+, gempa Siaga 2+), gerbang **tetap terbuka** walaupun insiden lain meminta tahan/kunci. Kejadian ini dicatat di linimasa.
 
-**Pemilik mengunci pintu:** hanya pemilik rumah itu yang bisa, lewat HP. Mengunci diblokir selama kebakaran di rumah itu atau saat gempa.
+**Kunci pintu otomatis** (`kunciOtomatis` / `bukaOtomatis` / `pulihkanPintu` di 02_engine.js): status `dikunci otomatis` hanya untuk rumah kosong (`h.kosong`, sebagian rumah berbibit tetap kosong sejak awal), dipasang langsung pada sinyal maling pertama. Pilihan pemilik dicatat di `S.lockSug` (satu alert `pilihkunci` untuk seluruh warga; tombolnya mengikuti keadaan rumah pembaca) dan hilang begitu dijawab: "Tetap kunci" (`keepDoor`, kunci otomatis menjadi kunci pemilik sehingga tidak dipulihkan saat alarm palsu), "Buka kunci" / "Kunci pintu" (`toggleDoor`), atau "Biarkan tidak terkunci" (`skipDoor`). Selama gempa, atau kebakaran/banjir Siaga 2 yang mengenai rumah itu, kunci otomatis diblokir. Alarm palsu mengembalikan kunci seperti sebelum insiden.
+
+**Pemilik mengunci pintu:** hanya pemilik rumah itu yang bisa, lewat HP, termasuk membuka rumah yang dikunci otomatis atau memilih "tetap kunci". Mengunci diblokir selama kebakaran di rumah itu atau saat gempa.
 
 ## 8. Spesifikasi simulasi
 
@@ -170,7 +177,7 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 | Analisis AI per sinyal | 3 dtk | 1–10 |
 | Batas waktu verifikasi | 30 dtk | 10–60 |
 | Satpam ke lokasi (rata-rata) | 25 dtk | 8–60 |
-| Kunci gerbang lepas otomatis | 120 dtk | 30–300 |
+| Pengingat gerbang terkunci ke satpam | 120 dtk | 30–300 |
 | Titik getar untuk konfirmasi gempa | 3 | 2–5 |
 
 **Level status:** 0 AMAN (#2dd4bf), 1 WASPADA (#f5b83d), 2 SIAGA (#ff7a45), 3 DARURAT (#ff4d5e).
@@ -202,13 +209,16 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
   - Siaga 3 hanya lewat konfirmasi manusia ("Ancaman nyata").
   - Pengurus boleh mengubah ambang di tab SOP.
 - **Aksi per level:**
-  - **Siaga 1:** alert ke pos, notifikasi pemilik.
+  - **Siaga 1 (langsung, sinyal pertama):**
+    - alert ke pos, notifikasi pemilik rumah target
+    - semua rumah kosong (termasuk rumah target) dikunci otomatis; rumah berpenghuni tidak
+    - alert ke seluruh warga dengan pilihan di HP: rumah kosong "tetap kunci / buka kunci", rumah berpenghuni "kunci pintu / biarkan tidak terkunci"
   - **Siaga 2:** semua aksi Siaga 1, ditambah:
     - lampu & sirine rumah
-    - gerbang ditahan
-    - tetangga dalam radius 20 m berstatus WASPADA, dan saran "kunci pintu?" dikirim ke HP mereka
+    - gerbang utama ditutup & dikunci (hanya satpam yang membuka); seluruh warga diberi tahu
+    - tetangga dalam radius 20 m menerima alert dan berstatus WASPADA
     - notifikasi pengurus
-  - **Siaga 3:** semua aksi Siaga 2, ditambah gerbang dikunci (lepas otomatis) dan saran ke satpam untuk menghubungi polisi (110).
+  - **Siaga 3:** semua aksi Siaga 2, ditambah saran ke satpam untuk menghubungi polisi (110).
 - **Terduga** (titik merah dengan jejak putus-putus):
   - Mulai bergerak di detik 8 lewat jalur belakang barisnya, menjauh sejauh 40 m ke arah tembok samping.
   - Setiap rumah yang dilewati dan punya kamera menambah +0,10 ("terlihat di kamera rumah X") dan menjadi WASPADA. Kamera yang mati menimbulkan "titik buta".
@@ -290,22 +300,24 @@ Status per 26 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 **Dunia dan jalan**
 - Ukuran 120 × 132 m (x ke timur, y ke selatan).
 - Gerbang di tembok utara x = 55–65, dengan pos satpam di (68, 6.5).
-- Jalan utama selebar 10 m di y = 42 dan y = 102.
-- Boulevard gerbang x = 55–65 dari y = 0 sampai y = 97, dengan median hijau dan pohon di x = 60.
+- Kawasan 120 × 150 m, gerbang di tepi utara (y = 150).
+- **Tiga** jalan utama selebar 10 m di y = 8, 68, dan 128 (29 Nov 2026, sebelumnya dua jalan).
+- Boulevard gerbang x = 55–65 dari gerbang sampai jalan y = 8, dengan median hijau dan pohon di x = 60. Simpangnya dengan jalan y = 128 adalah **bundaran besar** (`BUNDAR`, jari-jari luar 8,2 m).
 - Jalur belakang tiap baris: baris "S" di y = cy + 10,5, baris "N" di y = cy − 11.
 - Saluran air di luar tembok barat (x −5…−1).
 
 **40 rumah** (4 blok × 10)
 
-| Blok | cy | Menghadap jalan | Jalan |
+| Blok | cy | Menghadap | Jalan |
 |---|---|---|---|
-| B | 26 | ke selatan (sisi "N") | y = 42 |
-| A | 56 | ke utara (sisi "S") | y = 42 |
-| C | 86 | ke selatan | y = 102 |
-| D | 116 | ke utara | y = 102 |
+| B | 112 | utara, **ke arah gerbang** | y = 128 |
+| A | 84 | selatan | y = 68 |
+| C | 52 | utara | y = 68 |
+| D | 24 | selatan | y = 8 |
 
-- Kolom x = 10, 24, 38, 76, 92.
-- Sempadan berundak per kolom (+0, +1,6, −1,1, +0,9, −1,4 m) agar barisan tidak kaku.
+- Deret terdepan (Blok B) menghadap gerbang, jadi dari gerbang terlihat bundaran lalu muka rumah. Punggung rumah berpasangan (B–A, C–D) dan tersembunyi di antara deret, dipisah dua lorong servis dan jalur hijau.
+- Kolom x = 5,2 … 46,7 (enam di barat boulevard) dan 70,6 … 95,5 (empat di timur), kavling 8,3 m.
+- Pagar depan 6,6 m dari sumbu jalan, sempadan 9,4 m, batas belakang 10 m.
 - ID rumah `A1…D5`, ditulis sebagai "Blok A No. 1".
 - **Bentuk rumah modern:**
   - Lebar 10,4–11,1 m dan dalam 9,2 m.
@@ -481,7 +493,8 @@ Mesinnya satu berkas, `public/js/i18n.js`, dimuat paling awal di `index.html` da
     1. Kendaraan lewat menaikkan satu sumbu lalu membungkus dari x=120 ke x=0 — artinya **menembus tembok timur dan muncul lagi dari tembok barat**. Sekarang keduanya mengikuti lintasan tertutup di atas aspal dengan putar balik di ujung jalan, karena jalan cluster ini memang buntu. Hasil ukur: 0 dari 432 sampel di luar badan jalan, simpangan terjauh 2,6 m dari sumbu.
     2. Pejalan kaki berjalan 3,2 m dari sumbu jalan, padahal aspal berhenti di 5,0 m — mereka berjalan **di jalur mobil**. Dipindah ke trotoar 6,1 m dan rutenya diubah agar menyusuri trotoar dulu baru menyeberang tegak lurus. Sampel posisi di atas aspal turun dari 37% ke 7% (sisanya memang saat menyeberang).
     3. Mobil gerbang akan menembus tugu bundaran. Sekarang mengitarinya; jarak terdekat terukur 4,24 m terhadap pulau berjari-jari 2,9 m.
-  - **Kamera area umum (F-32).** Delapan kamera, semuanya di ruang bersama: dua titik pantau genangan di sisi barat yang terendah (jalan y=42 dan y=102), mulut gerbang, dua simpang boulevard, lorong belakang, area fasilitas, dan titik kumpul. Letaknya ditulis satu kali di `CAMS` (01_data.js) dan dibaca peta 2D, peta 3D, dan lapisan pantau — tidak ada kamera yang muncul di satu peta saja.
+  - **Bundaran besar di simpang (29 Nov 2026).** Bundaran kecil di pelataran gerbang dihapus; perempatan boulevard × jalan terdekat gerbang menjadi bundaran besar (`BUNDAR`: jari-jari luar 8,2 m, pulau 4,0 m bertugu, cincin trotoar di keempat sudut). Mobil gerbang & kendaraan lewat memutarinya searah jarum jam; satpam memutari pulau; warga menyeberang di zebra cross di luar cincin. Ikut dibersihkan: trotoar jalan umum yang melintang di mulut gerbang, dua bangku yang berdiri di aspal boulevard, pot & lampu di badan jalan, dan peta 2D yang masih menggambar gerbang di sisi selatan. Ditambah papan reklame "BTN Housingpreneur · Batch 3" di tepi titik kumpul (teks, bukan logo resmi).
+  - **Kamera area umum (F-32).** Delapan kamera, semuanya di ruang bersama: dua titik pantau genangan di sisi barat yang terendah (jalan y=128 dan y=68), mulut gerbang, dua simpang boulevard, lorong belakang, area fasilitas, dan titik kumpul. Letaknya ditulis satu kali di `CAMS` (01_data.js) dan dibaca peta 2D, peta 3D, dan lapisan pantau — tidak ada kamera yang muncul di satu peta saja.
     - Tiap tiang punya lengan, selongsong kamera, kotak panel, dan papan penanda area berkamera. Tinggi 4,3 m (5,2 m di titik banjir) — untuk melihat badan jalan, bukan halaman.
     - Di titik banjir berdiri **patok warna** setinggi 1,7 m dengan garis skala tiap 20 cm. Pitanya memakai ambang yang sama dengan mesin (`PATOK_AMBANG`: hijau < 0,35 m, kuning 0,35–0,65 m, merah ≥ 0,65 m) dan berdiri pada datum elevasi yang sama dengan bidang air, jadi bagian yang terendam benar-benar tertutup air saat skenario banjir berjalan. Yang dibaca AI lewat kamera dan yang dilihat penonton adalah warna yang sama.
     - Pita **hijau** hampir selalu berada di bawah permukaan jalan, karena hijau berarti air masih di dalam saluran. Karena itu di samping patok ada papan keterangan berisi tiga keping warna beserta angka ambangnya, tanpa teks sehingga tidak perlu ikut berganti bahasa.
@@ -530,8 +543,9 @@ Mesinnya satu berkas, `public/js/i18n.js`, dimuat paling awal di `index.html` da
 | Kontak darurat | – | ✓ | ✓ | – |
 | Nama anggota keluarga | – | – | ✓ | – |
 | Penanda butuh bantuan evakuasi | Saat insiden | Saat insiden | ✓ | – |
-| Foto kamera rumah | – | – | ✓ | – |
-| CCTV jalan (area umum) | ✓ | ✓ | – | – |
+| Foto & video kamera rumah (termasuk panel Kamera) | – | – | ✓ | – |
+| CCTV jalan & video kamera area umum | ✓ | ✓ | – | – |
+| Kotak deteksi panel Kamera (tanpa video) | ✓ | ✓ | ✓ | ✓ |
 | Log akses | – | ✓ | ✓ (rumahnya) | – |
 | Verifikasi insiden | Saat gilirannya | ✓ | Maling/kebakaran rumahnya | – |
 | Ubah ambang / pulihkan sensor | – | ✓ | – | – |
@@ -541,7 +555,10 @@ Mesinnya satu berkas, `public/js/i18n.js`, dimuat paling awal di `index.html` da
 
 ## 12. Privasi
 
-- Foto kamera hanya diambil saat ada sinyal mencurigakan, dikirim ke Astra lewat server, dan ditampilkan hanya ke pemilik rumah itu. Peran lain melihat kotak "Privasi" dan teks penjelasan saja.
+- Foto kamera dikirim ke Astra lewat server saat ada sinyal mencurigakan, dan ditampilkan hanya ke pemilik rumah itu. Peran lain melihat kotak "Privasi" dan teks penjelasan saja.
+- Panel Kamera (F-33), keputusan pemilik proyek 29 Nov 2026: Astra juga menerima **satu frame tiap 30 dtk per kamera aktif**, termasuk kamera rumah, supaya api, asap, dan banjir terbaca tanpa menunggu sensor. Deteksi YOLO berjalan di browser dan frame-nya tidak keluar dari browser. Video kamera rumah tetap hanya untuk pemiliknya; peran lain hanya melihat kotak deteksi.
+- Lima kamera rumah (keputusan pemilik proyek 29 Nov 2026): halaman depan, ruang tamu, ruang keluarga, dapur, dan **kamar tidur**. Kelima video hanya untuk pemilik rumah itu; satpam dan pengurus hanya menerima alert teks. Kamera kamar tidur ikut dipindai Astra tiap 30 dtk seperti kamera lain. Sensor jatuh di kamar & kamar mandi tetap radar tanpa gambar.
+- Kamera juga dipakai untuk mendeteksi orang jatuh lewat pose (keputusan 29 Nov 2026, di kamera mana pun). Tanpa pengenalan wajah: YOLO hanya memberi kelas "person" dan titik tubuh. Yang dikirim ke orang lain tetap hanya "Blok X butuh bantuan medis".
 - Prompt AI melarang pengenalan wajah dan tebakan identitas.
 - Darurat medis: yang dikirim hanya "Blok X butuh bantuan medis".
 - Data anak dan penyandang disabilitas: nama tidak tampil ke petugas, hanya penanda kebutuhan evakuasi saat insiden.
@@ -569,7 +586,9 @@ Browser (statis dari public/, tanpa build)          Vercel Function api/index.js
 | Vercel Hobby | Ya | Gratis, integrasi GitLab, durasi fungsi cukup untuk panggilan AI. **Hanya untuk pemakaian pribadi non-komersial.** Kalau dikomersialkan, perlu paket Pro atau pindah hosting |
 | Supabase | Tidak | Proyek gratis di-pause setelah 1 minggu tidak aktif. Semua state simulasi ada di browser |
 | Telegram Bot | Opsional | Notifikasi ke HP juri/penonton |
-| Three.js (CDN jsDelivr) | Ya, untuk F-26 | Pustaka 3D, gratis & sumber terbuka (MIT). Dimuat sebagai ES module lewat importmap dengan versi **dipatok** (`three@0.172.0`), tanpa langkah build. Satu-satunya dependensi pihak ketiga. Pemuatannya **dua tahap**: inti (gagal → tombol 3D nonaktif, aplikasi tetap jalan) dan addon kualitas gambar (gagal → peta 3D tetap jalan, hanya tanpa efek) |
+| Three.js (CDN jsDelivr) | Ya, untuk F-26 | Pustaka 3D, gratis & sumber terbuka (MIT). Dimuat sebagai ES module lewat importmap dengan versi **dipatok** (`three@0.172.0`), tanpa langkah build. Pemuatannya **dua tahap**: inti (gagal → tombol 3D nonaktif, aplikasi tetap jalan) dan addon kualitas gambar (gagal → peta 3D tetap jalan, hanya tanpa efek) |
+| onnxruntime-web 1.22.0 | Ya, untuk F-33 | Menjalankan model ONNX di browser (MIT). **Disalin ke `public/vendor/ort/`** supaya jalan tanpa internet; CDN jsDelivr versi yang sama hanya cadangan. WebGPU bila ada, WASM bila tidak. Thread WASM butuh header `Cross-Origin-Opener-Policy: same-origin` + `Cross-Origin-Embedder-Policy: credentialless` (vercel.json & tools/static.cjs) |
+| Ultralytics YOLO26 nano + nano-pose | Ya, untuk F-33 | Model ONNX di `public/models/`, dibuat `scripts/export-models.sh` (imgsz 640). Lisensi **AGPL-3.0**: karena disajikan ke pengunjung, kode seluruh aplikasi harus tersedia publik (repo GitLab publik, berkas `LICENSE`), atau perlu lisensi Enterprise Ultralytics untuk pemakaian tertutup/komersial |
 
 - Server dibuat sebagai **satu** fungsi agar cold start minimal.
 - Handler memakai `Request → Response` standar, sehingga mudah dipindah ke hosting lain.
@@ -579,6 +598,9 @@ Browser (statis dari public/, tanpa build)          Vercel Function api/index.js
 ```
 public/
   index.html               LANDING PAGE (halaman depan untuk juri), disajikan di /
+  masuk.html               halaman masuk akun demo (F-34), disajikan di /masuk; js/masuk.js, css/masuk.css
+  css/transisi.css         transisi antarhalaman (View Transitions) untuk landing, masuk, dashboard
+  js/14_akun.js            akun demo di dashboard: peran awal, chip akun, Keluar, gerbang layar penuh
   app.html                 dashboard simulasi: tata letak + urutan <script>, disajikan di /app
   css/tokens.css           token warna & tipografi, dipakai landing + dashboard
   css/landing.css          gaya landing page
@@ -599,6 +621,13 @@ public/
   js/12_three.js           peta 3D (F-26): scene, kamera orbit & Keliling, klik rumah, siang/malam (F-30)
   js/13_hud3.js            lapisan pantau 3D (F-31): kisi, radar, jangkauan kamera, penanda rumah, jalur tanggapan
   media/cctv/manifest.json {"files":[]}  ← daftar foto pengganti (opsional)
+  media/cctv/*.mp4         klip panel Kamera (F-33): Normal per kamera (depan, tamu, keluarga, dapur, tidur, jalan) + kejadian (maling, kucing, penyusup, lewat, api_dapur, jatuh_dapur, jatuh, kebakaran, banjir, hewan_liar) + KREDIT.md
+  js/10_cctv_detect.js     panel Kamera (F-33): aturan murni CCTVR, aksi ke skenario lama, pemindaian Astra, privasi video
+  js/cctv_worker.js        Web Worker: YOLO26 nano + nano-pose lewat onnxruntime-web, letterbox, NMS
+  models/yolo26n*.onnx     model deteksi (AGPL-3.0)
+  vendor/ort/              salinan onnxruntime-web 1.22.0 (MIT)
+scripts/export-models.sh   ekspor ulang model YOLO ke ONNX (venv Python terpisah di .venv-yolo/)
+LICENSE                    AGPL-3.0 (karena model YOLO)
 api/index.js               satu Vercel Function: router /api/ai, /api/bmkg, /api/notify, /api/health
 lib/handlers.js            logika server, prompt AI, validasi, pembatas laju
 vercel.json                outputDirectory=public, rewrite /api/:path* → /api?path=:path*, maxDuration 30 dtk
@@ -611,6 +640,7 @@ tests/present.test.cjs     memutar kedua cerita F-24 dan mencocokkan narasi deng
 tests/view3d.test.cjs      penjaga arsitektur peta 3D (tidak mengubah simulasi, versi CDN dipatok)
 tools/static.cjs           server statis lokal untuk `npm run static`: meniru cleanUrls Vercel, tanpa dependensi
 tests/functions.test.mjs   menguji handler dengan fetch tiruan + router
+tests/cctv.test.cjs        aturan deteksi CCTV (murni), aksi ke skenario lama, privasi video, penjaga statis F-33
 ```
 
 - Proyeksi peta: putar titik dunia sebesar sudut `a` di sekitar pusat (60, 66), lalu `sx = rx·k`, `sy = ry·k·q − z·k·zf`.
@@ -650,8 +680,11 @@ House = { id, blok, no, cx, cy, rowCy, face:'N'|'S', road, lantai, roof:'datar'|
 **Kapan AI dipanggil**
 - `cctv_rumah`: setiap sinyal kamera rumah (maling, kebakaran, alarm palsu kucing).
 - `cctv_jalan`: setiap patok berganti ke kuning/merah.
+- `cctv_scan` (F-33): satu frame panel Kamera tiap 30 dtk per kamera aktif (pertama 4 dtk setelah klip mulai). Label dipetakan ke skenario oleh tabel tetap di browser: `api`/`asap` → kebakaran, `banjir` → banjir, `hewan_liar` → hewan liar, `orang_jatuh` → darurat medis; `aman`/`lainnya` tidak memicu apa pun. Jeda 60 dtk per aturan per kamera.
+- `cctv_rumah` juga dipanggil saat aturan YOLO di panel Kamera memicu, dengan frame asli 640×360 untuk penjelasan.
+- Putar ulang: hasil `cctv_scan` direkam per klip (`CDREPLAY`), tanpa API.
 - `ringkasan`: saat insiden ditutup (Langsung saja, dan internet tersambung).
-- Perkiraan: kurang dari 20 panggilan per demo lengkap.
+- Perkiraan: kurang dari 20 panggilan per demo lengkap, ditambah ±2 per menit selama panel Kamera terbuka. Semua lewat antrean klien yang sama (≤ 10 per menit).
 
 **Hasil rekaman (Putar ulang)**
 
@@ -681,6 +714,17 @@ Kamera hanya pendapat kedua; jangan menebak tinggi air dalam cm bila patok tidak
 Balas HANYA JSON valid tanpa teks lain:
 {"label":"genangan|kering|tidak_jelas","patok":"hijau|kuning|merah|tidak_terlihat","yakin":0.0-1.0,"ringkas":"maks 30 kata, bahasa Indonesia","saran":"maks 15 kata untuk warga"}
 ```
+`cctv_scan` (dengan gambar):
+```
+Kamu adalah modul visi untuk sistem keamanan perumahan RumahKita (simulasi, data fiktif).
+Baca SATU frame kamera (kamera luar rumah atau kamera area umum). Pilih SATU label yang paling menggambarkan kejadian:
+api = nyala api terlihat; asap = asap tebal tanpa api terlihat; banjir = jalan atau halaman tergenang air; hewan_liar = hewan liar atau berbahaya (ular, biawak, monyet, anjing liar, dll.); orang_jatuh = orang terbaring di lantai/tanah dan tampak tidak bergerak; aman = tidak ada kejadian penting (termasuk kucing atau hewan peliharaan); lainnya = ada hal lain yang perlu dilihat manusia.
+Larangan: jangan mengenali wajah atau identitas, jangan menebak ras/etnis/agama, jangan menuduh, jangan menyebut penyakit. Jelaskan perilaku dan objek saja.
+Balas HANYA JSON valid tanpa teks lain:
+{"label":"api|asap|banjir|hewan_liar|orang_jatuh|aman|lainnya","yakin":0.0-1.0,"ringkas":"maks 30 kata, bahasa Indonesia","saran":"maks 15 kata untuk satpam"}
+```
+Server memaksa label di luar daftar menjadi `lainnya` dan menjepit `yakin` ke 0–1, supaya teks bebas dari model tidak pernah dipetakan ke aksi.
+
 `ringkasan` (teks saja; konteks berisi jenis, rumah, durasi, skor, hasil, dan maks 14 baris log tanpa nama):
 ```
 Kamu menulis ringkasan penutup insiden untuk pengurus perumahan (simulasi, data fiktif).
@@ -699,7 +743,7 @@ Balas HANYA JSON valid: {"ringkas":"maks 60 kata","saran":"maks 20 kata, satu pe
 
 | Rute | Metode | Masukan | Keluaran |
 |---|---|---|---|
-| `/api/ai` | POST | Header `x-demo-pass`. Body `{task:'cctv_rumah'|'cctv_jalan'|'ringkasan', ctx:{…}, image?:dataURL}` | `{ok:true,data:{…},model,ms}` atau `{ok:false,error}` |
+| `/api/ai` | POST | Header `x-demo-pass`. Body `{task:'cctv_rumah'|'cctv_jalan'|'cctv_scan'|'ringkasan', ctx:{…}, image?:dataURL}` | `{ok:true,data:{…},model,ms}` atau `{ok:false,error}` |
 | `/api/bmkg?src=gempa|cuaca` | GET | – | `{ok:true,source:'BMKG',url,fetchedAt,data}` dengan `Cache-Control: public, s-maxage=120, stale-while-revalidate=60` |
 | `/api/notify` | POST | Header `x-demo-pass`. Body `{text}` (maks 400 karakter) | `{ok}`. Dikirim ke Telegram dengan awalan `[SIMULASI RumahKita] ` |
 | `/api/health` | GET | – | `{functions:true,host:'vercel',ai,model,telegram,bmkgCuaca}`. Hanya boolean, tanpa rahasia |
@@ -722,7 +766,10 @@ Balas HANYA JSON valid: {"ringkas":"maks 60 kata","saran":"maks 20 kata, satu pe
 ```json
 { "framework": null, "outputDirectory": "public",
   "rewrites": [{ "source": "/api/:path*", "destination": "/api?path=:path*" }],
-  "functions": { "api/index.js": { "maxDuration": 30 } } }
+  "functions": { "api/index.js": { "maxDuration": 30 } },
+  "headers": [{ "source": "/(.*)", "headers": [
+    { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
+    { "key": "Cross-Origin-Embedder-Policy", "value": "credentialless" } ] }] }
 ```
 Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama rute dari `?path=` atau dari pathname, lalu memanggil handler dengan `process.env`. Rute yang tidak dikenal mengembalikan 404.
 
@@ -764,6 +811,22 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 - Semua frame diberi derau dan stempel `CAM-<id> <jam> SIMULASI · DATA FIKTIF`.
 - Foto pengganti opsional: `public/media/cctv/{orang,kucing,asap,jalan_kuning,jalan_merah}.jpg`, dimuat hanya bila terdaftar di `manifest.json`. Hanya rekaman sendiri yang fiktif dan disetujui semua orang di dalamnya.
 
+### 19.1 Klip panel Kamera (F-33)
+
+| Klip | Isi | Dikenali oleh |
+|---|---|---|
+| `maling.mp4` | Render peta 3D sendiri: kamera di sudut atas dinding depan A3, malam (inframerah), tokoh 3D masuk dari pintu pagar | YOLO `person` di zona halaman ≥ 3 dari 5 frame + rumah kosong |
+| `kucing.mp4` | Kucing di pagar taman (stok Pixabay) | YOLO `cat`, tanpa orang → alarm palsu |
+| `jatuh.mp4` | Render peta 3D: CCTV titik kumpul, manekin 3D berjalan, jatuh, lalu diam ±13 dtk | Pose: bahu→pinggul mendatar (< 40°) dan diam ≥ 5 dtk; pose berbaring didahulukan dari benda tegak |
+| `kebakaran.mp4` | Foto stok rumah terbakar + animasi asap & api | Astra `api` |
+| `banjir.mp4` | Jalan tergenang siang hari (stok Pexels) | Astra `banjir` |
+| `hewan_liar.mp4` | Render peta 3D: ular menyeberang di zebra cross dekat simpang boulevard | Astra `hewan_liar` (ular tidak ada di kelas COCO) |
+
+- Semua 640×360, 25 fps, tanpa suara, diputar berulang. Asal tiap klip di `public/media/cctv/KREDIT.md`.
+- **Tidak ada orang sungguhan.** Tokoh di klip maling dan jatuh adalah tokoh 3D hasil render dari peta cluster ini sendiri, dengan sudut kamera CCTV (dipasang tinggi, lensa sedikit cembung). Klip pengganti harus rekaman sendiri yang fiktif dan disetujui semua orang di dalamnya.
+- Zona halaman: titik kaki kotak orang di 30–100% tinggi frame.
+- Mode presentasi Cerita 1 membuka panel Kamera A3 dengan klip maling; alur maling dimulai oleh aturan kamera. Kalau deteksi belum memicu dalam 10 dtk, tombol skenario Maling yang sama dipakai dan narasinya menyebut itu.
+
 ## 20. Deploy (gratis, Vercel)
 
 1. Push repo ke GitLab.
@@ -782,7 +845,8 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 **`tests/engine.test.cjs`** (Node `vm`, tanpa browser). Uji wajib:
 - Setiap skenario (maling A3, kebakaran B5, banjir, gempa, cuaca, medis C1 dan A1, alarm palsu) berjalan 160 dtk simulasi dengan verifikasi otomatis satpam. Hasilnya insiden tertutup dan linimasa terisi.
 - Kebakaran A3: kunci pintu menjadi "dibuka otomatis" dan gerbang terbuka.
-- Maling A3: gerbang ditahan/terkunci, dan semua rumah yang diberi saran kunci tetap **tidak** terkunci otomatis.
+- Maling A3: gerbang terkunci dan hanya satpam yang membuka (tidak lepas setelah 2 menit); rumah kosong **langsung** terkunci di Siaga 1, rumah berpenghuni **tidak** dikunci otomatis; semua rumah diberi pilihan dan seluruh warga menerima alert `pilihkunci`; pemilik di rumah → pintu target tidak dikunci; pemilik bisa "tetap kunci" / membuka, penghuni bisa mengunci / membiarkan.
+- Kebakaran: kunci tetangga dilepas, satpam punya 2 menit, alarm palsu memulihkan kunci. Gempa: semua kunci dilepas dan maling tidak bisa mengunci. Banjir: pengurus memutuskan, satpam menerima peta, alert per rumah. Cuaca ekstrem: gerbang & kunci tidak berubah.
 - Medis C1: penghuni bisa membatalkan dalam 30 dtk (hasil "palsu").
 - Pemilik A3 tidak bisa mengunci pintu B4.
 - Banjir: zona rendah mencapai level ≥ 2, dan zona tinggi tidak pernah ≥ 1.
@@ -800,6 +864,8 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 
 **`tests/present.test.cjs`** (vm + DOM tiruan): memutar kedua cerita F-24 dari awal sampai penutup dan memeriksa bahwa narasi tiap babak cocok dengan keadaan mesin saat itu (skor sudah naik, gerbang benar ditahan, saran kunci sudah terkirim, patok sudah kuning, gerbang dibuka saat banjir Siaga 2 meski maling minta ditahan, dan tidak ada pintu warga yang terkunci otomatis).
 
+**`tests/cctv.test.cjs`** (vm, tanpa browser): aturan deteksi murni (orang ≥ 3 dari 5 frame + rumah kosong → maling; rumah berpenghuni → diabaikan; hanya kucing/anjing → alarm palsu; hewan liar di area umum → satpam; berbaring & diam ≥ 5 dtk → medis; jeda 60 dtk per aturan per kamera; label Astra → skenario), aksi memulai alur lama di rumah kamera yang benar, privasi video per peran, serta penjaga statis (CDN dipatok, YOLO di Worker, label DATA FIKTIF, klip & model ada). `tests/functions.test.mjs` juga menguji task `cctv_scan`: label di luar daftar → `lainnya`, tanpa gambar → 400, gambar > 1,5 MB → 413.
+
 **`tests/view3d.test.cjs`** (pemeriksaan statis, karena WebGL tidak bisa dijalankan di Node): memastikan modul 3D tidak pernah menulis ke state simulasi `S` atau mengubah keadaan rumah, memakai data denah bersama dan tidak menyalinnya, menyediakan jalan keluar kembali ke peta 2D, serta memuat Three.js dengan versi yang dipatok dan menangkap kegagalannya.
 
 **Kriteria terima demo**
@@ -807,6 +873,8 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 - [x] Peran pemilik tidak melihat foto atau nama rumah lain.
 - [x] Tampilan rapi di 1366×768 dan 1920×1080 (diperiksa di Chrome). **fps belum diukur** di laptop presentasi — perlu dicek sendiri sebelum lomba.
 - [x] Mode Langsung dengan kunci Lucif asli: `cctv_rumah` 3,3 dtk dan `cctv_jalan` 8,4 dtk, keduanya JSON valid (diuji 26 Nov 2026 lewat `vercel dev` + Chrome). Pembacaan patok oleh AI cocok dengan sensor.
+- [x] Panel Kamera (F-33), diuji 29 Nov 2026 di Chrome lokal: klip maling memicu alur maling dari deteksi YOLO, kucing → alarm palsu, jatuh → darurat medis, monyet → satpam diberi tahu; dengan Lucif asli Astra membaca kebakaran `api` 0,97 dan banjir `banjir` 0,97. YOLO: 74–81 ms/frame (WebGPU), 216 ms (WASM 4 thread), peta 3D tetap 60 fps.
+- [ ] Panel Kamera di Vercel dan di laptop presentasi (cek WebGPU; `?wasm=1` untuk mencoba mode cadangan).
 - [x] Mode Langsung BMKG di Vercel menampilkan gempa terkini dengan "Sumber: BMKG".
 
 ## 22. Urutan kerja
@@ -866,6 +934,8 @@ Router di `api/index.js` (`export default { fetch(request) }`) mengambil nama ru
 - Tanggung jawab: RumahKita **membantu, bukan menggantikan**, satpam, damkar, dan ambulans.
 - Alarm palsu dan cakupan sensor. Biaya satu set alat harus cukup murah untuk rumah subsidi.
 - Lucif belum terverifikasi. Kirim hanya data fiktif, dan siapkan fallback putar ulang.
+- YOLO berlisensi AGPL-3.0 (F-33): repo harus publik selama model dipakai, atau model diganti / lisensi Enterprise sebelum dikomersialkan.
+- Deteksi lokal bergantung pada perangkat pengunjung: tanpa WebGPU jauh lebih lambat. Unduhan pertama panel Kamera ±43 MB (model + mesin), disajikan dari situs sendiri.
 - Kontur dan semua angka simulasi adalah rekaan dan asumsi.
 - Pemilik proyek berstatus PNS, jadi perlu mengecek aturan instansi tentang keikutsertaan lomba dan usaha.
 

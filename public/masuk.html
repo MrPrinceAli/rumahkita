@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0B0C0E">
+<title>RumahKita · Sign in to the command centre (demo, fictional data)</title>
+<meta name="description" content="Sign in with a demo account to see the RumahKita command centre from the guard's, the committee's, an owner's, or a judge's point of view. All data is fictional.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23111113'/%3E%3Cpath d='M7 16l9-8 9 8M9.5 15v8h13v-8' fill='none' stroke='%23ffffff' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/transisi.css">
+<link rel="stylesheet" href="css/masuk.css">
+<script>document.documentElement.classList.add('fx');</script>
+<script src="js/i18n.js"></script>
+</head>
+<body>
+<main class="masuk">
+  <!-- ========== panggung: gerbang cluster ========== -->
+  <section class="panggung" aria-hidden="true">
+    <div class="pg-foto"><img src="media/foto/masuk-perumahan.jpg" width="2000" height="1334" alt=""></div>
+    <div class="pg-balik"><img src="media/foto/cluster-udara.jpg" width="1600" height="1000" alt=""></div>
+    <div class="pg-sinar"></div>
+    <div class="gerbang">
+      <div class="tiang kiri"><i class="lampu"></i></div>
+      <div class="daun kiri"><span class="rangka"></span></div>
+      <div class="daun kanan"><span class="rangka"></span></div>
+      <div class="tiang kanan"><i class="lampu"></i></div>
+      <div class="gembok">
+        <svg viewBox="0 0 40 48" class="gb-svg">
+          <path class="gb-busur" d="M12 21v-7a8 8 0 0 1 16 0v7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+          <rect x="6" y="20" width="28" height="22" rx="3.5" fill="currentColor"/>
+          <circle cx="20" cy="29.5" r="2.6" class="gb-lubang"/><rect x="18.8" y="30.5" width="2.4" height="6" rx="1.2" class="gb-lubang"/>
+        </svg>
+      </div>
+      <div class="pindai"></div>
+    </div>
+    <div class="pg-ket">
+      <span class="pg-dot"></span>
+      <span class="pg-status" data-st-kunci="Gerbang utama · terkunci" data-st-buka="Akses diterima · gerbang dibuka" data-st-kunci-en="Main gate · locked" data-st-buka-en="Access granted · gate opening">Main gate · locked</span>
+      <span class="pg-jam" id="jam">21:47:00</span>
+    </div>
+    <div class="pg-nama">
+      <span class="pg-k" data-id="RumahKita Residence">RumahKita Residence</span>
+      <span class="pg-s" data-id="40 rumah · satu gerbang · satu cluster siaga">40 houses · one gate · one cluster on watch</span>
+    </div>
+  </section>
+
+  <!-- ========== kartu masuk ========== -->
+  <section class="kartu">
+    <header class="k-top">
+      <a class="mark" href="/" aria-label="RumahKita">
+        <svg viewBox="0 0 26 26" aria-hidden="true"><rect x=".5" y=".5" width="25" height="25" rx="3" fill="currentColor"/><path d="M6.5 13.5L13 7.5l6.5 6" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.4 12.6V19h9.2v-6.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/><circle cx="13" cy="15.8" r="1.5" fill="#fff"/></svg>
+        <span><b>RumahKita</b><small data-id="Pusat Komando Cluster">Cluster Command Centre</small></span>
+      </a>
+      <div class="lang" role="group" aria-label="Language">
+        <button data-lang="en" aria-pressed="true">EN</button>
+        <button data-lang="id" aria-pressed="false">ID</button>
+      </div>
+    </header>
+
+    <div class="k-isi">
+      <span class="kicker r" style="--i:0" data-id="Masuk · akun demo">Sign in · demo accounts</span>
+      <h1 class="r" style="--i:1"><span data-id="Masuk ke">Step through</span><br><span class="thin" data-id="gerbang cluster.">the cluster gate.</span></h1>
+      <p class="lead r" style="--i:2" data-id="Setiap peran melihat cluster yang sama dengan hak akses berbeda. Pilih satu akun untuk masuk.">Every role sees the same cluster with different access rights. Pick an account to come in.</p>
+
+      <form class="form r" style="--i:3" id="form" novalidate autocomplete="off">
+        <label class="fld"><span data-id="ID akun">Account ID</span>
+          <input id="fEmail" type="email" inputmode="email" spellcheck="false" placeholder="satpam@rumahkita.demo" data-id-attr="placeholder|satpam@rumahkita.demo"></label>
+        <label class="fld"><span data-id="Kata sandi">Password</span>
+          <input id="fPass" type="password" placeholder="••••••••"></label>
+        <p class="galat" id="galat" role="alert"></p>
+        <button class="btn-masuk" type="submit"><span data-id="Masuk">Sign in</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5.5l4.5 4.5L11 14.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </form>
+
+      <div class="atau r" style="--i:4"><span data-id="Atau masuk sebagai">Or sign in as</span></div>
+      <div class="peran r" style="--i:5" role="group" aria-label="Demo accounts" data-id-attr="aria-label|Akun demo">
+        <button class="pr" data-akun="satpam">
+          <img class="av" src="media/avatar/satpam.svg" width="38" height="38" alt="">
+          <b data-id="Satpam">Guard</b><small data-id="Pos jaga · verifikasi alert">Gate post · verifies alerts</small></button>
+        <button class="pr" data-akun="pengurus">
+          <img class="av" src="media/avatar/pengurus.svg" width="38" height="38" alt="">
+          <b data-id="Pengurus">Committee</b><small data-id="Ambang · log akses">Thresholds · access log</small></button>
+        <button class="pr" data-akun="pemilik">
+          <img class="av" src="media/avatar/pemilik.svg" width="38" height="38" alt="">
+          <b data-id="Pemilik A3">Owner, A3</b><small data-id="Rumah sendiri · video kamera">Own house · camera video</small></button>
+        <button class="pr pr-juri" data-akun="juri">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10.5 8l4 2-4 2z" fill="currentColor"/><path d="M12 15.5v3M8.5 19.5h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+          <b data-id="Mode Juri">Judge mode</b><small data-id="Presentasi terpandu">Guided presentation</small></button>
+      </div>
+
+      <footer class="k-kaki r" style="--i:6">
+        <span class="badge" data-id="DATA FIKTIF · SIMULASI">FICTIONAL DATA · SIMULATION</span>
+        <span data-id="Akun demo, tanpa kata sandi sungguhan.">Demo accounts, no real passwords.</span>
+        <a class="kembali" href="/" data-id="← Kembali ke beranda">← Back to the home page</a>
+      </footer>
+    </div>
+  </section>
+</main>
+
+<!-- tirai transisi: menutup layar sesaat sebelum pindah ke dashboard -->
+<div class="tirai" aria-hidden="true"></div>
+<p class="sr" aria-live="polite" id="umum"></p>
+<script src="js/masuk.js"></script>
+</body>
+</html>

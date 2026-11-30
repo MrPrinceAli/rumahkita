@@ -1,5 +1,5 @@
 
-const CL={nama:'Cluster Taman Fiktif Asri',W:120,H:132,cx:60,cy:66};
+const CL={nama:'RumahKita Residence',W:120,H:150,cx:60,cy:75};
 const ROLE={
   satpam:{label:lbl('Satpam','Guard'),short:lbl('Satpam','Guard')},
   pengurus:{label:lbl('Pengurus','Committee'),short:lbl('Pengurus','Committee')},
@@ -14,12 +14,12 @@ const SENS={
   listrik:{n:lbl('Pemantau listrik + relay','Power monitor + relay'),i:'power'},
   getar:{n:lbl('Sensor getar (MEMS)','Shake sensor (MEMS)'),i:'vib'},
   pir:{n:lbl('Sensor gerak dalam rumah','Indoor motion sensor'),i:'motion'},
-  cctv:{n:lbl('Kamera luar + visi AI','Outdoor camera + AI vision'),i:'camera'},
+  cctv:{n:lbl('5 kamera + visi AI','5 cameras + AI vision'),i:'camera'},
   petir:{n:lbl('Penangkal petir & SPD','Lightning rod & surge protector'),i:'bolt'},
   kunci:{n:lbl('Kunci pintu pintar','Smart door lock'),i:'lock'},
   jatuh:{n:lbl('Sensor jatuh (radar, tanpa kamera)','Fall sensor (radar, no camera)'),i:'pulse'}
 };
-const SLOC={panic:lbl('Kamar utama','Main bedroom'),pintu:lbl('Pintu depan & belakang','Front & back doors'),asap:lbl('Ruang tengah & dapur','Living room & kitchen'),jendela:lbl('Jendela belakang & samping','Back & side windows'),banjir:lbl('Halaman depan','Front yard'),listrik:lbl('Panel MCB (tegangan, proteksi lonjakan, relay)','Breaker panel (voltage, surge protection, relay)'),getar:lbl('Lantai dasar','Ground floor'),pir:lbl('Ruang tamu (aktif hanya saat rumah kosong)','Living room (armed only when the house is empty)'),cctv:lbl('Teras & halaman belakang (kamera luar)','Porch & back yard (outdoor camera)'),petir:lbl('Atap & panel listrik','Roof & power panel'),kunci:lbl('Pintu depan (bisa dibuka manual dari dalam, juga saat listrik padam)','Front door (opens by hand from inside, including during a power cut)'),jatuh:lbl('Kamar & kamar mandi (radar, tidak merekam gambar)','Bedroom & bathroom (radar, records no images)')};
+const SLOC={panic:lbl('Kamar utama','Main bedroom'),pintu:lbl('Pintu depan & belakang','Front & back doors'),asap:lbl('Ruang tengah & dapur','Living room & kitchen'),jendela:lbl('Jendela belakang & samping','Back & side windows'),banjir:lbl('Halaman depan','Front yard'),listrik:lbl('Panel MCB (tegangan, proteksi lonjakan, relay)','Breaker panel (voltage, surge protection, relay)'),getar:lbl('Lantai dasar','Ground floor'),pir:lbl('Ruang tamu (aktif hanya saat rumah kosong)','Living room (armed only when the house is empty)'),cctv:lbl('Halaman depan, ruang tamu, ruang keluarga, dapur, kamar tidur (video hanya untuk pemilik)','Front yard, living room, family room, kitchen, bedroom (video for the owner only)'),petir:lbl('Atap & panel listrik','Roof & power panel'),kunci:lbl('Pintu depan (bisa dibuka manual dari dalam, juga saat listrik padam)','Front door (opens by hand from inside, including during a power cut)'),jatuh:lbl('Kamar & kamar mandi (radar, tidak merekam gambar)','Bedroom & bathroom (radar, records no images)')};
 /* Satu set perlindungan yang SAMA untuk semua rumah. Keselamatan tidak dijual bertingkat. */
 const PAKET={
   cluster:{n:lbl('Perlindungan cluster','Cluster protection'),s:['panic','pintu','asap','jendela','banjir','listrik','getar','pir','cctv','petir','kunci','jatuh'],d:lbl('Sama untuk semua rumah: tombol darurat, pintu, jendela, asap + panas, air, listrik dan relay, getar, gerak, kamera luar (Astra), kunci pintar, dan sensor jatuh.','Identical in every house: panic button, doors, windows, smoke + heat, water, power and relay, shake, motion, outdoor camera (Astra), smart lock and fall sensor.')}
@@ -27,7 +27,7 @@ const PAKET={
 
 /* 12 rumah fiktif. Hanya Pemilik (rumah sendiri) yang boleh melihat nama anggota keluarga. */
 /* ===================== TATA LETAK CLUSTER =====================
-   40 rumah fiktif: 4 blok x 10 rumah, 2 jalan utama (y=42 & y=102) + boulevard gerbang bermedian (x=55..65),
+   40 rumah fiktif: 4 blok x 10 rumah, 3 jalan utama (y=8, 68, 128) + boulevard gerbang bermedian (x=55..65),
    taman & titik kumpul di timur. Rumah modern: atap limas, sebagian dua lantai, carport di halaman depan.
 
    KEPADATAN (diperbaiki 27 Nov 2026). Tata letak lama memakai 20 rumah
@@ -68,33 +68,79 @@ const PAKET={
      gy(8)   = 8 m di DALAM cluster
      gy(-18) = 18 m di LUAR cluster (jalan umum)
    ========================================================== */
-const GATE={y:132,dir:-1};
+const GATE={y:150,dir:-1};
 function gy(d){return GATE.y+GATE.dir*d;}
 /* rentang terurut (y0<y1), karena arah masuk bisa negatif */
 function gyr(d0,d1){const a=gy(d0),b=gy(d1);return a<b?[a,b]:[b,a];}
 
-const ROWS=[{blok:'B',cy:106,face:'S',road:90},{blok:'A',cy:74,face:'N',road:90},{blok:'C',cy:46,face:'S',road:30},{blok:'D',cy:14,face:'N',road:30}];
+/* TIGA JALAN (29 Nov 2026). Deret terdepan (Blok B) kini MENGHADAP gerbang:
+   dari gerbang terlihat bundaran besar lalu muka rumah, bukan punggung rumah
+   dan jemuran. Deret lain berpasangan saling membelakangi (B–A, C–D), jadi
+   punggung rumah tersembunyi di antara dua deret, dipisah dua lorong servis.
+     jalan 128 ← B (hadap utara) | B–A punggung | A (hadap selatan) → jalan 68
+     jalan 68  ← C (hadap utara) | C–D punggung | D (hadap selatan) → jalan 8
+   Cluster diperdalam dari 132 m ke 150 m supaya empat deret, tiga jalan, dan
+   pelataran gerbang ≥ 14 m muat tanpa mengubah ukuran kavling. */
+const ROWS=[{blok:'B',cy:112,face:'N',road:128},{blok:'A',cy:84,face:'S',road:68},{blok:'C',cy:52,face:'N',road:68},{blok:'D',cy:24,face:'S',road:8}];
 const LOTW=8.3;                   /* lebar kavling (m); tembok batas dipakai berdua */
 const COLS=[5.2,13.5,21.8,30.1,38.4,46.7, 70.6,78.9,87.2,95.5];
 const STAG=COLS.map(function(){return 0;});  /* garis sempadan lurus, lihat catatan di atas */
 /* Fasilitas umum (zona timur yang lebih tinggi). */
 const FAC=[
-  {t:'musala',x0:103,y0:101,x1:116,y1:117,label:lbl('Musala','Prayer room')},
-  {t:'basket',x0:102,y0:69,x1:117,y1:82,label:lbl('Lapangan basket','Basketball court')},
-  {t:'main',x0:102,y0:55,x1:117,y1:66,label:lbl('Taman bermain','Playground')},
-  {t:'balai',x0:103,y0:39,x1:116,y1:52,label:lbl('Balai warga','Community hall')},
-  {t:'kolam',x0:102,y0:5,x1:117,y1:22,label:lbl('Kolam renang','Swimming pool')},
+  /* zona timur di antara jalan 68 dan 128 (dikelilingi jalur jogging) */
+  {t:'basket',x0:102,y0:80,x1:117,y1:93,label:lbl('Lapangan basket','Basketball court')},
+  {t:'main',x0:102,y0:96,x1:117,y1:106,label:lbl('Taman bermain','Playground')},
+  {t:'balai',x0:103,y0:107.5,x1:116,y1:118,label:lbl('Balai warga','Community hall')},
+  /* zona timur di antara jalan 8 dan 68 */
+  {t:'musala',x0:103,y0:42,x1:116,y1:58,label:lbl('Musala','Prayer room')},
+  {t:'kolam',x0:102,y0:17,x1:117,y1:34,label:lbl('Kolam renang','Swimming pool')},
   /* Dua taman saku menempel tepi boulevard. Yang dulu di x=66,5..70 dihapus:
      kavling timur kini mulai di x=66,4 dan sisanya tinggal 3,5 m - itu ruang
      sisa, bukan taman. */
-  {t:'taman',x0:51.3,y0:70,x1:54.0,y1:82,label:lbl('Taman','Garden')},{t:'taman',x0:51.3,y0:8,x1:54.0,y1:22,label:lbl('Taman','Garden')}
+  {t:'taman',x0:51.3,y0:78,x1:54.0,y1:90,label:lbl('Taman','Garden')},{t:'taman',x0:51.3,y0:18,x1:54.0,y1:30,label:lbl('Taman','Garden')}
 ];
 /* Urutannya dijaga supaya JOG[0].y < JOG[2].y: beberapa tempat memakai
    pasangan itu langsung sebagai rentang petak. */
-const JOG=[[100.5,37],[118.5,37],[118.5,83.5],[100.5,83.5]]; /* jogging track mengelilingi fasilitas */
-const ROADS=[30,90];
+const JOG=[[100.5,77],[118.5,77],[118.5,119.5],[100.5,119.5]]; /* jogging track mengelilingi fasilitas */
+const ROADS=[8,68,128];
 /* jalan terdekat dari sebuah titik; dipakai rute satpam dan warga NPC */
-function nearRoad(y){return Math.abs(y-ROADS[0])<Math.abs(y-ROADS[1])?ROADS[0]:ROADS[1];}
+function nearRoad(y){return ROADS.reduce(function(b,r){return Math.abs(y-r)<Math.abs(y-b)?r:b;},ROADS[0]);}
+/* jalan terjauh dari gerbang: ujung boulevard */
+function jalanTerjauh(){return ROADS.reduce(function(b,r){return Math.abs(r-GATE.y)>Math.abs(b-GATE.y)?r:b;},ROADS[0]);}
+/* ===================== BUNDARAN BESAR =====================
+   Perempatan boulevard × jalan utama terdekat dari gerbang dibuat bundaran
+   besar (29 Nov 2026), menggantikan bundaran kecil di pelataran gerbang yang
+   terlalu sempit dan membuat simpang terlihat janggal. Jari-jari luar 8,2 m:
+   lebih lebar dari jalan (10 m) tetapi masih di dalam keempat sudut kavling,
+   yang jaraknya ±9,2 m dari pusat simpang. Dipakai peta 2D, peta 3D, rute
+   kendaraan, dan uji, jadi ukurannya ditulis di satu tempat.
+     rLuar  = tepi aspal cincin   rJalur = lintasan mobil   rPulau = pulau tengah */
+const BUNDAR={x:60,y:nearRoad(GATE.y),rLuar:8.2,rJalur:6.1,rPulau:4.0};
+function diBundar(x,y,pad){return Math.hypot(x-BUNDAR.x,y-BUNDAR.y)<BUNDAR.rLuar+(pad||0);}
+/* Lintasan yang memotong pulau bundaran dibelokkan memutar di jalur cincin
+   (rJalur), lewat sisi yang lebih pendek. p0 = titik awal {x,y} atau [x,y];
+   pts = daftar titik [x,y] berikutnya. Dipakai rute satpam. */
+function kelilingBundar(p0,pts){
+  const C=[BUNDAR.x,BUNDAR.y],R=BUNDAR.rJalur,out=[];let a=Array.isArray(p0)?p0:[p0.x,p0.y];
+  pts.forEach(function(b){
+    const dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;
+    const t=L2?Math.max(0,Math.min(1,((C[0]-a[0])*dx+(C[1]-a[1])*dy)/L2)):0;
+    const qx=a[0]+t*dx-C[0],qy=a[1]+t*dy-C[1];
+    if(L2&&Math.hypot(qx,qy)<BUNDAR.rPulau+0.6&&Math.hypot(a[0]-C[0],a[1]-C[1])>R&&Math.hypot(b[0]-C[0],b[1]-C[1])>R){
+      /* titik potong garis dengan lingkaran berjari-jari R */
+      const fx=a[0]-C[0],fy=a[1]-C[1],A=L2,B=2*(fx*dx+fy*dy),Cc=fx*fx+fy*fy-R*R,D=Math.sqrt(Math.max(0,B*B-4*A*Cc));
+      const t1=(-B-D)/(2*A),t2=(-B+D)/(2*A);
+      const e1=[a[0]+t1*dx,a[1]+t1*dy],e2=[a[0]+t2*dx,a[1]+t2*dy];
+      let s1=Math.atan2(e1[1]-C[1],e1[0]-C[0]),s2=Math.atan2(e2[1]-C[1],e2[0]-C[0]);
+      let d=s2-s1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+      out.push(e1);const n=Math.max(2,Math.ceil(Math.abs(d)/(Math.PI/9)));
+      for(let i=1;i<n;i++){const g=s1+d*i/n;out.push([C[0]+Math.cos(g)*R,C[1]+Math.sin(g)*R]);}
+      out.push(e2);
+    }
+    out.push(b);a=b;
+  });
+  return out;
+}
 const SALURAN={x0:-5,x1:-1}; /* saluran air di luar tembok barat */
 
 /* tinggi tanah (m, relatif muka air saluran awal). Dipakai peta, kontur, dan logika banjir. */
@@ -157,12 +203,20 @@ const TREES=(function(){const t=[];
   });
   /* median boulevard; dilewati di sekitar bundaran supaya tidak ada pohon
      yang tumbuh di tengah jalur putar */
-  for(let y=28;y<128;y+=9)if(Math.abs(y-gy(9.5))>9)t.push([60,y]);
-  [[52.6,79],[52.6,73],[52.6,19],[52.6,11],[119,92],[119,32],[101,32],[119,26]].forEach(function(p){t.push(p);});
+  /* ...dan tidak di persimpangan dengan jalan utama: y=28 dan y=91 dulu
+     tumbuh tepat di aspal simpang. */
+  for(let y=28;y<128;y+=9)if(ROADS.every(function(r){return Math.abs(y-r)>7;})&&!diBundar(60,y,1.5))t.push([60,y]);
+  /* (119,92), (119,32), (119,26), dan (101,32) dulu tumbuh di aspal ujung timur
+     jalan utama; dihapus / dipindah ke trotoar selatan. */
+  [[52.6,87],[52.6,81],[52.6,27],[52.6,21],[101,61.9]].forEach(function(p){t.push(p);});
   /* (66,123) dipindah: tajuknya menjuntai ke jalur putar bundaran */
-  [[76,125],[86,125],[68,116],[4,62],[4,56],[52,62],[66,62]].forEach(function(p){t.push(p);});
+  [[76,141],[86,146],[4,38],[4,98],[52,38],[66.1,98]].forEach(function(p){t.push(p);});
   return t;})();
-const LAMPS=(function(){const l=[];ROADS.forEach(function(y){[8,32,52,72,96].forEach(function(x){l.push([x,y-5.6]);l.push([x+12,y+5.6]);});});[[54.4,16],[65.6,30],[54.4,60],[65.6,74],[54.4,88]].forEach(function(p){l.push(p);});return l;})();
+/* Lampu tepi boulevard: (65,6;30) dan (54,4;88) dulu berdiri di badan jalan
+   utama di persimpangan, jadi digeser ke ruas boulevard di antaranya. */
+const LAMPS=(function(){const l=[];ROADS.forEach(function(y){[8,32,52,72,96].forEach(function(x){l.push([x,y-5.6]);l.push([x+12,y+5.6]);});});
+  /* tiang di trotoar jalan utama yang jatuh di mulut boulevard / di dalam bundaran dibuang */
+  for(let i=l.length-1;i>=0;i--){const p=l[i];if((p[0]>54.5&&p[0]<65.5)||diBundar(p[0],p[1],1.0))l.splice(i,1);}[[54.4,22],[65.6,38],[54.4,50],[65.6,84],[54.4,98],[65.6,112]].forEach(function(p){l.push(p);});return l;})();
 /* Tembok keliling. Bukaannya SELALU di sisi gerbang, selebar boulevard
    (x = 55..65). Daftar ini dipakai peta 2D DAN peta 3D. Sebelumnya ditulis
    dua kali dengan bukaan tetap di y=0; begitu gerbang pindah ke utara,
@@ -172,7 +226,7 @@ const PAGAR=(function(){
   const g=GATE.y, s=(GATE.y===0?CL.H:0);
   return [[0,g,55,g],[65,g,120,g],[0,s,120,s],[0,0,0,CL.H],[120,0,120,CL.H]];
 })();
-const TK={x0:84,y0:122,x1:114,y1:129}; /* titik kumpul (zona tinggi, dekat gerbang) */
+const TK={x0:84,y0:137,x1:114,y1:145}; /* titik kumpul (zona tinggi, dekat gerbang) */
 /* ===================== KAMERA AREA UMUM =====================
    Semua kamera di daftar ini berdiri di RUANG BERSAMA: jalan, mulut gerbang,
    lorong belakang, dan area fasilitas. Tidak ada satu pun yang diarahkan ke
@@ -190,16 +244,16 @@ const TK={x0:84,y0:122,x1:114,y1:129}; /* titik kumpul (zona tinggi, dekat gerba
    ============================================================== */
 /* Dicerminkan bersama denah. Arah hadap ikut dicerminkan: ry' = pi - ry,
    karena yang dibalik adalah sumbu y. CAMS[0] tetap titik TERENDAH — setelah
-   pencerminan yang terendah adalah jalan y=90, bukan y=30 lagi. */
+   pencerminan yang terendah adalah jalan dekat gerbang (y=128, sisi barat). */
 const CAMS=[
-  {x:5.0, y:90,   ry:Math.PI/2,  t:'banjir',    label:lbl('CCTV jalan titik terendah (sisi barat)','Street camera at the lowest point (west side)')},
-  {x:5.0, y:30,   ry:Math.PI/2,  t:'banjir',    label:lbl('CCTV jalan barat ujung dalam (zona rendah)','Street camera at the far west end (low zone)')},
-  {x:65.6,y:129,  ry:0,          t:'gerbang',   label:lbl('CCTV mulut gerbang','Camera at the gate mouth')},
-  {x:53.4,y:95.8, ry:Math.PI*0.75,t:'jalan',    label:lbl('CCTV simpang boulevard dekat gerbang','Camera at the boulevard junction near the gate')},
-  {x:66.6,y:24.2, ry:-Math.PI*0.25,t:'jalan',   label:lbl('CCTV simpang boulevard ujung dalam','Camera at the far boulevard junction')},
-  {x:54.0,y:60,   ry:-Math.PI/2, t:'jalan',     label:lbl('CCTV lorong belakang','Camera on the back service lane')},
-  {x:100.8,y:62,  ry:Math.PI/2,  t:'fasilitas', label:lbl('CCTV area fasilitas','Camera at the shared facilities')},
-  {x:84.0,y:120.5,ry:Math.PI/2,  t:'fasilitas', label:lbl('CCTV titik kumpul','Camera at the assembly point')}
+  {x:5.0, y:128,  ry:Math.PI/2,  t:'banjir',    label:lbl('CCTV jalan titik terendah (sisi barat)','Street camera at the lowest point (west side)')},
+  {x:5.0, y:68,   ry:Math.PI/2,  t:'banjir',    label:lbl('CCTV jalan barat ujung dalam (zona rendah)','Street camera at the far west end (low zone)')},
+  {x:65.6,y:147,  ry:0,          t:'gerbang',   label:lbl('CCTV mulut gerbang','Camera at the gate mouth')},
+  {x:53.4,y:133.8,ry:Math.PI*0.75,t:'jalan',    label:lbl('CCTV simpang boulevard dekat gerbang','Camera at the boulevard junction near the gate')},
+  {x:66.6,y:62.4, ry:-Math.PI*0.25,t:'jalan',   label:lbl('CCTV simpang boulevard ujung dalam','Camera at the far boulevard junction')},
+  {x:54.0,y:38,   ry:-Math.PI/2, t:'jalan',     label:lbl('CCTV lorong belakang','Camera on the back service lane')},
+  {x:100.8,y:98,  ry:Math.PI/2,  t:'fasilitas', label:lbl('CCTV area fasilitas','Camera at the shared facilities')},
+  {x:84.0,y:136.0,ry:Math.PI/2,  t:'fasilitas', label:lbl('CCTV titik kumpul','Camera at the assembly point')}
 ];
 /* Kamera banjir utama. Dipakai aiRoadCam() dan panel BMKG; tetap bernama
    ROADCAM supaya kode lama tidak perlu ikut berubah. */

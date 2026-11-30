@@ -32,10 +32,67 @@ for(const [sc,tgt,opt] of cases){
 run("initState();S.target='A3';startKebakaran()");sim(15,null);
 ok(run('H.A3.door')==='dibuka otomatis','kebakaran A3 (Plus): kunci pintu dibuka otomatis');
 ok(run('S.gate')==='terbuka','kebakaran: gerbang terbuka');
-// aturan maling: gerbang ditahan, pintu tetangga hanya disarankan
+/* Aturan respons insiden (revisi 30 Nov 2026) */
+// maling: gerbang dikunci, hanya satpam yang membuka, tidak lepas sendiri
 run("initState();S.target='A3';startMaling()");sim(14,null);
-ok(['ditahan','terkunci'].includes(run('S.gate')),'maling: gerbang ditahan');
-ok(run("Object.keys(S.lockSug).every(function(k){return H[k].door!=='terkunci';})"),'maling: pintu tetangga TIDAK dikunci otomatis');
+ok(run('S.gate')==='terkunci','maling: gerbang utama ditutup dan dikunci otomatis');
+ok(run("H.A3.kosong&&H.A3.door==='dikunci otomatis'||H.A3.door==='terkunci'"),'maling: rumah target yang kosong terkunci');
+ok(run("HL.some(function(h){return h.kosong&&h.id!=='A3';})"),'ada rumah lain yang sedang kosong (data awal)');
+ok(run("HL.filter(function(h){return h.kosong;}).every(function(h){return h.door==='terkunci'||h.door==='dikunci otomatis';})"),'maling: semua rumah kosong terkunci');
+ok(run("HL.filter(function(h){return !h.kosong;}).every(function(h){return h.door!=='dikunci otomatis';})"),'maling: rumah berpenghuni TIDAK dikunci otomatis');
+ok(run("HL.filter(function(h){return h.sens.kunci;}).every(function(h){return S.lockSug[h.id]===S.incs[0].id;})"),'maling: semua rumah (kosong & berpenghuni) diberi pilihan kunci/buka');
+ok(run("S.phone.some(function(p){return /seluruh warga|all residents/.test(p.who)&&p.act==='pilihkunci';})"),'maling: seluruh warga menerima alert berisi pilihan kunci');
+run("S.role='pengurus';gateManualOpen()");ok(run('S.gate')==='terkunci','maling: pengurus TIDAK bisa membuka gerbang');
+run("S.role='satpam'");sim(110,null);
+ok(run("active().some(function(i){return i.type==='maling';})")&&run('S.gate')==='terkunci','maling: kunci gerbang tidak lepas sendiri setelah 2 menit');
+run("S.role='satpam';gateManualOpen()");ok(run('S.gate')==='terbuka','maling: satpam membuka gerbang');
+// kunci rumah kosong LANGSUNG pada sinyal pertama (Siaga 1), sebelum Siaga 2
+run("initState();S.target='A3';H.A7.kosong=true;H.A7.door='tidak terkunci';startMaling()");
+{let t=0;while(t<30&&!run("(S.incs[0]||{}).lvl>=1")){sim(0.5,null);t+=0.5;}}
+ok(run("S.incs[0].lvl")===1,'maling: masih Siaga 1 saat diperiksa');
+ok(run("H.A7.door")==='dikunci otomatis','maling: rumah kosong langsung dikunci otomatis di Siaga 1');
+ok(run("S.phone.some(function(p){return p.act==='pilihkunci';})"),'maling: alert seluruh warga sudah terkirim di Siaga 1');
+// rumah berpenghuni: kunci atau biarkan
+{const o=run("(HL.find(function(h){return !h.kosong&&h.sens.kunci&&h.door==='tidak terkunci'&&S.lockSug[h.id];})||{}).id");
+ ok(!!o,'ada rumah berpenghuni tak terkunci yang ditanya');
+ if(o){run(`S.role='pemilik';S.ownerHouse='${o}';skipDoor('${o}')`);
+   ok(run(`H['${o}'].door`)==='tidak terkunci'&&!run(`S.lockSug['${o}']`),'penghuni memilih tidak mengunci');}
+ const o2=run("(HL.find(function(h){return !h.kosong&&h.sens.kunci&&h.door==='tidak terkunci'&&S.lockSug[h.id];})||{}).id");
+ if(o2){run(`S.role='pemilik';S.ownerHouse='${o2}';toggleDoor('${o2}')`);
+   ok(run(`H['${o2}'].door`)==='terkunci'&&!run(`S.lockSug['${o2}']`),'penghuni memilih mengunci');}
+ run("S.role='satpam'");}
+// maling saat pemilik di rumah: pintu rumah target tidak dikunci
+run("initState();H.B4.door='tidak terkunci';startMaling({house:'B4',kosong:false})");sim(14,null);
+ok(run("H.B4.door")==='tidak terkunci','maling: pemilik di rumah → pintu target TIDAK dikunci otomatis');
+// pemilik rumah kosong: tetap kunci / buka
+run("initState();S.target='A3';startMaling()");sim(14,null);
+{const k=run("(HL.find(function(h){return h.door==='dikunci otomatis'&&h.id!=='A3';})||{}).id");
+ ok(!!k,'ada rumah kosong yang dikunci otomatis');
+ if(k){run(`S.role='pemilik';S.ownerHouse='${k}';keepDoor('${k}')`);ok(run(`H['${k}'].door`)==='terkunci','pemilik memilih tetap kunci');
+   run(`toggleDoor('${k}')`);ok(run(`H['${k}'].door`)==='tidak terkunci','pemilik bisa membuka kunci');}
+ run("S.role='satpam'");}
+// kebakaran: tetangga dibuka kuncinya, verifikasi 2 menit, alarm palsu memulihkan kunci
+run("initState();S.target='A3';H.A2.door='terkunci';H.A4.door='terkunci';startKebakaran()");sim(15,null);
+ok(run("H.A2.door")==='dibuka otomatis'&&run("H.A4.door")==='dibuka otomatis','kebakaran: kunci tetangga terdekat dilepas otomatis');
+ok(Math.abs(run("S.incs[0].verify.deadline-S.incs[0].t.verifikasi")-120)<0.01,'kebakaran: satpam diberi waktu verifikasi 2 menit');
+run("S.role='satpam';doVerify(S.incs[0].id,'palsu')");
+ok(run("H.A2.door")==='terkunci'&&run("H.A4.door")==='terkunci','kebakaran palsu: kunci tetangga dikembalikan');
+// gempa: semua kunci dilepas, kunci otomatis maling diblokir
+run("initState();HL.forEach(function(h){h.door='terkunci';});startGempa()");sim(14,null);
+ok(run("active().some(function(i){return i.type==='gempa'&&i.lvl>=2;})"),'gempa: siaga 2 tercapai');
+ok(run("HL.every(function(h){return h.door!=='terkunci'&&h.door!=='dikunci otomatis';})"),'gempa: semua kunci pintar dilepas');
+run("S.target='C5';startMaling()");sim(14,null);
+ok(run("HL.every(function(h){return h.door!=='dikunci otomatis';})")&&run('S.gate')==='terbuka','gempa: maling tidak bisa mengunci pintu maupun gerbang');
+// banjir: pengurus yang memutuskan evakuasi, satpam menerima peta, alert per rumah
+run("initState();startBanjir()");sim(60,null);
+{const b=run("S.incs.find(function(i){return i.type==='banjir';})");
+ ok(b.verify&&b.verify.role==='pengurus','banjir: keputusan evakuasi diminta dari pengurus');
+ ok(run("S.phone.some(function(p){return p.act==='peta';})"),'banjir: satpam menerima peta area terdampak');
+ ok(run("S.phone.some(function(p){return p.houses&&p.houses.length===1&&/banjir|flood|air|water/i.test(p.text);})"),'banjir: alert berbasis risiko per rumah');}
+// cuaca ekstrem: gerbang dan kunci tidak berubah
+run("initState()");{const before=run("HL.map(function(h){return h.door;}).join()");run('startPetir()');sim(20,null);
+ ok(run('S.gate')==='terbuka'&&run("HL.map(function(h){return h.door;}).join()")===before,'cuaca ekstrem: gerbang dan kunci tidak berubah');
+ ok(run("S.phone.some(function(p){return /satpam|guard/.test(p.who);})"),'cuaca ekstrem: peringatan dini juga ke satpam');}
 // medis: penghuni membatalkan
 run("initState();S.target='C1';startMedis()");sim(5,null);run('cancelMed()');
 ok(run("S.incs[0].result")==='palsu','medis: penghuni bisa membatalkan dalam 30 dtk');
@@ -93,7 +150,7 @@ ok(run('GATE.dir===1||GATE.dir===-1'),'arah masuk gerbang jelas');
 ok(run('Math.abs(gy(10)-GATE.y)===10'),'gy() mengukur jarak masuk dari gerbang');
 { /* pelataran: jarak gerbang ke batas belakang deret terdepan */
   const dalam=run('Math.min.apply(null,ROWS.map(function(R){var f=R.face==="S"?-1:1;return Math.abs(R.cy-f*10.0-GATE.y);}))');
-  ok(dalam>=14,'pelataran gerbang cukup dalam untuk bundaran & parkir tamu ('+dalam.toFixed(1)+' m)');
+  ok(dalam>=14,'pelataran gerbang cukup dalam untuk parkir tamu & antrean ('+dalam.toFixed(1)+' m)');
 }
 ok(run('Math.abs(TK.y0-GATE.y)<20||Math.abs(TK.y1-GATE.y)<20'),'titik kumpul tetap dekat gerbang');
 
@@ -123,7 +180,7 @@ ok(run('HL.every(function(h){return (h.cy-GATE.y)*GATE.dir>0;})'),'semua rumah b
   const td=fs.readFileSync(path.join(dir,'12_three.js'),'utf8');
   ok(!/58\.5/.test(sc)&&/gy\(/.test(sc),'rute warga memakai gy(), bukan koordinat gerbang tetap');
   ok(/gy\(/.test(en)&&/nearRoad\(/.test(en),'rute satpam memakai gy() dan nearRoad()');
-  ok(/function bundaran3\(/.test(td),'ada bundaran di pelataran gerbang');
+  ok(/function bundaran3\(/.test(td)&&/BUNDAR/.test(td),'ada bundaran besar di simpang boulevard (BUNDAR)');
   /* kendaraan harus mengikuti lintasan, bukan menaikkan x lalu membungkus:
      cara lama membuat mobil menembus tembok timur dan barat */
   ok(/titikJalur\(/.test(td)&&!/\(\(v\.t%span\)/.test(td),'kendaraan lewat mengikuti lintasan tertutup di atas aspal');
@@ -142,4 +199,42 @@ ok(run('HL.every(function(h){return (h.cy-GATE.y)*GATE.dir>0;})'),'semua rumah b
 // NPC: evakuasi ke titik kumpul saat gempa
 run("initState();startGempa()");sim(60,'nyata');
 ok(run("S.npc.filter(function(p){return p.x>=TK.x0-1&&p.x<=TK.x1+1&&p.y<=TK.y1+1;}).length")>=8,'gempa: warga NPC berjalan ke titik kumpul');
+// Persimpangan: tidak ada pohon atau tiang lampu di aspal jalan utama
+const diAspal=(x,y)=>run('ROADS').some(r=>Math.abs(y-r)<5.0&&x>0&&x<120);
+ok(run('TREES').every(t=>!diAspal(t[0],t[1])),'tidak ada pohon tumbuh di aspal jalan utama (termasuk simpang boulevard)');
+ok(run('LAMPS').every(t=>!diAspal(t[0],t[1])),'tidak ada tiang lampu berdiri di aspal jalan utama');
+// Warga pejalan kaki: di trotoar; aspal hanya di titik penyeberangan
+run('initState()');let aspal=0,total=0,liar=[];
+for(let t=0;t<400;t+=0.05){run('step(0.05)');if(Math.round(t*20)%10)continue;
+  run("S.npc.filter(function(p){return p.kind==='jalan';})").forEach(p=>{total++;
+    if(diAspal(p.x,p.y)){aspal++;const zebra=run('zebraDi(nearRoad('+p.y+'))').some(z=>Math.abs(p.x-z)<1.0);if(!zebra&&!(p.x>54&&p.x<66))liar.push([+p.x.toFixed(1),+p.y.toFixed(1)]);}});}
+ok(liar.length===0,'warga hanya menyeberang jalan di zebra cross'+(liar.length?' ('+JSON.stringify(liar.slice(0,3))+')':''));
+ok(aspal/total<0.15,'warga di aspal < 15% waktu (hanya saat menyeberang) ('+(aspal/total*100).toFixed(1)+'%), sisanya di trotoar');
+// Bundaran besar: warga & satpam tidak masuk cincin; pohon & lampu tidak di dalamnya
+{run('initState()');let masuk=0;
+ for(let t=0;t<300;t+=0.05){run('step(0.05)');if(Math.round(t*20)%5)continue;
+   run('S.npc').forEach(p=>{if(run('diBundar('+p.x+','+p.y+',0)'))masuk++;});}
+ ok(masuk===0,'warga tidak berjalan di dalam cincin bundaran ('+masuk+' sampel)');
+ run('initState();startGempa()');masuk=0;
+ for(let t=0;t<260;t+=0.05){run('step(0.05)');if(Math.abs(t-120)<0.03)run("active().forEach(function(i){closeManual(i.id);})");if(Math.round(t*20)%5)continue;
+   run('S.npc').forEach(p=>{if(run('diBundar('+p.x+','+p.y+',0)'))masuk++;});}
+ ok(masuk===0,'evakuasi & kembali dari titik kumpul tidak memotong cincin bundaran');
+ run("initState();S.target='C5';startMaling()");let pulau=0;
+ for(let t=0;t<120;t+=0.05){run('step(0.05)');run("S.role='satpam';active().forEach(function(i){if(i.verify&&!i.verify.done&&canVerify(i,'satpam'))doVerify(i.id,'nyata');})");
+   const sp=run('S.sp');if(Math.hypot(sp.x-run('BUNDAR.x'),sp.y-run('BUNDAR.y'))<run('BUNDAR.rPulau')+0.3)pulau++;}
+ ok(pulau===0,'satpam memutari pulau tugu, tidak menembusnya');
+ ok(run('TREES').every(t=>!run('diBundar('+t[0]+','+t[1]+',0.5)'))&&run('LAMPS').every(t=>!run('diBundar('+t[0]+','+t[1]+',0.5)')),'tidak ada pohon atau tiang lampu di dalam bundaran');
+ ok(run('LAMPS').every(t=>!(t[0]>54.5&&t[0]<65.5&&run('ROADS').some(r=>Math.abs(t[1]-r)<7))),'tidak ada tiang lampu di aspal mulut boulevard');
+ ok(run('zebraDi(BUNDAR.y)').every(z=>Math.abs(z-run('BUNDAR.x'))>run('BUNDAR.rLuar')+1),'zebra cross jalan berbundaran berada di luar cincin');}
+/* Pemilik memverifikasi: pilihannya harus dihormati (dulu SELALU jadi alarm palsu) */
+{run("initState();S.target='A3';S.ownerHouse='A3';startMaling()");
+ for(let t=0;t<15;t+=0.05)run('step(0.05)');
+ run("S.role='pemilik';var _i=active().filter(function(i){return i.type==='maling';})[0];doVerify(_i.id,'nyata')");
+ ok(!run("S.incs.filter(function(i){return i.type==='maling';})[0].closed")&&run("S.incs.filter(function(i){return i.type==='maling';})[0].lvl")===3,'pemilik pilih "ancaman nyata" → insiden TIDAK ditutup, naik ke Siaga 3');
+ run("initState();S.target='A3';S.ownerHouse='A3';startMaling()");
+ for(let t=0;t<15;t+=0.05)run('step(0.05)');
+ run("S.role='pemilik';var _j=active().filter(function(i){return i.type==='maling';})[0];doVerify(_j.id,'palsu')");
+ ok(run("S.incs.filter(function(i){return i.type==='maling';})[0].result")==='palsu','pemilik pilih "itu kami" → ditutup sebagai alarm palsu');
+ ok(run("TYPE.maling.optsPemilik.length")===2&&run("TYPE.kebakaran.optsPemilik.length")===2,'pemilik punya pilihan verifikasi sendiri');
+ run("S.role='satpam'");}
 console.log(fail?`\n${fail} uji GAGAL`:'\nSemua uji lulus');process.exit(fail?1:0);

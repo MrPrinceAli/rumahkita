@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "description": "RumahKita — simulasi pusat komando keamanan tingkat cluster perumahan (BTN Housingpreneur Batch 3). Data fiktif.",
+  "license": "AGPL-3.0-only",
   "scripts": {
     "static": "node tools/static.cjs",
     "server": "vercel dev --listen 3000",
-    "test": "node tests/engine.test.cjs && node tests/present.test.cjs && node tests/view3d.test.cjs && node tests/functions.test.mjs",
+    "test": "node tests/engine.test.cjs && node tests/present.test.cjs && node tests/view3d.test.cjs && node tests/cctv.test.cjs && node tests/functions.test.mjs",
     "check": "for f in public/js/*.js; do node --check $f || exit 1; done && echo syntax-ok"
   }
 }

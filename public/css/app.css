@@ -171,8 +171,9 @@ body.v3d #views .fps{display:inline}
 /* pemilih bahasa di header dashboard */
 .roles .lang{flex:none}
 .roles .lang button{padding:6px 9px;font-weight:600;font-size:11.5px;letter-spacing:.06em}
-@media (max-width:1240px){.roles .lang{display:none}}
+@media (max-width:1100px){.roles .lang{display:none}}
 #legend b{color:var(--ink-2)}
+#legend b[data-lv]{font-family:var(--mono,ui-monospace,monospace);font-weight:600;font-variant-numeric:tabular-nums;margin-left:2px}
 /* petunjuk gerakan: hanya tampil saat peta 3D aktif, karena peta 2D
    memakai tombol putar di bilah tampilan, bukan klik kanan */
 #legend .hint{display:none;color:var(--dim);font-size:11px;flex-basis:100%;padding-top:2px}
@@ -430,7 +431,7 @@ body.present #gatebox{top:12px;bottom:auto}
 /* Di bawah 1560 px label indikator insiden menyusut jadi ikon dan angka,
    supaya nama cluster tidak yang dikorbankan. */
 @media (max-width:1560px){#kpis .kpi .t{display:none}}
-@media (max-width:1380px){#kpis .kpi:not(.clk):not(:nth-child(2)){display:none}}
+@media (max-width:1380px){#kpis .kpi.ai{display:none}}
 
 /* ---------- tablet (900–1180 px) ---------- */
 @media (max-width:1180px) and (min-width:900px){
@@ -460,8 +461,6 @@ body.present #gatebox{top:12px;bottom:auto}
   body.mob #kpis .kpi{padding:4px 9px;font-size:11.5px}
   body.mob .roles{width:100%;order:3}
   body.mob .seg button{flex:1;padding:8px;text-align:center;justify-content:center}
-  body.mob #roles{flex:1}
-  body.mob #ownerSel{flex:none}
 
   body.mob #left,body.mob #right,body.mob #center{display:none}
   body.mob .side{border:0}
@@ -615,4 +614,272 @@ body.present #gatebox{top:12px;bottom:auto}
 
 @media (prefers-reduced-motion:reduce){
   *,#drawer{transition:none!important;animation:none!important}
+}
+
+/* ===================== PANEL KAMERA (deteksi CCTV) =====================
+   Jendela mengambang di sisi KIRI jalur peta, di bawah bilah tampilan, supaya
+   kartu gerbang dan meter banjir (sisi kanan) tetap terlihat. Legenda peta
+   disembunyikan selama panel terbuka karena menempati sudut yang sama.
+   Hanya muncul saat dibuka dari panel kiri ("Buka panel Kamera"). */
+#camwin{display:none;left:12px;top:56px;width:min(420px,calc(100% - 24px));z-index:25;
+  padding:10px 12px 9px;max-height:calc(100% - 70px);overflow:auto;box-shadow:var(--sh-3)}
+#camwin.on{display:block}
+#camwin .cw-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#camwin .cw-h b{font-family:var(--disp);font-weight:600;font-size:15px;letter-spacing:-.01em}
+#camwin .cw-h .btn{margin-left:auto}
+#camwin .cw-lok{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--aman);
+  border:1px solid var(--aman-line);background:var(--aman-bg);padding:2px 6px;border-radius:var(--r-sm)}
+#camwin .cw-sel{display:grid;grid-template-columns:.8fr 1fr 1.25fr;gap:6px;margin-bottom:6px}
+#camwin .cw-sel label{display:flex;flex-direction:column;gap:3px;min-width:0}
+#camwin .cw-sel label>span{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+#camwin .cw-sel select{width:100%;min-width:0}
+#camwin .cw-kos{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--mute);margin:2px 0 7px}
+#camwin .cw-v{position:relative;aspect-ratio:16/9;background:var(--video);border-radius:var(--r-sm);overflow:hidden}
+#camwin video,#camwin canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+#camwin .cw-priv,#camwin .cw-msg{display:none;position:absolute;left:8px;right:8px;top:8px;font-size:11px;line-height:1.45;
+  color:#fff;background:rgba(17,17,19,.78);padding:6px 8px;border-radius:var(--r-sm)}
+/* Akses dibatasi: menutupi seluruh layar video, teks di tengah. */
+#camwin .cw-priv{inset:0;top:0;left:0;right:0;bottom:0;padding:30px 22px 16px;border-radius:0;background:var(--video);
+  flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;color:#fff}
+#camwin .lk-top{position:absolute;left:10px;right:10px;top:9px;display:flex;justify-content:space-between;align-items:center;
+  font-family:var(--mono);font-size:10px;letter-spacing:.06em;color:rgba(255,255,255,.55)}
+#camwin .lk-tag{display:inline-flex;align-items:center;gap:4px;color:#fff;border:1px solid rgba(255,255,255,.28);padding:2px 6px;border-radius:var(--r-sm)}
+#camwin .lk-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;border:1px solid rgba(255,255,255,.22);color:rgba(255,255,255,.85);margin-bottom:2px}
+#camwin .lk-t{font-family:var(--disp);font-weight:600;font-size:14.5px;letter-spacing:-.01em;line-height:1.3;max-width:34ch}
+#camwin .lk-d{margin:0;font-size:11.5px;line-height:1.5;color:rgba(255,255,255,.7);max-width:44ch}
+#camwin .lk-m{font-size:9px;font-weight:600;letter-spacing:.1em;color:rgba(255,255,255,.45);margin-top:2px}
+#camwin .lk-b{margin-top:6px;background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+#camwin .lk-b:hover{background:rgba(255,255,255,.1)}
+#camwin .cw-msg{top:auto;bottom:8px;background:var(--darurat)}
+#camwin .cw-tag{font-size:9.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);margin:6px 0 4px}
+#camwin .cw-st{font-size:11.5px;line-height:1.45;color:var(--ink-2);margin-top:2px}
+#camwin .cw-st:empty{display:none}
+#camwin #cwSt{font-family:var(--mono);font-size:10.5px;color:var(--mute)}
+@media (min-width:1181px){
+  #camwin{left:var(--laneL);top:calc(var(--topH) + var(--gap) + 96px);width:420px;
+    max-height:calc(100vh - var(--topH) - var(--gap)*4 - 96px - var(--botH))}
+  body.focus #camwin{left:var(--gap);max-height:calc(100vh - var(--topH) - var(--gap)*2 - 96px)}
+  /* Mode presentasi: narasi memakai baris bawah, jadi panel Kamera menjadi
+     versi ringkas di kiri atas (bilah tampilan memang disembunyikan saat itu).
+     Pita status ikut disembunyikan; isinya sama dengan kartu insiden di kanan. */
+  body.present #camwin{top:calc(var(--topH) + var(--gap));width:250px;padding:7px 8px 6px;max-height:none;overflow:visible}
+  body.present #camwin .cw-sel,body.present #camwin .cw-kos,body.present #camwin #cwScan,
+  body.present #camwin #cwRule,body.present #camwin #cwSt{display:none}
+  body.present #camwin .cw-h{margin-bottom:5px}
+  body.present #camwin .cw-tag{margin:4px 0 0}
+  body.present #camwin .cw-priv{padding:22px 12px 8px;gap:3px}
+  body.present #camwin .lk-d,body.present #camwin .lk-m,body.present #camwin .lk-b,body.present #camwin .lk-ic{display:none}
+  body.present #camwin .lk-t{font-size:12.5px}
+  body.present.cam-on #band{display:none!important}
+}
+body.cam-on #legend{display:none}
+@media (max-width:899px){body.mob #camSec,body.mob #camwin{display:none!important}}
+
+/* ===================== AKUN DEMO & GERBANG LAYAR PENUH (14_akun.js) ===================== */
+#top .brand svg{view-transition-name:rk-mark}
+.akun{display:flex;align-items:center;gap:8px;padding-left:10px;margin-left:2px;border-left:1px solid var(--line-2)}
+.akun .av{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:#fff;
+  font-family:var(--disp);font-weight:600;font-size:12px}
+img.av{object-fit:cover;display:block;box-shadow:0 0 0 1px var(--line-2)}
+.akun .nm{display:grid;line-height:1.15}
+.akun .nm b{font-size:12px;font-weight:600}
+.akun .nm small{font-size:9.5px;color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:1240px){.akun .nm{display:none}}
+@media (max-width:1100px){.akun .btn span{display:none}}
+
+#pintu{position:fixed;inset:0;z-index:200;display:none;pointer-events:none}
+html.dari-gerbang #pintu,#pintu.menutup{display:block}
+.pt-daun{position:absolute;top:0;bottom:0;width:50.2%;background-color:#0B0C0E;
+  background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.13) 0 1px,transparent 1px 46px),
+    linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22)),linear-gradient(rgba(255,255,255,.22),rgba(255,255,255,.22));
+  background-size:auto,100% 1px,100% 1px;background-position:0 0,0 18%,0 82%;background-repeat:repeat,no-repeat,no-repeat;
+  transition:transform 1.05s cubic-bezier(.62,.04,.2,1)}
+.pt-daun.kiri{left:0;border-right:1px solid rgba(255,255,255,.3)}
+.pt-daun.kanan{right:0;border-left:1px solid rgba(255,255,255,.3)}
+.pt-tengah{position:absolute;left:50%;top:50%;translate:-50% -50%;display:grid;justify-items:center;gap:16px;transition:opacity .35s,transform .45s}
+.pt-gembok{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;color:#fff;background:var(--aman);
+  box-shadow:0 0 0 1px rgba(255,255,255,.5),0 0 0 12px rgba(15,118,110,.22),0 0 50px rgba(15,118,110,.45)}
+.pt-gembok svg{width:42%}
+.pt-busur{transform-origin:28px 21px;transform:translateY(-6px) rotate(-26deg);transition:transform .4s cubic-bezier(.3,1.6,.5,1)}
+#ptSalam{color:#fff;font-family:var(--disp);font-size:22px;letter-spacing:-.02em;margin:0;white-space:nowrap}
+#pintu.buka .pt-daun.kiri{transform:translateX(-101%)}
+#pintu.buka .pt-daun.kanan{transform:translateX(101%)}
+#pintu.buka .pt-tengah{opacity:0;transform:scale(.92)}
+/* menutup: daun mulai di luar layar, lalu merapat; gembok terkunci (gelap) */
+#pintu.menutup .pt-daun.kiri{transform:translateX(-101%)}
+#pintu.menutup .pt-daun.kanan{transform:translateX(101%)}
+#pintu.menutup .pt-tengah{opacity:0}
+#pintu.menutup .pt-gembok{background:#1C1D22}
+#pintu.menutup.rapat .pt-daun{transform:none}
+#pintu.menutup.rapat .pt-tengah{opacity:1;transition-delay:.55s}
+#pintu.menutup.rapat .pt-busur{transform:none;transition-delay:.75s}
+@media (prefers-reduced-motion:reduce){#pintu{display:none!important}}
+
+/* ===================== TATA LETAK RINGKAS (15_tata.js) =====================
+   Desktop ≥ 1181 px: peta adalah panggung utama.
+   - kiri: rel ikon 52 px; satu bagian panel dibuka sebagai lembar mengambang
+   - bawah: linimasa terlipat jadi bilah tipis (body.lini-buka membentangkannya)
+   - kanan: panel insiden setinggi isinya, bukan setinggi layar
+   - legenda: titik warna saja; kalimatnya ada di tooltip
+   Semua jalur overlay tetap dihitung dari --pL/--pR/--botH, jadi cukup angka itu
+   yang berubah. Di bawah 1181 px rel disembunyikan dan tata letak lama dipakai. */
+#rail{display:none}
+#logLatest,#btnLini{display:none}
+@media (min-width:1181px){
+  :root{--pL:52px; --pR:356px; --botH:48px}
+  body.lini-buka{--botH:198px}
+  @media (max-width:1400px){:root{--pR:336px}}
+  @media (max-width:1300px){:root{--pR:312px}}
+  @media (max-height:820px){body.lini-buka{--botH:170px}}
+
+  /* rel ikon */
+  #rail{display:flex;flex-direction:column;gap:3px;position:fixed;z-index:26;left:var(--gap);top:calc(var(--topH) + var(--gap));
+    width:var(--pL);padding:6px;background:rgba(255,255,255,.9);backdrop-filter:blur(22px) saturate(1.1);
+    border:1px solid rgba(17,17,19,.09);border-radius:var(--r);box-shadow:0 6px 22px rgba(17,17,19,.06)}
+  #rail button{position:relative;width:38px;height:38px;border:0;border-radius:3px;background:transparent;color:var(--ink-2);
+    display:grid;place-items:center;cursor:pointer;transition:background .15s,color .15s}
+  #rail button:hover{background:var(--surface-3);color:var(--ink)}
+  #rail button[aria-pressed=true]{background:var(--ink);color:#fff}
+  #rail .tip{position:absolute;left:calc(100% + 12px);top:50%;translate:0 -50%;white-space:nowrap;background:var(--ink);color:#fff;
+    font-size:11.5px;font-weight:500;padding:5px 9px;border-radius:2px;opacity:0;pointer-events:none;transition:opacity .15s}
+  #rail button:hover .tip,#rail button:focus-visible .tip{opacity:1}
+  body[data-sheet]:not([data-sheet=""]) #rail button[aria-pressed=true] .tip{opacity:0}
+  .rl-sep{height:1px;background:var(--line);margin:4px 3px}
+
+  /* panel kiri = lembar mengambang berisi satu bagian */
+  #left{left:var(--laneL);top:calc(var(--topH) + var(--gap));width:300px;z-index:25;
+    max-height:calc(100vh - var(--topH) - var(--botH) - var(--gap)*3);
+    opacity:0;pointer-events:none;transform:translateX(-10px);box-shadow:var(--sh-3)}
+  body[data-sheet]:not([data-sheet=""]) #left{opacity:1;pointer-events:auto;transform:none}
+  #left > details.sec{display:none}
+  #left > details.sec.aktif{display:block;border:0;margin:0;padding:0}
+  /* bilah tampilan & pita status bergeser ke kanan lembar saat lembar terbuka */
+  body[data-sheet]:not([data-sheet=""]) #views{left:calc(var(--laneL) + 300px + var(--gap))}
+  body.focus #rail{opacity:0;pointer-events:none}
+
+  /* panel kanan setinggi isinya; laci rumah tetap memakai tinggi penuh */
+  #right{bottom:auto;max-height:calc(100vh - var(--topH) - var(--botH) - var(--gap)*3)}
+  #right:has(#drawer.open){bottom:var(--gap);max-height:none}
+  #tabbody{min-height:0;overflow:auto}
+
+  /* linimasa terlipat */
+  #logLatest,#btnLini{display:inline-flex}
+  #btnLini{gap:5px;align-items:center;margin-left:8px;flex:none}
+  #logh{gap:10px}
+  #logLatest{flex:1;min-width:0;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;
+    font-size:11.5px;color:var(--ink-2);padding-left:4px}
+  body:not(.lini-buka) #bottom{grid-template-columns:1fr}
+  body:not(.lini-buka) #stepper,body:not(.lini-buka) #logs,body:not(.lini-buka) #logf{display:none}
+  body:not(.lini-buka) #logh{height:100%;padding:0 10px 0 14px}
+  body.lini-buka #logLatest{display:none}
+
+  /* legenda ringkas */
+  #legend .hint,body.v3d #legend .hint,#legend > span[data-id^="Peta hanya"]{display:none}
+  #legend{padding:7px 11px}
+}
+
+/* ===================== PANEL KANAN & BAWAH (v2) =====================
+   Warna tetap hanya untuk status: kartu & chip insiden memakai token status
+   (--aman/--waspada/--siaga/--darurat + -bg/-line). Aksi utama tetap hitam.
+   Gerak halus dan singkat (≤ 300 ms), mati untuk prefers-reduced-motion. */
+.lv0{--lv:var(--aman);--lvbg:var(--aman-bg);--lvln:var(--aman-line)}
+.lv1{--lv:var(--waspada);--lvbg:var(--waspada-bg);--lvln:var(--waspada-line)}
+.lv2{--lv:var(--siaga);--lvbg:var(--siaga-bg);--lvln:var(--siaga-line)}
+.lv3{--lv:var(--darurat);--lvbg:var(--darurat-bg);--lvln:var(--darurat-line)}
+.lvx{--lv:var(--mute);--lvbg:var(--surface-2);--lvln:var(--line-2)}
+
+/* chip tingkat: isian lembut + titik berwarna; Darurat berdenyut */
+.lvchip{display:inline-flex;align-items:center;gap:5px;margin-left:auto;font-size:9.5px;font-weight:700;letter-spacing:.08em;
+  text-transform:uppercase;padding:3px 8px 3px 7px;border-radius:999px;background:var(--lvbg);color:var(--lv);border:1px solid var(--lvln);white-space:nowrap}
+.lvchip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--lv)}
+.lvchip.lv3::before,.lvchip.lv2::before{animation:titikDenyut 1.4s ease-out infinite}
+@keyframes titikDenyut{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--lv) 55%,transparent)}100%{box-shadow:0 0 0 6px transparent}}
+
+/* kartu insiden */
+.inc{position:relative;border-left-width:1px;border-color:var(--line-2);overflow:hidden;
+  background:linear-gradient(90deg,var(--lvbg) 0,var(--surface) 55%);
+  transition:transform .2s cubic-bezier(.2,.7,.2,1),box-shadow .2s,border-color .2s,background .2s}
+.inc::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--lv)}
+.inc:hover{transform:translateY(-1px);box-shadow:0 8px 22px -16px rgba(17,17,19,.45);border-color:var(--lvln);background:linear-gradient(90deg,var(--lvbg) 0,var(--surface) 70%)}
+.inc.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink),0 10px 26px -18px rgba(17,17,19,.5)}
+.inc.tutup{background:var(--surface);opacity:.78}
+.inc.tutup:hover{opacity:1}
+.inc.baru{animation:kartuMasuk .45s cubic-bezier(.2,.7,.2,1) both}
+@keyframes kartuMasuk{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
+.inc .hd{gap:8px}
+.inc-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--surface);
+  color:var(--lv);border:1px solid var(--lvln)}
+.inc.lv3:not(.tutup) .inc-ic{animation:ikonDarurat 1.6s ease-in-out infinite}
+@keyframes ikonDarurat{50%{background:var(--lvbg)}}
+.inc .bar{height:5px;border-radius:999px;margin:8px 0 10px}
+.inc .bar i{border-radius:999px;background:linear-gradient(90deg,var(--waspada),var(--lv));transition:width .5s cubic-bezier(.2,.7,.2,1)}
+.vb{border-top:0;margin-top:8px;padding:10px;border-radius:var(--r);background:rgba(255,255,255,.75);border:1px solid var(--line)}
+.vb .q{display:flex;align-items:center;gap:4px}
+
+/* tombol: tekan terasa, ikon kecil, tanpa efek berlebihan */
+.btn{transition:background .16s,border-color .16s,color .16s,transform .12s,box-shadow .16s}
+.btn:active:not(:disabled){transform:scale(.97)}
+.vbtn{border-radius:999px;padding:6px 12px 6px 9px;font-weight:600}
+.vbtn svg{width:13px;height:13px;flex:none}
+.vbtn.danger:hover:not(:disabled){background:var(--darurat);border-color:var(--darurat);color:#fff;box-shadow:0 6px 16px -8px var(--darurat)}
+.vbtn.ok:hover:not(:disabled){background:var(--aman);border-color:var(--aman);color:#fff;box-shadow:0 6px 16px -8px var(--aman)}
+.vbtn:not(.danger):not(.ok):hover:not(:disabled){background:var(--ink);border-color:var(--ink);color:#fff}
+
+/* tab kanan & bawah: garis bawah hitam yang tumbuh dari tengah */
+#tabs button,#btabs button{position:relative;border-bottom:0}
+#tabs button::after,#btabs button::after{content:"";position:absolute;left:12%;right:12%;bottom:0;height:2px;background:var(--ink);
+  transform:scaleX(0);transition:transform .25s cubic-bezier(.2,.7,.2,1)}
+#tabs button[aria-selected=true],#btabs button[aria-selected=true]{color:var(--ink);font-weight:600}
+#tabs button[aria-selected=true]::after,#btabs button[aria-selected=true]::after{transform:scaleX(1)}
+#tabbody.ganti > *{animation:isiMasuk .3s cubic-bezier(.2,.7,.2,1) both}
+@keyframes isiMasuk{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+/* kartu Info: kesimpulan singkat AI */
+.info-kosong{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--mute)}
+.info-kosong svg{color:var(--aman)}.info-kosong b{color:var(--ink);font-size:13px}
+.info-kartu{border:1px solid var(--lvln);border-radius:var(--r);overflow:hidden;background:var(--surface)}
+.ik-h{display:flex;align-items:center;gap:10px;padding:12px 13px;background:linear-gradient(90deg,var(--lvbg),var(--surface))}
+.ik-h b{display:block;font-family:var(--disp);font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
+.ik-h small{font-size:11px;color:var(--mute)}
+.ik-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--lvln);flex:none}
+.ik-lab{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.ik-ai,.ik-saran{padding:11px 13px;border-top:1px solid var(--line)}
+.ik-ai p,.ik-saran p{margin:5px 0 0;font-size:12.5px;line-height:1.55;color:var(--ink-2)}
+.ik-ai .ik-lab{color:var(--vio,#6D28D9)}
+.ik-saran{background:var(--surface-2)}.ik-saran .ik-lab{color:var(--lv)}
+.ik-grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line)}
+.ik-grid > div{padding:9px 13px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-width:0}
+.ik-grid > div:nth-child(2n){border-right:0}
+.ik-grid span{display:block;font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.ik-grid b{display:block;font-size:12.5px;margin-top:3px;color:var(--ink)}
+.ik-grid .bar{margin:6px 0 0;height:4px;border-radius:999px}.ik-grid .bar i{border-radius:999px;background:linear-gradient(90deg,var(--waspada),var(--lv))}
+.ik-more{margin:11px 13px 13px;width:calc(100% - 26px);justify-content:center}
+.ik-more:hover:not(:disabled){background:var(--ink);color:#fff;border-color:var(--ink)}
+
+/* alasan AI di lembar AI Astra (panel kiri) */
+.aiw-h{display:flex;align-items:center;gap:6px;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin:2px 0 6px}
+#aiWhy{margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line-2)}
+#aiWhy .empty{padding:12px}
+
+/* panel bawah bertab */
+#btabs{display:flex;gap:2px;flex:none}
+#btabs button{padding:8px 10px;font-size:11.5px;font-weight:500;color:var(--dim);white-space:nowrap;transition:color .18s}
+#btabs button:hover{color:var(--ink-2)}
+#botbody{display:none;overflow:auto;padding:10px 14px 14px;flex:1;min-height:0}
+body:not([data-btab="lini"]) #botbody{display:block}
+body:not([data-btab="lini"]) #logs,body:not([data-btab="lini"]) #logf,body:not([data-btab="lini"]) #stepper{display:none}
+body:not([data-btab="lini"]) #bottom{grid-template-columns:1fr}
+.bb-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px;align-items:start;animation:isiMasuk .3s cubic-bezier(.2,.7,.2,1) both}
+.bb-in > .box{margin:0!important}
+.bb-in > .stats{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.bb-in > .box:has(table.rules){grid-column:span 2}
+@media (max-width:1300px){.bb-in > .box:has(table.rules){grid-column:1/-1}}
+.bb-in > .note{grid-column:1/-1}
+@media (min-width:1181px){
+  body:not(.lini-buka) #botbody{display:none}
+  body.lini-buka:not([data-btab="lini"]){--botH:min(44vh,360px)}
+  #logh{padding-top:4px}
+}
+@media (prefers-reduced-motion:reduce){
+  .inc,.inc.baru,#tabbody.ganti > *,.bb-in,.lvchip::before,.inc-ic{animation:none!important;transition:none!important}
 }

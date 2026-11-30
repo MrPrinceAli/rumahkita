@@ -21,7 +21,7 @@ function mobGo(v){
   MOB.view=v;
   document.body.dataset.mv=v;
   if(v==='hp'&&UI.tab!=='hp'){UI.tab='hp';renderTab();}
-  if(v==='insiden'&&UI.tab==='hp'){UI.tab='ai';renderTab();}
+  if(v==='insiden'&&UI.tab==='hp'){UI.tab='info';renderTab();}
   if(v!=='rumah'&&S.drawer.open){S.drawer.open=false;mark('drawer');}
   mark('mob');
   if(v==='peta'&&typeof mapResize==='function')setTimeout(mapResize,30);

@@ -44,10 +44,13 @@
       case 'selinc':if(e.target.closest('button'))break;S.sel=el.dataset.id;mark('alerts','ai','timeline');{const i=byId(S.sel);if(i&&i.house)focusHouse(H[i.house]);}break;
       case 'verify':doVerify(el.dataset.id,el.dataset.o);break;
       case 'tab':UI.tab=el.dataset.t;renderTab();break;
+      case 'btab':UI.btab=el.dataset.t;renderBottom();if(UI.btab!=='lini'&&typeof liniBuka==='function')liniBuka(true);break;
       case 'logf':S.logFilter=el.dataset.f;mark('timeline');break;
       case 'chk':toggleChk(el.dataset.id,+el.dataset.k);break;
       case 'closeinc':closeManual(el.dataset.id);break;
       case 'door':toggleDoor(el.dataset.id);break;
+      case 'doorkeep':keepDoor(el.dataset.id);break;
+      case 'doorskip':skipDoor(el.dataset.id);break;
       case 'closedrawer':S.drawer.open=false;mark('drawer');break;
       case 'dtab':{S.drawer.tab=el.dataset.t;const h=H[S.drawer.id],p=perm(h);logAccess(h.id,el.dataset.t,p.denied?'ditolak':(p.full?'penuh':'terbatas'));mark('drawer');break;}
       case 'togsens':toggleSensor(el.dataset.id,el.dataset.k);mark('drawer');break;

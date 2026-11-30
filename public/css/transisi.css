@@ -1,0 +1,24 @@
+/* ===================== TRANSISI ANTARHALAMAN =====================
+   Landing page ↔ halaman masuk ↔ dashboard memakai View Transitions lintas
+   dokumen (Chrome/Edge 126+). Browser lain cukup berpindah halaman biasa,
+   tanpa galat. Logo RumahKita membawa nama transisi yang sama di ketiga
+   halaman, jadi ia "terbang" ke posisi barunya alih-alih hilang-muncul.
+   Gerak dimatikan untuk prefers-reduced-motion.
+   ================================================================= */
+@view-transition{navigation:auto}
+
+::view-transition-old(root){animation:vt-keluar .42s cubic-bezier(.4,0,.2,1) both}
+::view-transition-new(root){animation:vt-masuk .62s cubic-bezier(.2,.75,.15,1) both}
+::view-transition-group(rk-mark){animation-duration:.6s;animation-timing-function:cubic-bezier(.2,.75,.15,1)}
+
+@keyframes vt-keluar{to{opacity:0;transform:scale(.975);filter:blur(6px)}}
+@keyframes vt-masuk{from{opacity:0;transform:translateY(22px) scale(1.012)}}
+
+/* Halaman yang dituju dari halaman masuk: tirai gelap sudah menutup layar,
+   jadi dashboard cukup muncul dari gelap tanpa geser. */
+html.dari-gerbang::view-transition-new(root){animation:vt-terang .55s ease both}
+@keyframes vt-terang{from{opacity:0}}
+
+@media (prefers-reduced-motion:reduce){
+  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}

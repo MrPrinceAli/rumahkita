@@ -27,7 +27,12 @@ function pverify(type,opt){
   doVerify(i.id,opt);
   return ROLE[role].label;
 }
-function ptab(t){UI.tab=t;renderTab();}
+/* 'ai' → Info (kanan); 'sop'/'metrik'/'log' → panel bawah yang dibentangkan. */
+function ptab(t){
+  if(t==='sop'||t==='metrik'||t==='log'){UI.btab=t;if(typeof liniBuka==='function')liniBuka(true);}
+  else UI.tab=t==='ai'?'info':t;
+  renderTab();
+}
 function pfollow(on){const f=$('follow');if(f)f.checked=!!on;}
 
 const STORY=[
@@ -37,12 +42,32 @@ const STORY=[
  tail:10,
  beats:[
   {at:0,head:lbl('21:47 · Rumah A3 sedang kosong','21:47 · House A3 is empty'),
-   cap:lbl('Pemilik A3 keluar kota, jadi rumah berstatus kosong. Kamera luar menangkap gerakan di halaman belakang. Yang dikirim ke sistem bukan siaran video, hanya satu foto saat ada sinyal mencurigakan.',
-           'The owner of A3 is out of town, so the house is flagged empty. The outdoor camera catches movement in the back yard. What goes to the system is a single photo taken on a suspicious signal, not a video stream.'),
+   cap:lbl('Pemilik A3 keluar kota, jadi rumah berstatus kosong. Panel Kamera memutar klip kamera ruang keluarga A3, dan YOLO membacanya langsung di browser ini. Satpam tidak melihat videonya sama sekali, hanya alert teks dari aturan.',
+           'The owner of A3 is out of town, so the house is flagged empty. The camera panel plays the A3 family-room camera clip, and YOLO reads it right here in the browser. The guard never sees the video, only the rule\u2019s text alert.'),
    run:function(){
      resetSim();S.target='A3';const ts=$('tgtSel');if(ts)ts.value='A3';
      setRole('satpam');pfollow(true);setView('iso');S.speed=1;S.running=true;
-     ptab('ai');startMaling();focusHouse(H.A3);mark('ctl');
+     ptab('ai');focusHouse(H.A3);mark('ctl');
+     /* Panel Kamera dibuka lewat fungsi yang sama dengan tombolnya. Alur maling
+        dimulai oleh aturan deteksi (YOLO), bukan oleh mode presentasi. Kalau
+        deteksi lokal tidak mungkin di browser ini, tombol skenario biasa dipakai. */
+     H.A3.kosong=true;
+     PRESENT.kamera=typeof camShow==='function'&&!!camShow('H:A3:keluarga','maling');
+     if(!PRESENT.kamera)startMaling();
+   }},
+  /* Menunggu aturan kamera memicu alur maling; paling lama `grace` detik, lalu
+     tombol skenario yang sama dipakai supaya panggung tidak macet. */
+  {at:1,grace:10,head:lbl('Kamera melihat orang di dalam rumah','The camera sees a person inside the house'),
+   when:function(){return !!pinc('maling');},
+   run:function(){
+     if(!pinc('maling')){startMaling();
+       return lbl('Model kamera belum siap di perangkat ini, jadi alur dimulai dari tombol skenario Maling. Aturan dan aksinya tetap sama persis.',
+                  'The camera model is not ready on this device, so the flow starts from the Burglary scenario button. The rules and actions are exactly the same.');}
+     return PRESENT.kamera
+       ?lbl('YOLO melihat orang di ruang keluarga pada 3 dari 5 frame berturut-turut, dan rumah sedang kosong. Aturan itulah yang memulai alur maling. Frame-nya tidak keluar dari browser sampai aturan memicu.',
+            'YOLO sees a person in the family room in 3 of 5 consecutive frames, and the house is empty. That rule starts the burglary flow. No frame leaves the browser until a rule fires.')
+       :lbl('Kamera A3 mengirim sinyal orang di dalam rumah saat rumah kosong. Aturan itu memulai alur maling.',
+            'The A3 camera signals a person inside the house while the house is empty. That rule starts the burglary flow.');
    }},
   {at:4,head:lbl('Astra membaca foto kamera','Astra reads the camera photo'),
    cap:lbl('Astra menjelaskan apa yang terlihat: satu orang tak dikenal bergerak ke arah jendela. Tanpa pengenalan wajah dan tanpa menebak identitas, yang dilaporkan hanya perilaku dan objek. Skor dan aksi tetap dihitung aturan.',
@@ -54,12 +79,12 @@ const STORY=[
            'The window sensor fires, then the back door contact follows. This is not one lone alarm that is easy to get wrong: several correlated signals push the score past the level 2 threshold.'),
    when:function(){const i=pinc('maling');return i&&i.lvl>=2;}},
   {at:14,head:lbl('Satu kejadian, satu cluster siaga','One incident, one cluster on alert'),
-   cap:lbl('Lampu halaman dan sirine rumah target menyala, palang gerbang menahan kendaraan keluar sampai diperiksa, dan tetangga terdekat berubah WASPADA. Gelombang siaganya terlihat di peta.',
-           'The yard lights and the siren at the target house come on, the gate barrier holds vehicles until they are checked, and the nearest neighbours switch to WATCH. The alert wave is visible on the map.'),
+   cap:lbl('Lampu dan sirine A3 menyala, gerbang utama DITUTUP dan DIKUNCI (hanya satpam yang bisa membukanya), dan tetangga terdekat berubah WASPADA. Gelombang siaganya terlihat di peta.',
+           'The lights and siren at A3 come on, the main gate CLOSES and LOCKS (only the guard can unlock it), and the nearest neighbours switch to WATCH. The alert wave is visible on the map.'),
    run:function(){setView('top');}},
-  {at:21,head:lbl('Saran, bukan perintah','A suggestion, not an order'),
-   cap:lbl('HP tetangga menerima SARAN "kunci pintu sekarang?". Sistem tidak pernah mengunci rumah warga otomatis, karena tombolnya ada di tangan pemilik. Yang dikunci hanya gerbang cluster, dan itu lepas sendiri supaya warga tidak terkurung.',
-           'The neighbours\u2019 phones receive a SUGGESTION: "lock your door now?". The system never locks a resident\u2019s house by itself, because that button belongs to the owner. Only the cluster gate is locked, and it releases on its own so nobody is trapped.'),
+  {at:21,head:lbl('Rumah kosong dikunci, rumah berpenghuni tidak','Empty houses lock, occupied ones do not'),
+   cap:lbl('Sejak sinyal pertama, A3 dan rumah lain yang sedang kosong langsung dikunci otomatis. Seluruh warga cluster menerima alert dengan pilihan di HP: rumah kosong tetap kunci atau buka, rumah berpenghuni kunci atau biarkan. Sistem tidak mengunci rumah berpenghuni, karena mengunci orang di dalam rumah berbahaya saat darurat.',
+           'From the first signal, A3 and the other empty houses lock automatically right away. Every resident in the cluster gets an alert with a choice on their phone: empty houses keep locked or unlock, occupied houses lock or leave it. The system never locks occupied houses, because locking people inside is dangerous in an emergency.'),
    run:function(){ptab('hp');setView('iso');}},
   {at:28,head:lbl('Kalau manusia diam, kasusnya naik sendiri','If nobody answers, the case escalates by itself'),
    cap:lbl('Kartu insiden menampilkan hitung mundur verifikasi satpam. Begitu habis, kasus naik otomatis ke pengurus, lalu ke pemilik. Sistem tidak pernah menambah tindakan berisiko sendiri hanya karena tidak ada yang menjawab.',
@@ -89,6 +114,7 @@ const STORY=[
            'The burglary case is deliberately left open. Three inputs are now read together: the BMKG rain forecast, the channel water level sensor, and the street camera with its colour-coded gauge.'),
    run:function(){
      setRole('pengurus');UIOPT.kontur=true;const kb=$('kontur');if(kb)kb.checked=true;
+     if(typeof camHide==='function')camHide();
      setView('top');ptab('ai');startBanjir();mark('bmkg');
    }},
   {at:8,head:lbl('Kontur menentukan siapa kena lebih dulu','The contours decide who gets hit first'),
@@ -101,8 +127,8 @@ const STORY=[
    when:function(){return !!(S.flood&&S.flood.patok&&S.flood.patok!=='hijau');},
    run:function(){ptab('ai');}},
   {at:28,head:lbl('Keselamatan jiwa menang','Life safety wins'),
-   cap:lbl('Banjir mencapai Siaga 2, jadi gerbang DIBUKA sebagai jalur evakuasi, padahal kasus maling tadi memintanya ditahan. Aturannya tegas: keselamatan jiwa di atas keamanan properti, dan pembatalan itu dicatat di linimasa.',
-           'The flood reaches level 2, so the gate OPENS as an evacuation route even though the burglary case asked for it to be held. The rule is firm: life safety outranks property security, and the override is written to the timeline.'),
+   cap:lbl('Banjir mencapai Siaga 2, jadi gerbang DIBUKA sebagai jalur evakuasi, padahal kasus maling tadi menguncinya. Aturannya tegas: keselamatan jiwa di atas keamanan properti, dan pembatalan itu dicatat di linimasa.',
+           'The flood reaches level 2, so the gate OPENS as an evacuation route even though the burglary case had locked it. The rule is firm: life safety outranks property security, and the override is written to the timeline.'),
    when:function(){const i=pinc('banjir');return i&&i.lvl>=2;},
    run:function(){setView('iso');}},
   {at:36,head:lbl('Manusia memutuskan evakuasi','A person decides on evacuation'),
@@ -174,7 +200,7 @@ function presentTick(){
   while(P.ix<st.beats.length){
     const b=st.beats[P.ix];
     if(el<b.at&&!P.force)break;
-    if(b.when&&!b.when()&&!P.force&&el<b.at+PRESENT_GRACE)break;
+    if(b.when&&!b.when()&&!P.force&&el<b.at+(b.grace!=null?b.grace:PRESENT_GRACE))break;
     P.ix++;P.shown=S.t;
     if(b.head)P.head=b.head;
     if(b.cap!=null)P.cap=b.cap;

@@ -21,7 +21,12 @@ const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
   '.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.jpeg':'image/jpeg',
   '.webp':'image/webp','.avif':'image/avif','.gif':'image/gif','.ico':'image/x-icon',
   '.woff':'font/woff','.woff2':'font/woff2','.mp4':'video/mp4','.webm':'video/webm',
-  '.txt':'text/plain; charset=utf-8','.webmanifest':'application/manifest+json'};
+  '.txt':'text/plain; charset=utf-8','.webmanifest':'application/manifest+json',
+  '.wasm':'application/wasm','.onnx':'application/octet-stream'};
+/* Sama dengan header di vercel.json: isolasi lintas-origin supaya deteksi CCTV
+   (onnxruntime-web, mode WASM) boleh memakai beberapa thread. 'credentialless'
+   tetap mengizinkan Google Fonts dan Three.js dari CDN tanpa header khusus. */
+const ISOLASI={'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Embedder-Policy':'credentialless'};
 
 /* Hanya berkas di dalam public/ yang boleh keluar. Tanpa pemeriksaan ini,
    permintaan berisi ../ bisa membaca berkas mana pun di laptop — termasuk
@@ -38,8 +43,8 @@ function berkas(p){
 }
 function kirim(res,file,kode){
   const ext=path.extname(file).toLowerCase();
-  res.writeHead(kode||200,{'Content-Type':TYPE[ext]||'application/octet-stream',
-    'Cache-Control':'no-cache'});
+  res.writeHead(kode||200,Object.assign({'Content-Type':TYPE[ext]||'application/octet-stream',
+    'Cache-Control':'no-cache'},ISOLASI));
   fs.createReadStream(file).pipe(res);
 }
 function tidakAda(res,pesan){

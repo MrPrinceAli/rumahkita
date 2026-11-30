@@ -77,13 +77,13 @@ ok(claims.slice(1).every(c=>typeof c.cap==='string'&&c.cap.length>30&&c.head),
    'setiap babak yang tampil punya judul + narasi terisi saat diputar');
 
 /* Cerita 1 — klaim narasi harus benar saat babaknya tampil */
-ok(at(0,2).lvl>=1,'babak "Astra membaca foto kamera": skor sudah naik (Siaga '+at(0,2).lvl+')');
-ok(at(0,3).lvl>=2,'babak "tiga sinyal": insiden benar sudah Siaga 2');
-ok(['ditahan','terkunci'].includes(at(0,4).gate),'babak "satu cluster siaga": gerbang benar ditahan ('+at(0,4).gate+')');
-ok(at(0,5).lockSug>=1,'babak "saran, bukan perintah": saran kunci pintu benar sudah terkirim');
-ok(run('Object.keys(S.lockSug).every(function(k){return H[k].door!=="terkunci";})')||run('Object.keys(S.lockSug).length')===0,
-   'tidak ada pintu warga yang dikunci otomatis sepanjang presentasi');
-ok(at(0,7).state==='ditangani','babak "satpam memutuskan": verifikasi benar terjadi (state '+at(0,7).state+')');
+ok(at(0,3).lvl>=1,'babak "Astra membaca foto kamera": skor sudah naik (Siaga '+at(0,2).lvl+')');
+ok(at(0,4).lvl>=2,'babak "tiga sinyal": insiden benar sudah Siaga 2');
+ok(['ditahan','terkunci'].includes(at(0,5).gate),'babak "satu cluster siaga": gerbang benar ditahan ('+at(0,5).gate+')');
+ok(at(0,6).lockSug>=1,'babak "rumah kosong dikunci": pilihan kunci/buka benar sudah terkirim');
+ok(run('HL.every(function(h){return h.kosong||h.door!=="dikunci otomatis";})'),
+   'tidak ada rumah berpenghuni yang dikunci otomatis sepanjang presentasi');
+ok(at(0,8).state==='ditangani','babak "satpam memutuskan": verifikasi benar terjadi (state '+at(0,8).state+')');
 
 /* Cerita 2 — kontur, patok, dan prioritas gerbang */
 ok(at(1,1).role==='pengurus','cerita 2 dibuka sebagai pengurus');
@@ -92,10 +92,28 @@ ok(at(1,3).patok&&at(1,3).patok!=='hijau','babak "patok warna": patok benar suda
 ok(at(1,4).flvl>=2,'babak "keselamatan jiwa menang": banjir benar sudah Siaga 2');
 ok(at(1,4).gate==='terbuka','gerbang benar DIBUKA meski maling minta ditahan (prioritas keselamatan)');
 ok(at(1,5).warned===true,'babak "pengurus memutuskan": peringatan evakuasi benar dikirim');
-ok(run('UI.tab')==='metrik','babak penutup membuka tab Metrik');
+ok(run('UI.btab')==='metrik','babak penutup membuka tab Metrik (panel bawah)');
 
 /* Tidak ada rumah yang terkunci otomatis & gerbang tidak tertinggal terkunci */
 ok(run('HL.every(function(h){return h.door!=="dibuka otomatis"||h.fire;})'),'tidak ada pintu dibuka otomatis tanpa kebakaran');
+
+/* Cerita 1 lewat panel Kamera: alur maling dimulai oleh aturan kamera, bukan oleh mode
+   presentasi. camShow tiruan meniru YOLO yang memicu startMaling 3 detik kemudian. */
+run(`presentStop();initState();var CAMLOG=[];
+  camShow=function(cam,clip){CAMLOG.push(cam+'|'+clip);after(3,function(){startMaling({house:'A3',cctvText:'YOLO person 0.80 (3 dari 5 frame)'});});return true;};
+  camHide=function(){CAMLOG.push('tutup');};presentStart();`);
+for(let t=0;t<12;t+=0.05){run('step(0.05)');run('presentTick()');}
+ok(run('CAMLOG[0]')==='H:A3:keluarga|maling','cerita 1 membuka kamera ruang keluarga A3 dengan klip maling');
+ok(run("S.incs.filter(function(i){return i.type==='maling';}).length")===1,'alur maling dimulai SEKALI, oleh aturan kamera (bukan dobel oleh presentasi)');
+ok(run("S.logs.some(function(l){return /YOLO person/.test(l.text);})"),'sinyal kamera memakai teks deteksi YOLO');
+ok(run('PRESENT.ix')>=2&&/YOLO/.test(run('PRESENT.cap')+run('STORY[0].beats[1].run.toString()')),'babak "kamera melihat orang" tampil setelah alur dimulai');
+/* deteksi tidak pernah memicu → setelah grace 10 dtk tombol skenario dipakai */
+run(`presentStop();initState();camShow=function(){return true;};presentStart();`);
+for(let t=0;t<9;t+=0.05){run('step(0.05)');run('presentTick()');}
+ok(run("S.incs.filter(function(i){return i.type==='maling';}).length")===0,'sebelum grace habis: belum ada maling palsu dari presentasi');
+for(let t=0;t<4;t+=0.05){run('step(0.05)');run('presentTick()');}
+ok(run("S.incs.filter(function(i){return i.type==='maling';}).length")===1&&/tombol skenario|scenario button/.test(run('PRESENT.cap')),'deteksi tidak memicu → setelah 10 dtk alur dimulai dari tombol skenario, dan narasinya jujur');
+run('camShow=null;camHide=null;');
 
 /* Keluar dari mode presentasi harus bersih */
 run('presentStop()');
