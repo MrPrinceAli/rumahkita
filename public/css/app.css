@@ -809,10 +809,13 @@ html.dari-gerbang #pintu,#pintu.menutup{display:block}
 .inc.baru{animation:kartuMasuk .45s cubic-bezier(.2,.7,.2,1) both}
 @keyframes kartuMasuk{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:none}}
 .inc .hd{gap:8px}
-.inc-ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--surface);
-  color:var(--lv);border:1px solid var(--lvln)}
+/* ikon jenis kejadian = lencana penuh berwarna status + simbol putih, sama
+   dengan pin di peta 3D, supaya tetap terbaca walau kecil (mis. di HP) */
+.inc-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;flex:none;background:var(--lv);color:#fff}
+.inc-ic svg,.ik-ic svg{stroke-width:2.3}
+.inc.tutup .inc-ic{background:var(--surface-2);color:var(--mute)}
 .inc.lv3:not(.tutup) .inc-ic{animation:ikonDarurat 1.6s ease-in-out infinite}
-@keyframes ikonDarurat{50%{background:var(--lvbg)}}
+@keyframes ikonDarurat{50%{box-shadow:0 0 0 5px var(--lvbg)}}
 .inc .bar{height:5px;border-radius:999px;margin:8px 0 10px}
 .inc .bar i{border-radius:999px;background:linear-gradient(90deg,var(--waspada),var(--lv));transition:width .5s cubic-bezier(.2,.7,.2,1)}
 .vb{border-top:0;margin-top:8px;padding:10px;border-radius:var(--r);background:rgba(255,255,255,.75);border:1px solid var(--line)}
@@ -843,7 +846,7 @@ html.dari-gerbang #pintu,#pintu.menutup{display:block}
 .ik-h{display:flex;align-items:center;gap:10px;padding:12px 13px;background:linear-gradient(90deg,var(--lvbg),var(--surface))}
 .ik-h b{display:block;font-family:var(--disp);font-size:15px;font-weight:600;letter-spacing:-.01em;color:var(--ink)}
 .ik-h small{font-size:11px;color:var(--mute)}
-.ik-ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--lvln);flex:none}
+.ik-ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
 .ik-lab{display:inline-flex;align-items:center;gap:5px;font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 .ik-ai,.ik-saran{padding:11px 13px;border-top:1px solid var(--line)}
 .ik-ai p,.ik-saran p{margin:5px 0 0;font-size:12.5px;line-height:1.55;color:var(--ink-2)}

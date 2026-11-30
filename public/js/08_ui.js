@@ -148,7 +148,7 @@ function renderAlerts(){
     const baru=performance.now()-UI.seen[i.id]<650;
     const kl=i.closed?'lvx':'lv'+i.lvl;
     h+='<div class="inc '+kl+(sel?' sel':'')+(baru?' baru':'')+(i.closed?' tutup':'')+'" data-act="selinc" data-id="'+i.id+'">'+
-      '<div class="hd"><span class="inc-ic">'+ic(T.ikon,15)+'</span><span>'+esc(T.nama)+'</span><span class="lvchip '+kl+'">'+(i.closed?lbl('SELESAI','CLOSED'):SC[i.lvl].n)+'</span></div>'+
+      '<div class="hd"><span class="inc-ic">'+ic(T.ikon,19)+'</span><span>'+esc(T.nama)+'</span><span class="lvchip '+kl+'">'+(i.closed?lbl('SELESAI','CLOSED'):SC[i.lvl].n)+'</span></div>'+
       '<div class="sub mono">'+i.id+' · '+(i.house?esc(hl(H[i.house])):(i.lokasi?esc(i.lokasi):lbl('Seluruh cluster','Whole cluster')))+' · '+(i.closed?dur(i.end-i.start):'<span data-st="'+i.start+'"></span>')+'</div>';
     if(!i.closed){
       h+='<div class="note">'+esc(STATE_LAB[i.state]||i.state)+'</div>';
@@ -208,7 +208,7 @@ function tabInfo(i0){
   const saran=ambil(['saran'])||saranAI||(T.check&&!i.closed?T.check[0]:'');
   const lok=i.house?hl(H[i.house]):(i.lokasi||lbl('Seluruh cluster','Whole cluster'));
   let h='<div class="info-kartu lv'+(lv==null?'x':lv)+'">'+
-    '<div class="ik-h"><span class="ik-ic" style="color:'+warna+'">'+ic(T.ikon,16)+'</span><div><b>'+esc(T.nama)+'</b><small>'+esc(lok)+' · '+i.id+'</small></div>'+
+    '<div class="ik-h"><span class="ik-ic" style="background:'+warna+'">'+ic(T.ikon,22)+'</span><div><b>'+esc(T.nama)+'</b><small>'+esc(lok)+' · '+i.id+'</small></div>'+
     '<span class="lvchip lv'+(lv==null?'x':lv)+'">'+(i.closed?lbl('SELESAI','CLOSED'):SC[lv].n)+'</span></div>'+
     '<div class="ik-ai"><span class="ik-lab">'+ic('chip',12)+' '+lbl('Kesimpulan AI','AI conclusion')+'</span><p>'+esc(ringkas(inti,230))+'</p></div>'+
     '<div class="ik-grid">'+
