@@ -1913,7 +1913,7 @@ function reklameBelakang3(S3){
   const kv=document.createElement('canvas');kv.width=CW;kv.height=CH;const g=kv.getContext('2d');
   const tex=new THREE.CanvasTexture(kv);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=4;
   const STACK=[['YOLO26',null],['ONNX Runtime','onnx'],['WebGPU','webgpu'],['WebAssembly','webassembly'],['JavaScript','javascript'],
-               ['Node.js','nodedotjs'],['Three.js','threedotjs'],['Astra 6.2','openai'],['Vercel','vercel'],['GitLab','gitlab']];
+               ['Node.js','nodedotjs'],['Three.js','threedotjs'],['Astra','openai'],['Vercel','vercel'],['GitLab','gitlab']];
   const img={};
   const DISP='"Instrument Sans", Inter, system-ui, sans-serif', SANS='Inter, system-ui, sans-serif';
   /* logo hitam Simple Icons → putih: gambar ke kanvas kecil lalu isi putih "source-in" */

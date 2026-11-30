@@ -42,7 +42,7 @@ Simulasi web pusat komando keamanan untuk perumahan cluster. Dibuat untuk BTN Ho
 Produk keamanan rumah saat ini bekerja **per rumah**. Kalau maling masuk ke rumah A, tetangga dan satpam sering baru tahu belakangan. RumahKita menghubungkan semua rumah dalam satu cluster:
 
 1. Sensor di satu rumah mendeteksi kejadian.
-2. Sistem menilai bahayanya. **Astra 6.2** membaca foto kamera luar dan menjelaskannya dengan bahasa awam.
+2. Sistem menilai bahayanya. **Astra** membaca foto kamera luar dan menjelaskannya dengan bahasa awam.
 3. Rumah sekitar ikut siaga, gerbang bereaksi, dan notifikasi masuk ke HP.
 4. **Manusia memutuskan** tindakan berisiko, dengan urutan satpam → pengurus → pemilik.
 5. Kejadian ditutup dan tercatat.
@@ -115,7 +115,7 @@ Status per 29 Nov 2026: ✅ selesai & teruji · 🚧 belum dikerjakan.
 | F-09 | Gerbang: terbuka / ditahan / terkunci; kunci karena maling tidak lepas sendiri, hanya satpam yang membuka (pengingat ke satpam) | P0 | ✅ |
 | F-10 | Tiga peran (satpam / pengurus / pemilik A3) dan hak akses (§11). Peran dipilih lewat akun demo di `/masuk` (F-34), bukan saklar di kepala dashboard | P0 | ✅ |
 | F-11 | Panel rumah: Ringkas, Penghuni, Sensor, Kamera | P0 | ✅ |
-| F-12 | Kamera luar + Astra 6.2, mode Putar ulang / Langsung (§16) | P0 | ✅ |
+| F-12 | Kamera luar + Astra, mode Putar ulang / Langsung (§16) | P0 | ✅ |
 | F-13 | Banjir: hujan BMKG + sensor air + CCTV jalan dengan patok warna | P0 | ✅ |
 | F-14 | HP warga: daftar notifikasi, "kunci pintu saya", "saya baik-baik saja" | P0 | ✅ |
 | F-15 | Kebakaran: asap **dan** panas, lalu kunci pintu & gerbang dibuka otomatis | P0 | ✅ |
@@ -461,7 +461,7 @@ Mesinnya satu berkas, `public/js/i18n.js`, dimuat paling awal di `index.html` da
   - Kontrol simulasi (bertanda "bukan bagian aplikasi"): rumah target, 8 tombol kejadian, Sensor mati, Putus internet.
   - Tombol "Penghuni: Saya baik-baik saja" (saat hitung mundur medis).
   - Panel **Cuaca & gempa · BMKG**.
-  - Panel **AI (Astra 6.2)**.
+  - Panel **AI (Astra)**.
   - Waktu: jeda, kecepatan, reset.
   - Asumsi (slider) dan "Cara baca".
 - **Tengah:**
@@ -571,7 +571,7 @@ Mesinnya satu berkas, `public/js/i18n.js`, dimuat paling awal di `index.html` da
 Browser (statis dari public/, tanpa build)          Vercel Function api/index.js (router)
 ┌──────────────────────────────────────┐            ┌──────────────────────────────────────┐
 │ index.html + css + js/*.js (klasik)  │  /api/ai   │ lib/handlers.js                       │
-│  · mesin simulasi (aturan, skor)     │ ─────────► │  handleAi     → Lucif (OpenAI-compat.)│──► Astra 6.2
+│  · mesin simulasi (aturan, skor)     │ ─────────► │  handleAi     → Lucif (OpenAI-compat.)│──► Astra
 │  · peta isometrik canvas             │  /api/bmkg │  handleBmkg   → BMKG (cache CDN 2 mnt) │──► BMKG
 │  · klien AI (antrean ≤10/menit)      │ ─────────► │  handleNotify → Telegram Bot API      │──► Telegram
 │  · adapter BMKG (Putar ulang/Langsung)│ /api/notify│  handleHealth → fitur aktif apa saja  │

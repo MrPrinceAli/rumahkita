@@ -2,7 +2,7 @@
    Mode:
    - 'replay' (default): hasil contoh yang sudah direkam. Tanpa API, tanpa biaya.
    - 'live'  : memanggil /api/ai (Vercel Function) → penyedia AI (Lucif / OpenAI-compatible)
-               dengan model Astra 6.2. Kunci API hanya ada di server, tidak pernah di browser.
+               lewat lapisan AI Astra. Kunci API hanya ada di server, tidak pernah di browser.
    Aturan:
    - Skor & aksi tetap dari aturan (deterministik). Output AI = penjelasan untuk manusia.
    - Throttle: 1 panggilan sekaligus, jeda minimal MIN_GAP_S detik (≈ ≤10 RPM). Antrean maks 4.
