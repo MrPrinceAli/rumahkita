@@ -97,11 +97,11 @@
     <div class="hero-meta">
       <span><b>40</b> <span data-id="rumah, perlindungan sama">houses, identical protection</span></span>
       <span><b>9</b> <span data-id="situasi bisa dicoba">situations to try</span></span>
-      <span><b>0</b> <span data-id="pintu dikunci otomatis">doors locked automatically</span></span>
+      <span><b>0</b> <span data-id="rumah berpenghuni dikunci otomatis">occupied homes auto-locked</span></span>
     </div>
     <div class="ocard">
       <span class="ocard-h"><b data-id="Blok A No. 3">Block A No. 3</b><i data-id="SIAGA">ALERT</i></span>
-      <span class="ocard-s" data-id="Dugaan pencurian · gerbang ditahan · menunggu verifikasi satpam">Suspected burglary · gate held · waiting for the guard</span>
+      <span class="ocard-s" data-id="Dugaan pencurian · gerbang dikunci · menunggu verifikasi satpam">Suspected burglary · gate locked · waiting for the guard</span>
       <span class="ocard-g">
         <span><b>0.99</b> <span data-id="skor">score</span></span>
         <span><b>3</b> <span data-id="sinyal">signals</span></span>
@@ -135,7 +135,7 @@
           </li>
           <li class="desc" data-i="2">
             <h2 data-id="Aksi otomatis yang aman">Safe automatic actions</h2>
-            <p data-id="Sirine, lampu halaman, tetangga ditandai, palang gerbang menahan. Semua bisa dibatalkan. Pintu rumah tidak pernah dikunci otomatis.">Siren, yard lights, neighbours flagged, the gate barrier holds. All reversible. Doors are never locked automatically.</p>
+            <p data-id="Sirine, lampu halaman, gerbang dikunci, rumah kosong langsung dikunci. Rumah berpenghuni tidak pernah dikunci sistem.">Siren, yard lights, the gate locks, empty houses lock at once. Occupied homes are never locked by the system.</p>
             <ul class="stack" aria-label="Technology used" data-id-attr="aria-label|Teknologi yang dipakai"><li class="sk" aria-hidden="true" data-id="Dibangun dengan">Built with</li><li><img src="media/logo/threedotjs.svg" width="16" height="16" alt="">Three.js</li><li><img src="media/logo/html5.svg" width="16" height="16" alt="">HTML Canvas</li></ul>
           </li>
           <li class="desc" data-i="3">
@@ -167,9 +167,9 @@
           </div>
           <figcaption class="stock-note" data-id="Foto stok dan gambar ilustrasi, bukan rekaman sungguhan. Kotaknya menunjukkan apa yang akan ditandai sistem.">Stock photos and drawn illustration, not real footage. The boxes show what the system would flag.</figcaption>
         </figure>
-        <figure class="step" data-i="1"><img src="media/shots/hero-dashboard.jpg" width="1500" height="843" alt="The RumahKita dashboard: contour map, incident list and event timeline" loading="lazy"></figure>
-        <figure class="step" data-i="2"><img src="media/shots/alert.jpg" width="1000" height="1093" alt="A house in the 3D map with a red roof marking alert status" loading="lazy"></figure>
-        <figure class="step fig-phone" data-i="3"><img src="media/shots/hero-hp.jpg" width="700" height="1515" alt="A resident's phone view: a nearby-incident notice with a lock-my-door button" loading="lazy"></figure>
+        <figure class="step" data-i="1"><img src="media/shots/hero-dashboard.jpg" width="1000" height="948" alt="The RumahKita dashboard during a burglary: each signal and the score it adds, beside the 3D map and the incident card" loading="lazy"></figure>
+        <figure class="step" data-i="2"><img src="media/shots/alert.jpg" width="1000" height="1093" alt="The 3D map: house A3 marked as the incident source, neighbours with alert pins, and the cluster gate locked" loading="lazy"></figure>
+        <figure class="step fig-phone" data-i="3"><img src="media/shots/hero-hp.jpg" width="700" height="1516" alt="The guard's phone view: a suspected burglary waiting for verification, with real threat, check on site and false alarm buttons" loading="lazy"></figure>
       </div>
     </div>
   </div>
@@ -192,25 +192,25 @@
     </div>
     <div class="zstage">
       <article class="zcard" data-side="l">
-        <img src="media/shots/alert.jpg" width="1000" height="1093" alt="A house in the 3D map with a red roof marking alert status, the guard figure approaching" loading="lazy">
+        <img src="media/shots/cerita-maling.jpg" width="1200" height="1096" alt="The 3D map at night during a burglary: house A3 marked as the source in red, its neighbours with alert pins and the yard lights on" loading="lazy">
         <div class="zcap">
           <span class="lab"><i class="dotc d-darurat" aria-hidden="true"></i><span data-id="Cerita 1 · Maling">Story 1 · Burglary</span></span>
-          <h3 data-id="Rumah kosong, tetangga yang siaga">An empty house, neighbours on alert</h3>
-          <p data-id="Gerbang menahan kendaraan keluar, HP tetangga menerima saran: &quot;kunci pintu sekarang?&quot;">The gate holds vehicles in, and neighbours' phones get a suggestion: &quot;lock your door now?&quot;</p>
+          <h3 data-id="Rumah kosong, satu cluster siaga">An empty house, a cluster on alert</h3>
+          <p data-id="Gerbang dikunci, rumah kosong ikut terkunci, dan HP tiap warga menerima pilihan: kunci atau buka.">The gate locks, empty houses lock too, and every resident's phone gets a choice: lock or unlock.</p>
         </div>
       </article>
       <article class="zcard" data-side="r">
-        <img src="media/shots/flood.jpg" width="1000" height="1093" alt="The 3D map during a flood: water covering the low western zone" loading="lazy">
+        <img src="media/shots/flood.jpg" width="1200" height="1096" alt="The 3D map during a flood: water arriving from the west, low western houses coloured by risk with alert pins" loading="lazy">
         <div class="zcap">
           <span class="lab"><i class="dotc d-info" aria-hidden="true"></i><span data-id="Cerita 2 · Banjir">Story 2 · Flooding</span></span>
           <h3 data-id="Air datang dari barat, mengikuti kontur">Water arrives from the west, following the contours</h3>
-          <p data-id="Prakiraan BMKG, sensor air, dan patok warna dibaca bersama. Zona rendah diperingatkan lebih dulu.">BMKG forecast, water sensors and the colour gauge are read together. The low zone is warned first.</p>
+          <p data-id="Prakiraan BMKG, sensor air, dan CCTV jalan dibaca bersama. Tiap rumah diberi alert sesuai risikonya, pengurus memutuskan evakuasi.">BMKG forecast, water sensors and street cameras are read together. Each house is alerted by its risk; the committee decides on evacuation.</p>
         </div>
       </article>
     </div>
     <p class="rule">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4v5c0 4.6-3.2 8.3-8 9-4.8-.7-8-4.4-8-9V7z"/><path d="M9 12.5l2.2 2.2L15.5 10"/></svg>
-      <span data-id="<b>Saat keduanya bertabrakan, keselamatan jiwa menang.</b> Maling minta gerbang ditahan, banjir minta dibuka. Gerbang dibuka, dan tercatat di linimasa."><b>When they collide, life safety wins.</b> Burglary asks for the gate shut, flooding asks for it open. It opens, and the override is logged.</span>
+      <span data-id="<b>Saat keduanya bertabrakan, keselamatan jiwa menang.</b> Maling minta gerbang dikunci, banjir minta dibuka. Gerbang dibuka, dan tercatat di linimasa."><b>When they collide, life safety wins.</b> Burglary asks for the gate shut, flooding asks for it open. It opens, and the override is logged.</span>
     </p>
   </div>
 </section>
@@ -252,12 +252,12 @@
         <li class="acard">
           <span class="n">02</span>
           <h3 data-id="Nyawa di atas properti">Life above property</h3>
-          <p data-id="Saat kebakaran, gempa, atau banjir, kunci dan gerbang dibuka.">During a fire, an earthquake or a flood, locks and gates open.</p>
+          <p data-id="Kebakaran dan gempa melepas kunci pintu. Kebakaran, gempa, dan banjir membuka gerbang.">Fires and earthquakes release door locks. Fires, quakes and floods open the gate.</p>
         </li>
         <li class="acard">
           <span class="n">03</span>
           <h3 data-id="Pintu Anda milik Anda">Your door is yours</h3>
-          <p data-id="Sistem tidak pernah mengunci rumah warga. Hanya pemilik yang bisa, dari HP-nya.">The system never locks a resident's house. Only the owner can, from their phone.</p>
+          <p data-id="Rumah berpenghuni tak pernah dikunci sistem. Rumah kosong dikunci saat maling, pemilik tetap bisa membuka.">Occupied homes are never locked by the system. Empty ones lock during a burglary; the owner can always unlock.</p>
         </li>
         <li class="acard">
           <span class="n">04</span>
@@ -294,7 +294,7 @@
       </h2>
       <div class="lines lead">
         <span class="ln" style="--k:2"><span data-id="Satu alarm sampai ke satpam, tetangga, dan pemilik.">One alarm reaches the guard, neighbours and owner.</span></span>
-        <span class="ln" style="--k:3"><span data-id="Manusia memutuskan, pintu tak dikunci otomatis.">People decide, and no door ever locks by itself.</span></span>
+        <span class="ln" style="--k:3"><span data-id="Manusia memutuskan, tak ada yang terkunci di dalam.">People decide, and no one is ever locked in.</span></span>
       </div>
       <div class="row lines">
         <span class="ln" style="--k:4"><span>
