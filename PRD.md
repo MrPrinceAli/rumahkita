@@ -449,7 +449,7 @@ Mesinnya satu berkas, `public/js/i18n.js`, dimuat paling awal di `index.html` da
   server menambahkan satu baris perintah bahasa ke prompt sistem.
 
 
-**URL.** `vercel.json` memakai `cleanUrls: true` dan `trailingSlash: false`, jadi alamat yang dilihat juri adalah `rumahkita-id.vercel.app` dan `rumahkita-id.vercel.app/app` — tanpa akhiran `.html`. Tautan lama `/app.html` tetap hidup dan dialihkan 308. `trailingSlash: false` bukan pilihan gaya: pada `/app/` seluruh tautan relatif di halaman (`css/…`, `js/…`) akan dicari di dalam `/app/` dan dashboard gagal dimuat. Server pengembangan `tools/static.cjs` memakai aturan yang sama supaya mode statis tidak berbeda perilaku dengan produksi.
+**URL.** `vercel.json` memakai `cleanUrls: true` dan `trailingSlash: false`, jadi alamat yang dilihat juri adalah `griyaaksa.vercel.app` dan `griyaaksa.vercel.app/app` — tanpa akhiran `.html`. Tautan lama `/app.html` tetap hidup dan dialihkan 308. `trailingSlash: false` bukan pilihan gaya: pada `/app/` seluruh tautan relatif di halaman (`css/…`, `js/…`) akan dicari di dalam `/app/` dan dashboard gagal dimuat. Server pengembangan `tools/static.cjs` memakai aturan yang sama supaya mode statis tidak berbeda perilaku dengan produksi.
 
 **Dua halaman.** `index.html` adalah **landing page** (halaman depan: masalah, cara kerja, prinsip, model bisnis, batasan, lalu ajakan membuka simulasi). Dashboard simulasi ada di `app.html`. Keduanya memakai `css/tokens.css` yang sama supaya selalu sewarna. Logo di kiri atas dashboard kembali ke landing.
 
